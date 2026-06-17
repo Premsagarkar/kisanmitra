@@ -1,0 +1,152 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ CURRENT_LANG|default:'en' }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AgroSathi - AI-Powered Agriculture Solutions</title>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="{% static 'style.css' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+  <style>
+    .language-selector { position: relative; display:inline-block; }
+    .language-btn {
+      display:flex; align-items:center; gap:8px;
+      padding:6px 10px; border-radius:8px; border:1px solid #e6e9ee;
+      background:#fff; cursor:pointer; font-family: inherit;
+    }
+    .language-dropdown {
+      position:absolute; right:0; top:calc(100% + 8px);
+      background:#fff; border:1px solid #e6e9ee; border-radius:8px;
+      box-shadow:0 6px 20px rgba(2,6,23,0.08); z-index:1000; min-width:180px;
+      overflow:hidden; display:none;
+    }
+    .language-option {
+      display:flex; align-items:center; gap:10px; width:100%;
+      padding:8px 12px; border:0; background:transparent; text-align:left;
+      cursor:pointer; font-family: inherit;
+    }
+    .language-option:hover { background:#f1f5f9; }
+    .language-flag { font-size:18px; width:28px; text-align:center; }
+  </style>
+</head>
+
+<body>
+
+<header class="header">
+  <div class="container">
+    <nav class="nav">
+      <div class="nav-brand">
+        <span class="logo">🌱 AgroSathi</span>
+      </div>
+
+      <div class="nav-menu">
+        <a href="#home">Home</a>
+        <a href="#features">Features</a>
+        <a href="#services">Services</a>
+        <a href="#testimonials">Testimonials</a>
+        <a href="#contact">Contact</a>
+      </div>
+
+      <div class="nav-actions">
+
+        <div class="language-selector">
+          <button class="language-btn" id="language-btn">
+            <span id="current-language">🇺🇸 EN</span>
+          </button>
+
+          <div class="language-dropdown" id="language-dropdown">
+            <button class="language-option" data-lang="en">🇺🇸 English</button>
+            <button class="language-option" data-lang="hi">🇮🇳 हिन्दी</button>
+            <button class="language-option" data-lang="kn">🇮🇳 ಕನ್ನಡ</button>
+            <button class="language-option" data-lang="es">🇪🇸 Español</button>
+            <button class="language-option" data-lang="fr">🇫🇷 Français</button>
+            <button class="language-option" data-lang="pt">🇧🇷 Português</button>
+          </div>
+        </div>
+
+        <button class="btn btn-primary">Get Started</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section id="home">
+  <h1>Farming intelligence for a sustainable future</h1>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+
+  <div class="feature-card"
+       onclick="window.location.href='{% url 'smart_advisory' %}'">
+    <h3>Smart Crop Advisory</h3>
+  </div>
+
+  <div class="feature-card"
+       onclick="window.location.href='{% url 'disease_detection_page' %}'">
+    <h3>Disease Detection</h3>
+  </div>
+
+  <div class="feature-card"
+       onclick="window.location.href='{% url 'soil_analysis_page' %}'">
+    <h3>Soil Analysis</h3>
+  </div>
+
+  <div class="feature-card"
+       onclick="window.location.href='{% url 'weather_page' %}'">
+    <h3>Weather Prediction</h3>
+  </div>
+
+</section>
+
+<!-- SCRIPTS -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+  const btn = document.getElementById("language-btn");
+  const dropdown = document.getElementById("language-dropdown");
+  const label = document.getElementById("current-language");
+
+  const SERVER_LANG = "{{ CURRENT_LANG|default:'en' }}";
+
+  function setLang(lang){
+    const map = {
+      en:"🇺🇸 EN",
+      hi:"🇮🇳 हिन्दी",
+      kn:"🇮🇳 ಕನ್ನಡ",
+      es:"🇪🇸 ES",
+      fr:"🇫🇷 FR",
+      pt:"🇧🇷 PT"
+    };
+    label.textContent = map[lang] || "🇺🇸 EN";
+  }
+
+  setLang(SERVER_LANG);
+
+  btn.addEventListener("click", () => {
+    dropdown.style.display =
+      dropdown.style.display === "block" ? "none" : "block";
+  });
+
+  document.querySelectorAll(".language-option").forEach(opt => {
+    opt.addEventListener("click", () => {
+      setLang(opt.dataset.lang);
+      dropdown.style.display = "none";
+    });
+  });
+
+});
+</script>
+
+</main>
+
+</body>
+</html>
