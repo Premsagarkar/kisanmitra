@@ -1,0 +1,2 @@
+agro/models/crop_model.joblib filter=lfs diff=lfs merge=lfs -text
+agro/models/crop_model.joblib !text !filter !merge !diff
