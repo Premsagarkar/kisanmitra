@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Services & Features" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="contner py-5">
+  <div class="text-center mb-5">
+    <div class="d-inline-flex p-3 rounded-circle bg-success bg-opacity-10 text-success mb-3">
+      <i class="fas fa-cubes fs-2"></i>
+    </div>
+    <h2 class="fw-extrabold mb-2" style="color: var(--text-primary);">{% trans "Our Smart Agriculture Services" %}</h2>
+    <p class="text-muted" style="max-width: 650px; margin: 0 auto;">{% trans "Complete suite of Kisan Mitra solutions designed to maximize crop yield, reduce loss, and increase farmer income." %}</p>
+  </div>
+
+  <div class="row g-4">
+    <!-- 1. Disease Detection -->
+    <div class="col-md-4">
+      <div class="enterprise-card h-100 p-4 bg-white shadow-sm rounded-4" style="border: 1px solid var(--border-color) !important;">
+        <div class="p-3 rounded-3 bg-danger bg-opacity-10 text-danger d-inline-flex mb-3">
+          <i class="fas fa-camera fs-3"></i>
+        </div>
+        <h5 class="fw-bold mb-2" style="color: var(--text-primary);">{% trans "Crop Disease Detection" %}</h5>
+        <p class="text-muted small mb-4">{% trans "Upload leaf photos to instantly identify diseases, pathogen risks, confidence levels, and recommended treatment solutions." %}</p>
+        <a href="{% url 'disease_detection_page' %}" class="btn btn-outline-danger w-100 mt-auto py-2" style="border-radius: 10px; font-weight: 600;">
+          {% trans "Scan Leaf Now" %} &rarr;
+        </a>
+      </div>
+    </div>
+
+    <!-- 2. Multilingual Chatbot -->
+    <div class="col-md-4">
+      <div class="enterprise-card h-100 p-4 bg-white shadow-sm rounded-4" style="border: 1px solid var(--border-color) !important;">
+        <div class="p-3 rounded-3 bg-success bg-opacity-10 text-success d-inline-flex mb-3">
+          <i class="fas fa-robot fs-3"></i>
+        </div>
+        <h5 class="fw-bold mb-2" style="color: var(--text-primary);">{% trans "24/7 Smart Chat Assistant" %}</h5>
+        <p class="text-muted small mb-4">{% trans "Get instant answers in Hindi, Marathi, English, Telugu, or Kannada regarding pests, irrigation, seed selection, and weather." %}</p>
+        <a href="{% url 'chatbot_page' %}" class="btn btn-success w-100 mt-auto py-2" style="border-radius: 10px; font-weight: 600;">
+          {% trans "Start Chatting" %} &rarr;
+        </a>
+      </div>
+    </div>
+
+    <!-- 3. Weather Forecast -->
+    <div class="col-md-4">
+      <div class="enterprise-card h-100 p-4 bg-white shadow-sm rounded-4" style="border: 1px solid var(--border-color) !important;">
+        <div class="p-3 rounded-3 bg-primary bg-opacity-10 text-primary d-inline-flex mb-3">
+          <i class="fas fa-cloud-sun-rn fs-3"></i>
+        </div>
+        <h5 class="fw-bold mb-2" style="color: var(--text-primary);">{% trans "Hyperlocal Weather Alerts" %}</h5>
+        <p class="text-muted small mb-4">{% trans "Real-time temperature, rnfall estimates, humidity, wind speed, and severe rn warnings for your farm district." %}</p>
+        <a href="{% url 'weather_page' %}" class="btn btn-outline-primary w-100 mt-auto py-2" style="border-radius: 10px; font-weight: 600;">
+          {% trans "View Weather" %} &rarr;
+        </a>
+      </div>
+    </div>
+
+    <!-- 4. Mandi Prices -->
+    <div class="col-md-4">
+      <div class="enterprise-card h-100 p-4 bg-white shadow-sm rounded-4" style="border: 1px solid var(--border-color) !important;">
+        <div class="p-3 rounded-3 bg-warning bg-opacity-10 text-warning d-inline-flex mb-3">
+          <i class="fas fa-store fs-3"></i>
+        </div>
+        <h5 class="fw-bold mb-2" style="color: var(--text-primary);">{% trans "Live Market Prices" %}</h5>
+        <p class="text-muted small mb-4">{% trans "Track live mandi rates across states, compare crop prices, save watchlist favorites, and export market data reports." %}</p>
+        <a href="{% url 'market_page' %}" class="btn btn-outline-warning text-dark w-100 mt-auto py-2" style="border-radius: 10px; font-weight: 600;">
+          {% trans "Explore Market" %} &rarr;
+        </a>
+      </div>
+    </div>
+
+    <!-- 5. Soil Analysis -->
+    <div class="col-md-4">
+      <div class="enterprise-card h-100 p-4 bg-white shadow-sm rounded-4" style="border: 1px solid var(--border-color) !important;">
+        <div class="p-3 rounded-3 bg-purple bg-opacity-10 text-purple d-inline-flex mb-3" style="color: #8b5cf6;">
+          <i class="fas fa-vial fs-3"></i>
+        </div>
+        <h5 class="fw-bold mb-2" style="color: var(--text-primary);">{% trans "Soil Health & NPK Testing" %}</h5>
+        <p class="text-muted small mb-4">{% trans "Input Nitrogen, Phosphorus, Potassium, and pH values to receive customized fertilizer dosing and soil care recommendations." %}</p>
+        <a href="{% url 'soil_analysis_page' %}" class="btn btn-outline-secondary w-100 mt-auto py-2" style="border-radius: 10px; font-weight: 600; border-color: var(--border-color);">
+          {% trans "Test Soil" %} &rarr;
+        </a>
+      </div>
+    </div>
+
+    <!-- 6. Government Schemes -->
+    <div class="col-md-4">
+      <div class="enterprise-card h-100 p-4 bg-white shadow-sm rounded-4" style="border: 1px solid var(--border-color) !important;">
+        <div class="p-3 rounded-3 bg-info bg-opacity-10 text-info d-inline-flex mb-3">
+          <i class="fas fa-landmark fs-3"></i>
+        </div>
+        <h5 class="fw-bold mb-2" style="color: var(--text-primary);">{% trans "Government Schemes Portal" %}</h5>
+        <p class="text-muted small mb-4">{% trans "Discover central and state agricultural subsidies, check your eligibility instantly, and bookmark favorite schemes." %}</p>
+        <a href="{% url 'schemes_page' %}" class="btn btn-outline-info w-100 mt-auto py-2" style="border-radius: 10px; font-weight: 600;">
+          {% trans "Check Schemes" %} &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

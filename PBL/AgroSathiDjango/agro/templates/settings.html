@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Settings & Preferences" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0 text-start" style="max-width: 900px;">
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="fas fa-sliders-h text-success me-2"></i>{% trans "Settings & Preferences" %}</h2>
+      <p class="text-secondary mb-0">{% trans "Customize app layout settings, language modes, notifications, and passwords" %}</p>
+    </div>
+    <div class="d-flex gap-2 mt-2 mt-md-0">
+      <button class="btn btn-outline-success btn-sm rounded-pill px-3" onclick="window.print()"><i class="fas fa-download me-1"></i>{% trans "Download Settings" %}</button>
+      <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+        <i class="fas fa-arrow-left me-1"></i>{% trans "Dashboard" %}
+      </a>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <ul class="nav nav-tabs mb-4 border-0" id="settingsTabs" style="border-bottom: 2px solid var(--border-color) !important;">
+    <li class="nav-item">
+      <button class="nav-link active" id="general-tab" data-bs-toggle="tab" data-bs-target="#generalPane" type="button">{% trans "General Settings" %}</button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="notification-tab" data-bs-toggle="tab" data-bs-target="#notificationPane" type="button">{% trans "Notifications" %}</button>
+    </li>
+  </ul>
+
+  <!-- Tab Contents -->
+  <div class="tab-content text-start" id="settingsTabsContent">
+    
+    <!-- 1. General Settings Pane -->
+    <div class="tab-pane fade show active" id="generalPane" role="tabpanel">
+      <div class="card glass-card p-4">
+        <form method="post" action="{% url 'settings_page' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="save_preferences">
+
+          <!-- Appearance Theme -->
+          <div class="mb-4 pb-4 border-bottom">
+            <h5 class="fw-bold mb-1 text-success"><i class="fas fa-palette me-2"></i>{% trans "Appearance & Theme" %}</h5>
+            <p class="text-secondary small mb-3">{% trans "Choose light mode or clean dark mode options." %}</p>
+
+            <div class="d-flex gap-3 flex-wrap">
+              <button type="button" id="setLightThemeBtn" class="btn btn-outline-secondary px-4 py-2 d-flex align-items-center gap-2" style="border-radius: var(--radius-md); font-weight: 600;">
+                <i class="fas fa-sun text-warning"></i> {% trans "Light Theme" %}
+              </button>
+              <button type="button" id="setDarkThemeBtn" class="btn btn-outline-secondary px-4 py-2 d-flex align-items-center gap-2" style="border-radius: var(--radius-md); font-weight: 600;">
+                <i class="fas fa-moon text-primary"></i> {% trans "Dark Theme" %}
+              </button>
+            </div>
+          </div>
+
+          <!-- Language Selection -->
+          <div class="mb-4 pb-4 border-bottom">
+            <h5 class="fw-bold mb-1 text-success"><i class="fas fa-globe me-2"></i>{% trans "Default Language" %}</h5>
+            <p class="text-secondary small mb-3">{% trans "Select preferred language for crop recommendations and system alerts." %}</p>
+
+            <select name="preferred_language" class="form-select" style="max-width: 300px; border-radius: var(--radius-md); height: 42px;">
+              <option value="en" {% if CURRENT_LANGUAGE_CODE == 'en' %}selected{% endif %}>English</option>
+              <option value="hi" {% if CURRENT_LANGUAGE_CODE == 'hi' %}selected{% endif %}>हिन्दी (Hindi)</option>
+              <option value="mr" {% if CURRENT_LANGUAGE_CODE == 'mr' %}selected{% endif %}>मराठी (Marathi)</option>
+              <option value="te" {% if CURRENT_LANGUAGE_CODE == 'te' %}selected{% endif %}>తెలుగు (Telugu)</option>
+              <option value="kn" {% if CURRENT_LANGUAGE_CODE == 'kn' %}selected{% endif %}>ಕನ್ನಡ (Kannada)</option>
+            </select>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mt-3">
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary rounded-pill px-4">{% trans "Cancel" %}</a>
+            <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold" style="background-color: var(--primary); border: none;">
+              <i class="fas fa-save me-1"></i>{% trans "Save Settings" %}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 2. Notifications Settings Pane -->
+    <div class="tab-pane fade" id="notificationPane" role="tabpanel">
+      <div class="card glass-card p-4">
+        <h5 class="fw-bold mb-3 text-success"><i class="fas fa-bell me-2"></i>{% trans "Alert Preferences" %}</h5>
+        <p class="text-secondary small mb-4">Toggle notifications channels for system alerts.</p>
+        
+        <div class="d-flex flex-column gap-3">
+          <div class="form-check form-switch d-flex justify-content-between align-items-center ps-0">
+            <div>
+              <label class="form-check-label fw-bold text-dark" for="smsCheck">SMS Notifications</label>
+              <div class="form-text text-muted">Receive live weather risk alerts on your registered phone.</div>
+            </div>
+            <input class="form-check-input ms-2" type="checkbox" id="smsCheck" checked style="accent-color: var(--primary);">
+          </div>
+
+          <div class="form-check form-switch d-flex justify-content-between align-items-center ps-0 border-top pt-3">
+            <div>
+              <label class="form-check-label fw-bold text-dark" for="emailCheck">Email Bulletins</label>
+              <div class="form-text text-muted">Weekly APMC Mandi market summary and price trends report.</div>
+            </div>
+            <input class="form-check-input ms-2" type="checkbox" id="emailCheck" checked style="accent-color: var(--primary);">
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-success rounded-pill px-4 fw-bold mt-4" style="background-color: var(--primary); border: none;" onclick="alert('Notification settings updated!')">
+          {% trans "Save Preferences" %}
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    // Theme setup
+    const lightBtn = document.getElementById("setLightThemeBtn");
+    const darkBtn = document.getElementById("setDarkThemeBtn");
+    
+    if (lightBtn) {
+      lightBtn.addEventListener("click", () => {
+        document.body.classList.remove("dark-theme");
+        document.body.setAttribute("data-theme", "light");
+        localStorage.setItem("kisanTheme", "light");
+      });
+    }
+    
+    if (darkBtn) {
+      darkBtn.addEventListener("click", () => {
+        document.body.classList.add("dark-theme");
+        document.body.setAttribute("data-theme", "dark");
+        localStorage.setItem("kisanTheme", "dark");
+      });
+    }
+
+    // Tabs control
+    const triggerEl = document.querySelectorAll('#settingsTabs button');
+    triggerEl.forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        const tab = new bootstrap.Tab(el);
+        tab.show();
+      });
+    });
+  });
+</script>
+{% endblock %}

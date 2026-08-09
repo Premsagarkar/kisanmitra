@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Wallet" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0 text-start" style="max-width: 1100px;">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fas fa-wallet text-success me-2"></i>{% trans "Digital Wallet" %}</h2>
+            <p class="text-secondary mb-0">{% trans "Deposit virtual currency, transfer funds to other farmers, and track transactions" %}</p>
+        </div>
+        <div class="d-flex gap-2 mt-2 mt-sm-0">
+            <a href="{% url 'download_wallet_statement' 'pdf' %}" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-bold">
+                <i class="fas fa-file-pdf me-1"></i>{% trans "Export PDF" %}
+            </a>
+            <a href="{% url 'download_wallet_statement' 'csv' %}" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-bold">
+                <i class="fas fa-file-csv me-1"></i>{% trans "Export CSV" %}
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Balance and Stats (Left) -->
+        <div class="col-lg-4">
+            <!-- Balance Card -->
+            <div class="card border-0 text-white mb-4 rounded-4" style="background: linear-gradient(135deg, #115E59 0%, #15803d 100%); box-shadow: 0 10px 20px rgba(21, 128, 61, 0.15); border-radius: var(--radius-lg) !important;">
+                <div class="card-body p-4 text-start">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="text-white-50"><i class="fas fa-wallet fa-lg me-1"></i> Virtual Balance</span>
+                        <span class="badge bg-white text-success rounded-pill px-3 py-1 fw-bold">AgroWallet</span>
+                    </div>
+                    <h1 class="fw-bold mb-3" style="font-size: 2.25rem;">₹{{ wallet.virtual_balance|floatformat:2 }}</h1>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <p class="mb-0 small text-white-50">Rewards: <strong class="text-white">{{ wallet.reward_points }} pts</strong></p>
+                        {% if has_pin %}
+                        <span class="badge bg-success-subtle text-white border border-white-50 rounded-pill small" style="font-size: 0.65rem;"><i class="fas fa-lock me-1"></i>PIN Active</span>
+                        {% else %}
+                        <button class="btn btn-warning btn-sm py-0.5 px-2.5 rounded-pill fw-bold text-dark" style="font-size: 0.65rem;" data-bs-toggle="modal" data-bs-target="#setPinModal">
+                            <i class="fas fa-triangle-exclamation me-1"></i>Set PIN
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card glass-card p-4 mb-4">
+                <h5 class="fw-bold text-success mb-3"><i class="fas fa-rocket me-2"></i>{% trans "Quick Actions" %}</h5>
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-outline-success fw-bold rounded-pill text-start" data-bs-toggle="modal" data-bs-target="#transferModal">
+                        <i class="fas fa-paper-plane text-success me-2"></i>P2P Transfer to Farmer
+                    </button>
+                    <button type="button" class="btn btn-outline-success fw-bold rounded-pill text-start" data-bs-toggle="modal" data-bs-target="#withdrawModal">
+                        <i class="fas fa-bank text-success me-2"></i>Withdraw to Bank A/C
+                    </button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm w-50 fw-bold rounded-pill" data-bs-toggle="modal" data-bs-target="#qrModal">
+                            <i class="fas fa-qrcode me-1"></i>My QR Code
+                        </button>
+                        <form action="{% url 'wallet_redeem_rewards' %}" method="post" class="w-50">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-warning btn-sm w-100 fw-bold rounded-pill text-dark" {% if wallet.reward_points < 10 %}disabled title="Min 10 pts to redeem"{% endif %}>
+                                <i class="fas fa-gift me-1"></i>Redeem ({{ wallet.reward_points }})
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Deposit Fund Form -->
+            <div class="card glass-card p-4">
+                <h5 class="fw-bold mb-3 text-success"><i class="fas fa-plus-circle me-2"></i>Add Virtual Money</h5>
+                <form id="depositForm" method="post" action="{% url 'wallet_dashboard' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="wAmount" class="form-label small fw-bold text-secondary">Amount (₹)</label>
+                        <input type="number" step="0.01" min="10" name="amount" id="wAmount" class="form-control" placeholder="Enter amount" required style="border-radius: var(--radius-md); height: 42px;">
+                    </div>
+                    <div class="mb-3">
+                        <label for="wDesc" class="form-label small fw-bold text-secondary">Note / Description</label>
+                        <input type="text" name="description" id="wDesc" class="form-control" placeholder="e.g. UPI Deposit" value="Deposit via UPI" style="border-radius: var(--radius-md); height: 42px;">
+                    </div>
+                    <input type="hidden" name="razorpay_payment_id" id="rzpPaymentId">
+                    <button type="button" class="btn btn-success w-100 fw-bold" style="border-radius: var(--radius-pill); height: 42px; background-color: var(--primary); border: none;" onclick="triggerDeposit(event)">
+                        <i class="fas fa-arrow-circle-right me-1"></i>Add Funds
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Ledger logs (Right) -->
+        <div class="col-lg-8">
+            <div class="card glass-card p-4 text-start">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                    <h5 class="fw-bold mb-0 text-success"><i class="fas fa-list-ul me-2"></i>Transaction Ledger</h5>
+                    
+                    <!-- Search & Filter form -->
+                    <form method="get" class="d-flex gap-2 align-items-center">
+                        <input type="text" name="q" class="form-control form-control-sm" placeholder="Search..." value="{{ q }}" style="width: 140px; border-radius: var(--radius-pill);">
+                        <select name="type" class="form-select form-select-sm" style="width: 110px; border-radius: var(--radius-pill);" onchange="this.form.submit()">
+                            <option value="">All Types</option>
+                            <option value="Credit" {% if t_type == 'Credit' %}selected{% endif %}>Credit</option>
+                            <option value="Debit" {% if t_type == 'Debit' %}selected{% endif %}>Debit</option>
+                        </select>
+                        <button type="submit" class="btn btn-success btn-sm rounded-circle px-2 py-1"><i class="fas fa-search"></i></button>
+                    </form>
+                </div>
+                
+                <div class="table-responsive">
+                  <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Date</th>
+                        <th>Description</th>
+                        <th>Type</th>
+                        <th class="text-end">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {% for tx in transactions %}
+                      <tr>
+                        <td>{{ tx.created_at|date:"M d, Y H:i" }}</td>
+                        <td>
+                            {{ tx.description }}
+                            {% if tx.recipient_username %}
+                            <br><small class="text-muted">Recipient: {{ tx.recipient_username }}</small>
+                            {% elif tx.sender_username %}
+                            <br><small class="text-muted">Sender: {{ tx.sender_username }}</small>
+                            {% endif %}
+                        </td>
+                        <td>
+                          <span class="badge {% if tx.transaction_type == 'Credit' or tx.transaction_type == 'Refund' %}bg-success-subtle text-success border border-success-subtle{% else %}bg-danger-subtle text-danger border border-danger-subtle{% endif %} rounded-pill px-2.5">
+                            {{ tx.transaction_type }}
+                          </span>
+                        </td>
+                        <td class="text-end fw-bold {% if tx.transaction_type == 'Credit' or tx.transaction_type == 'Refund' %}text-success{% else %}text-danger{% endif %}">
+                          {% if tx.transaction_type == 'Credit' or tx.transaction_type == 'Refund' %}+{% endif %}₹{{ tx.amount|floatformat:2 }}
+                        </td>
+                      </tr>
+                      {% empty %}
+                      <tr>
+                        <td colspan="4" class="text-center py-5 text-muted">
+                          <i class="fas fa-receipt fa-2x opacity-50 mb-2"></i>
+                          <div>No transactions recorded yet.</div>
+                        </td>
+                      </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- Pagination controls -->
+                {% if transactions.has_other_pages %}
+                <nav class="mt-4 d-flex justify-content-center">
+                    <ul class="pagination pagination-sm mb-0">
+                        {% if transactions.has_previous %}
+                        <li class="page-item"><a class="page-link rounded-pill px-3 me-1" href="?page={{ transactions.previous_page_number }}&q={{ q }}&type={{ t_type }}"><i class="fas fa-arrow-left me-1"></i>Prev</a></li>
+                        {% endif %}
+                        
+                        <li class="page-item active"><span class="page-link rounded-circle px-3 py-1">Page {{ transactions.number }} of {{ transactions.paginator.num_pages }}</span></li>
+                        
+                        {% if transactions.has_next %}
+                        <li class="page-item"><a class="page-link rounded-pill px-3 ms-1" href="?page={{ transactions.next_page_number }}&q={{ q }}&type={{ t_type }}">Next<i class="fas fa-arrow-right ms-1"></i></a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 1: Set Security PIN -->
+<div class="modal fade" id="setPinModal" tabindex="-1" aria-labelledby="setPinModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content glass-card p-4 border" style="border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.95);">
+            <div class="modal-header border-0 pb-0 text-start">
+                <h5 class="modal-title fw-bold text-success" id="setPinModalLabel"><i class="fas fa-lock me-2"></i>Setup Wallet PIN</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{% url 'wallet_set_pin' %}" method="post">
+                {% csrf_token %}
+                <div class="modal-body text-start">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Enter 4-Digit Security PIN</label>
+                        <input type="password" maxlength="4" name="pin" class="form-control text-center fs-3 font-monospace" placeholder="••••" required style="letter-spacing: 0.5rem; height: 50px;">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Confirm Security PIN</label>
+                        <input type="password" maxlength="4" name="confirm_pin" class="form-control text-center fs-3 font-monospace" placeholder="••••" required style="letter-spacing: 0.5rem; height: 50px;">
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 fw-bold rounded-pill mt-2" style="background-color: var(--primary); border: none;">Configure Security PIN</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 2: P2P Peer Transfer -->
+<div class="modal fade" id="transferModal" tabindex="-1" aria-labelledby="transferModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card p-4 border" style="border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.95);">
+            <div class="modal-header border-0 pb-0 text-start">
+                <h5 class="modal-title fw-bold text-success" id="transferModalLabel"><i class="fas fa-paper-plane me-2"></i>P2P Wallet Transfer</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{% url 'wallet_transfer' %}" method="post">
+                {% csrf_token %}
+                <div class="modal-body text-start">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Recipient Farmer's Username</label>
+                        <input type="text" name="recipient" class="form-control" placeholder="Enter username" required style="border-radius: var(--radius-md); height: 42px;">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Transfer Amount (₹)</label>
+                        <input type="number" step="0.01" min="1" name="amount" class="form-control" placeholder="₹0.00" required style="border-radius: var(--radius-md); height: 42px;">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Note / Reference Note</label>
+                        <input type="text" name="description" class="form-control" placeholder="e.g. Seed Purchase" style="border-radius: var(--radius-md); height: 42px;">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">4-Digit Security PIN</label>
+                        <input type="password" maxlength="4" name="pin" class="form-control text-center font-monospace" placeholder="••••" required style="letter-spacing: 0.5rem; height: 42px;">
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 fw-bold rounded-pill mt-2" style="background-color: var(--primary); border: none;">Execute Fund Transfer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 3: Bank Withdrawal -->
+<div class="modal fade" id="withdrawModal" tabindex="-1" aria-labelledby="withdrawModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card p-4 border" style="border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.95);">
+            <div class="modal-header border-0 pb-0 text-start">
+                <h5 class="modal-title fw-bold text-success" id="withdrawModalLabel"><i class="fas fa-bank me-2"></i>Bank Withdrawal Request</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{% url 'wallet_withdraw' %}" method="post">
+                {% csrf_token %}
+                <div class="modal-body text-start">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Beneficiary Bank Account Number</label>
+                        <input type="text" name="bank_account" class="form-control" placeholder="123456789012" required style="border-radius: var(--radius-md); height: 42px;">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Bank IFSC Code</label>
+                        <input type="text" name="ifsc_code" class="form-control" placeholder="SBIN0001234" required style="border-radius: var(--radius-md); height: 42px; text-transform: uppercase;">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Withdrawal Amount (₹)</label>
+                        <input type="number" step="0.01" min="10" name="amount" class="form-control" placeholder="₹0.00" required style="border-radius: var(--radius-md); height: 42px;">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">4-Digit Security PIN</label>
+                        <input type="password" maxlength="4" name="pin" class="form-control text-center font-monospace" placeholder="••••" required style="letter-spacing: 0.5rem; height: 42px;">
+                    </div>
+                    <button type="submit" class="btn btn-success w-100 fw-bold rounded-pill mt-2" style="background-color: var(--primary); border: none;">Request Withdrawal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 4: My QR Code details -->
+<div class="modal fade" id="qrModal" tabindex="-1" aria-labelledby="qrModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content glass-card p-4 border text-center" style="border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.95);">
+            <div class="modal-header border-0 pb-0 justify-content-end">
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h5 class="fw-bold text-success mb-3"><i class="fas fa-qrcode me-2"></i>My Payment QR</h5>
+                <div class="bg-white p-3 border mb-3 rounded-4" style="display: inline-block;">
+                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=kisanmitra:transfer:{{ request.user.username }}" alt="Payment QR" class="img-fluid" style="width: 180px;">
+                </div>
+                <h6 class="fw-bold mb-1 text-dark">{{ request.user.username }}</h6>
+                <span class="text-muted small">Scan this QR via KisanMitra app to transfer cash</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal 5: Custom Sandbox Payment Checkout Simulation -->
+<div class="modal fade" id="sandboxPaymentModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="sandboxPaymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0" style="border-radius: 20px; box-shadow: 0 15px 30px rgba(0, 0, 0, 0.3); overflow: hidden;">
+            <div class="bg-dark p-3 text-start text-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold small" style="letter-spacing: 0.1rem; color: #CCFBF1;"><i class="fas fa-shield-halved me-1"></i>RAZORPAY SANDBOX</span>
+                <span class="badge bg-danger rounded-pill" style="font-size: 0.6rem;">TESTING MODE</span>
+            </div>
+            <div class="modal-body p-4 text-start text-dark bg-white">
+                <h6 class="fw-bold text-muted mb-1">Paying to KisanMitra</h6>
+                <h3 class="fw-bold text-dark mb-4" id="sandboxPayAmount">₹0.00</h3>
+                
+                <div class="alert alert-warning small p-2 mb-4" style="border-radius: 8px;">
+                    <i class="fas fa-info-circle me-1"></i> Real money will not be deducted. Choose simulated outcome below.
+                </div>
+                
+                <button type="button" class="btn btn-success w-100 fw-bold rounded-pill mb-2 p-2.5" onclick="executeSandboxOutcome(true)">
+                    <i class="fas fa-check-circle me-2"></i>Simulate Success Payment
+                </button>
+                <button type="button" class="btn btn-outline-danger w-100 fw-bold rounded-pill p-2.5" onclick="executeSandboxOutcome(false)">
+                    <i class="fas fa-times-circle me-2"></i>Simulate Failure Response
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let targetForm = null;
+
+  function triggerDeposit(event) {
+    event.preventDefault();
+    const amountVal = parseFloat(document.getElementById('wAmount').value);
+    
+    if (isNaN(amountVal) || amountVal < 10) {
+        alert('Please enter a valid deposit amount of at least ₹10.');
+        return;
+    }
+
+    targetForm = document.getElementById('depositForm');
+    
+    // Setup and display Sandbox payment screen
+    document.getElementById('sandboxPayAmount').textContent = '₹' + amountVal.toLocaleString('en-IN', { minimumFractionDigits: 2 });
+    const modalEl = new bootstrap.Modal(document.getElementById('sandboxPaymentModal'));
+    modalEl.show();
+  }
+
+  function executeSandboxOutcome(success) {
+    const modalEl = bootstrap.Modal.getInstance(document.getElementById('sandboxPaymentModal'));
+    modalEl.hide();
+
+    if (success) {
+        // Generate a random Razorpay transaction id
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        let txId = 'pay_';
+        for (let i = 0; i < 14; i++) {
+            txId += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        document.getElementById('rzpPaymentId').value = txId;
+        
+        // Submit the deposit form
+        targetForm.submit();
+    } else {
+        alert('Payment failed or cancelled by user. Balance was not updated.');
+    }
+  }
+</script>
+{% endblock %}

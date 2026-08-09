@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="mb-4">
+        <a href="{% url 'tutorials_page' %}" class="text-success text-decoration-none">
+            <i class="fas fa-arrow-left me-2"></i>{% trans "Back to Tutorials" %}
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow-sm border-0">
+                <!-- Responsive video player container -->
+                <div class="ratio ratio-16x9 position-relative bg-black rounded-top overflow-hidden" id="videoContainer" data-video-type="{{ tutorial.video_type }}" data-embed-url="{{ tutorial.embed_url }}" data-video-id="{{ tutorial.video_id }}" data-poster="{{ tutorial.thumbnail_url }}">
+                    
+                    <!-- Loading State Spinner -->
+                    <div class="position-absolute top-50 start-50 translate-middle text-white text-center" id="videoLoader" style="z-index: 2;">
+                        <div class="spinner-border text-success mb-2" role="status"></div>
+                        <div class="small">{% trans "Loading video..." %}</div>
+                    </div>
+
+                    <!-- Premium Error Card (Hidden by default) -->
+                    <div id="errorCard" class="d-none w-100 h-100 d-flex flex-column align-items-center justify-content-center bg-dark text-white p-4 text-center" style="position: absolute; top: 0; left: 0; z-index: 3;">
+                        <div class="mb-3">
+                            <i class="fas fa-exclamation-triangle fa-3x text-warning"></i>
+                        </div>
+                        <h4 class="fw-bold mb-2">{% trans "Video Unavailable" %}</h4>
+                        <p class="text-muted small mb-4 px-3" style="max-width: 450px;">
+                            {% trans "This video cannot be embedded because it is private, removed, or has embedding disabled by the owner." %}
+                        </p>
+                        <a href="{{ tutorial.original_url }}" target="_blank" rel="noopener" class="btn {% if tutorial.video_type == 'youtube' %}btn-danger{% elif tutorial.video_type == 'vimeo' %}btn-primary{% else %}btn-success{% endif %} px-4 py-2 rounded-pill fw-semibold">
+                            {% if tutorial.video_type == 'youtube' %}
+                            <i class="fab fa-youtube me-2"></i>{% trans "Watch on YouTube" %}
+                            {% elif tutorial.video_type == 'vimeo' %}
+                            <i class="fab fa-vimeo-v me-2"></i>{% trans "Watch on Vimeo" %}
+                            {% else %}
+                            <i class="fas fa-external-link-alt me-2"></i>{% trans "Watch Original Video" %}
+                            {% endif %}
+                        </a>
+                    </div>
+
+                    <!-- Target container where iframe or video will be injected -->
+                    <div id="playerTarget" class="w-100 h-100"></div>
+                </div>
+                
+                <div class="card-body p-4">
+                    <h2 class="card-title text-success fw-bold mb-2">{{ tutorial.title }}</h2>
+                    <span class="badge bg-secondary mb-4">{{ tutorial.category }}</span>
+                    <h5 class="mb-3">{% trans "Description" %}</h5>
+                    <p class="card-text text-muted" style="white-space: pre-line;">{{ tutorial.description }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const container = document.getElementById("videoContainer");
+    if (!container) return;
+
+    const videoType = container.getAttribute("data-video-type");
+    const embedUrl = container.getAttribute("data-embed-url");
+    const videoId = container.getAttribute("data-video-id");
+    const loader = document.getElementById("videoLoader");
+    const errorCard = document.getElementById("errorCard");
+    const playerTarget = document.getElementById("playerTarget");
+
+    function showErrorCard() {
+      if (loader) loader.classList.add("d-none");
+      if (errorCard) errorCard.classList.remove("d-none");
+      if (playerTarget) playerTarget.classList.add("d-none");
+    }
+
+    function hideLoader() {
+      if (loader) loader.classList.add("d-none");
+    }
+
+    // Lazy load when visible in viewport
+    const observer = new IntersectionObserver((entries, obs) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          obs.unobserve(entry.target);
+          initializePlayer();
+        }
+      });
+    }, { threshold: 0.1 });
+
+    observer.observe(container);
+
+    function initializePlayer() {
+      if (videoType === "youtube" && videoId) {
+        // Load YouTube API script if not loaded
+        if (!window.YT) {
+          window.onYouTubeIframeAPIReady = function() {
+            createYTPlayer();
+          };
+          var tag = document.createElement('script');
+          tag.src = "https://www.youtube.com/iframe_api";
+          var firstScriptTag = document.getElementsByTagName('script')[0];
+          firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+        } else if (window.YT && window.YT.Player) {
+          createYTPlayer();
+        } else {
+          // YT script is already loading, wait for callback
+          const prevCallback = window.onYouTubeIframeAPIReady;
+          window.onYouTubeIframeAPIReady = function() {
+            if (prevCallback) prevCallback();
+            createYTPlayer();
+          };
+        }
+
+        function createYTPlayer() {
+          new YT.Player('playerTarget', {
+            height: '100%',
+            width: '100%',
+            videoId: videoId,
+            playerVars: {
+              'playsinline': 1,
+              'rel': 0,
+              'enablejsapi': 1,
+              'autoplay': 0
+            },
+            events: {
+              'onReady': () => {
+                hideLoader();
+              },
+              'onError': () => {
+                showErrorCard();
+              }
+            }
+          });
+        }
+        
+        // Timeout fallback for connection issues
+        setTimeout(() => {
+          const loadedIframe = playerTarget.querySelector('iframe');
+          if (loader && !loader.classList.contains('d-none') && !loadedIframe) {
+            showErrorCard();
+          }
+        }, 8000);
+
+      } else if (videoType === "vimeo" && videoId) {
+        // Load Vimeo API SDK
+        var script = document.createElement('script');
+        script.src = "https://player.vimeo.com/api/player.js";
+        script.onload = function() {
+          const iframe = document.createElement('iframe');
+          iframe.src = `${embedUrl}?api=1`;
+          iframe.className = "w-100 h-100 border-0";
+          iframe.setAttribute("allowfullscreen", "");
+          iframe.setAttribute("loading", "lazy");
+          playerTarget.appendChild(iframe);
+
+          const vimeoPlayer = new Vimeo.Player(iframe);
+          vimeoPlayer.on('loaded', () => {
+            hideLoader();
+          });
+          vimeoPlayer.on('error', () => {
+            showErrorCard();
+          });
+        };
+        script.onerror = function() {
+          showErrorCard();
+        };
+        document.head.appendChild(script);
+
+        // Timeout fallback
+        setTimeout(() => {
+          if (loader && !loader.classList.contains('d-none')) {
+            showErrorCard();
+          }
+        }, 8000);
+
+      } else if (videoType === "mp4" && embedUrl) {
+        // Render native video controls player
+        const video = document.createElement('video');
+        video.src = embedUrl;
+        video.className = "w-100 h-100";
+        video.style.objectFit = "contain";
+        video.controls = true;
+        video.preload = "metadata";
+        
+        const posterUrl = container.getAttribute("data-poster");
+        if (posterUrl) {
+          video.poster = posterUrl;
+        }
+
+        video.onloadeddata = function() {
+          hideLoader();
+        };
+        video.onerror = function() {
+          showErrorCard();
+        };
+
+        playerTarget.appendChild(video);
+      } else {
+        // Fallback for invalid formats
+        showErrorCard();
+      }
+    }
+  });
+</script>
+{% endblock %}

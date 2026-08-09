@@ -6,7 +6,7 @@
       "market": "Pune (APMC)",
       "commodity": "Wheat",
       "variety": "Local",
-      "arrival_date": "2025-05-20",
+      "arrival_date": "2026-05-20",
       "min_price": 2450,
       "max_price": 2680,
       "modal_price": 2560
@@ -17,7 +17,7 @@
       "market": "Pune (APMC)",
       "commodity": "Onion",
       "variety": "Red",
-      "arrival_date": "2025-05-20",
+      "arrival_date": "2026-05-20",
       "min_price": 1200,
       "max_price": 1850,
       "modal_price": 1520
@@ -28,7 +28,7 @@
       "market": "Lasalgaon",
       "commodity": "Onion",
       "variety": "Red",
-      "arrival_date": "2025-05-20",
+      "arrival_date": "2026-05-20",
       "min_price": 1350,
       "max_price": 1920,
       "modal_price": 1680
@@ -39,7 +39,7 @@
       "market": "Yeshwanthpur",
       "commodity": "Tomato",
       "variety": "Hybrid",
-      "arrival_date": "2025-05-19",
+      "arrival_date": "2026-05-19",
       "min_price": 800,
       "max_price": 1450,
       "modal_price": 1100
@@ -50,7 +50,7 @@
       "market": "Yeshwanthpur",
       "commodity": "Rice",
       "variety": "Sona Masuri",
-      "arrival_date": "2025-05-19",
+      "arrival_date": "2026-05-19",
       "min_price": 3200,
       "max_price": 3450,
       "modal_price": 3320
@@ -61,7 +61,7 @@
       "market": "Ahmedabad (APMC)",
       "commodity": "Cotton",
       "variety": "Medium Staple",
-      "arrival_date": "2025-05-20",
+      "arrival_date": "2026-05-20",
       "min_price": 6200,
       "max_price": 6800,
       "modal_price": 6550
@@ -72,7 +72,7 @@
       "market": "Surat (APMC)",
       "commodity": "Soybean",
       "variety": "Yellow",
-      "arrival_date": "2025-05-20",
+      "arrival_date": "2026-05-20",
       "min_price": 4100,
       "max_price": 4350,
       "modal_price": 4220
@@ -83,7 +83,7 @@
       "market": "Ludhiana",
       "commodity": "Wheat",
       "variety": "FAQ",
-      "arrival_date": "2025-05-20",
+      "arrival_date": "2026-05-20",
       "min_price": 2520,
       "max_price": 2750,
       "modal_price": 2640
@@ -94,7 +94,7 @@
       "market": "Lucknow",
       "commodity": "Potato",
       "variety": "Jyoti",
-      "arrival_date": "2025-05-19",
+      "arrival_date": "2026-05-19",
       "min_price": 900,
       "max_price": 1280,
       "modal_price": 1050
@@ -105,7 +105,7 @@
       "market": "Guntur",
       "commodity": "Chilli",
       "variety": "Teja",
-      "arrival_date": "2025-05-20",
+      "arrival_date": "2026-05-20",
       "min_price": 8500,
       "max_price": 10200,
       "modal_price": 9400
@@ -116,7 +116,7 @@
       "market": "Indore (APMC)",
       "commodity": "Soybean",
       "variety": "Yellow",
-      "arrival_date": "2025-05-20",
+      "arrival_date": "2026-05-20",
       "min_price": 4050,
       "max_price": 4280,
       "modal_price": 4160
@@ -127,7 +127,7 @@
       "market": "Jaipur (APMC)",
       "commodity": "Mustard",
       "variety": "Bold",
-      "arrival_date": "2025-05-19",
+      "arrival_date": "2026-05-19",
       "min_price": 5200,
       "max_price": 5480,
       "modal_price": 5350

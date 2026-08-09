@@ -1,0 +1,252 @@
+{% extends 'base.html' %}
+{% load i18n static %}
+{% block title %}{% trans "Farm Analytics" %} — KisanMitra{% endblock %}
+
+{% block extra_css %}
+<style>
+  .analytics-widget-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--card-shadow);
+  }
+
+  .analytics-chart-contner {
+    position: relative;
+    height: 240px;
+    width: 100%;
+  }
+
+  .analytics-pie-contner {
+    position: relative;
+    height: 180px;
+    width: 100%;
+  }
+
+  .crop-stat-bar {
+    margin-bottom: 1.15rem;
+  }
+
+  .crop-stat-bar:last-child {
+    margin-bottom: 0;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="contner-fluid py-4">
+  {% csrf_token %}
+
+  <div class="row g-4">
+    <!-- Left Column: Yield Line Chart & Disease Bar Chart -->
+    <div class="col-lg-8">
+      <!-- Title -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="p-3 rounded-3 bg-success bg-opacity-10 text-success" style="width: 54px; height: 54px; display: flex; align-items: center; justify-content: center;">
+            <i class="fas fa-chart-pie fs-4"></i>
+          </div>
+          <div>
+            <h2 class="fw-extrabold mb-0" style="color: var(--text-primary);">{% trans "Enterprise Analytics" %}</h2>
+            <small class="text-muted">{% trans "Interactive data charts mapping yield growth, pest infestations, and revenue metrics" %}</small>
+          </div>
+        </div>
+        <a href="{% url 'dashboard' %}" class="btn btn-outline-success border-light bg-white text-success shadow-sm" style="border-radius: 10px; font-weight: 600;">
+          <i class="fas fa-arrow-left me-1"></i>{% trans "Dashboard" %}
+        </a>
+      </div>
+
+      <!-- Growth line chart -->
+      <div class="analytics-widget-card">
+        <h5 class="fw-bold mb-3" style="color: var(--text-primary);">{% trans "Yield & Revenue Growth Trends" %}</h5>
+        <div class="analytics-chart-contner">
+          <canvas id="analyticsGrowthChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Pest bar chart -->
+      <div class="analytics-widget-card">
+        <h5 class="fw-bold mb-3" style="color: var(--text-primary);">{% trans "Pest & Crop Infection Trends" %}</h5>
+        <div class="analytics-chart-contner">
+          <canvas id="analyticsDiseaseChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Crop Distribution Doughnut & Index -->
+    <div class="col-lg-4">
+      <!-- Pie Distribution -->
+      <div class="analytics-widget-card">
+        <h5 class="fw-bold mb-3" style="color: var(--text-primary);">{% trans "Crop Distribution" %}</h5>
+        <div class="analytics-pie-contner">
+          <canvas id="analyticsCropDistribution"></canvas>
+        </div>
+      </div>
+
+      <!-- Crop Performance Index -->
+      <div class="analytics-widget-card">
+        <h5 class="fw-bold mb-4" style="color: var(--text-primary);">{% trans "Crop Performance Index" %}</h5>
+        
+        <div class="crop-stat-bar">
+          <div class="d-flex justify-content-between small fw-bold mb-1" style="color: var(--text-secondary);">
+            <span>Soybean</span>
+            <span class="text-success">92% {% trans "yield" %}</span>
+          </div>
+          <div class="progress" style="height: 6px; border-radius: 10px; background-color: var(--border-color);">
+            <div class="progress-bar bg-success" style="width: 92%; border-radius: 10px;"></div>
+          </div>
+        </div>
+
+        <div class="crop-stat-bar">
+          <div class="d-flex justify-content-between small fw-bold mb-1" style="color: var(--text-secondary);">
+            <span>Wheat</span>
+            <span class="text-success">88% {% trans "yield" %}</span>
+          </div>
+          <div class="progress" style="height: 6px; border-radius: 10px; background-color: var(--border-color);">
+            <div class="progress-bar bg-success" style="width: 88%; border-radius: 10px;"></div>
+          </div>
+        </div>
+
+        <div class="crop-stat-bar">
+          <div class="d-flex justify-content-between small fw-bold mb-1" style="color: var(--text-secondary);">
+            <span>Tur (Pigeon Pea)</span>
+            <span class="text-warning">76% {% trans "yield" %}</span>
+          </div>
+          <div class="progress" style="height: 6px; border-radius: 10px; background-color: var(--border-color);">
+            <div class="progress-bar bg-warning" style="width: 76%; border-radius: 10px;"></div>
+          </div>
+        </div>
+
+        <div class="crop-stat-bar">
+          <div class="d-flex justify-content-between small fw-bold mb-1" style="color: var(--text-secondary);">
+            <span>Cotton</span>
+            <span class="text-success">82% {% trans "yield" %}</span>
+          </div>
+          <div class="progress" style="height: 6px; border-radius: 10px; background-color: var(--border-color);">
+            <div class="progress-bar bg-success" style="width: 82%; border-radius: 10px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  (function() {
+    let growthChart = null;
+    let diseaseChart = null;
+    let cropChart = null;
+
+    function renderCharts() {
+      const isDark = document.body.classList.contns("dark-theme");
+      const gridColor = isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(148, 163, 184, 0.08)";
+      const textColor = isDark ? "#94a3b8" : "#64748b";
+
+      const createChart = window.createOrUpdateKisanChart || ((el, cfg) => new Chart(el, cfg));
+
+      // 1. Growth Line Chart
+      const growthCanvas = document.getElementById("analyticsGrowthChart");
+      if (growthCanvas && window.Chart) {
+        growthChart = createChart(growthCanvas, {
+          type: 'line',
+          data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+            datasets: [
+              {
+                label: 'Yield Weight (t)',
+                data: [12, 14, 18, 22, 28, 35],
+                borderColor: '#16a34a',
+                backgroundColor: 'rgba(22, 163, 74, 0.05)',
+                borderWidth: 2.5,
+                fill: true,
+                tension: 0.35
+              },
+              {
+                label: 'Gross Profit (₹ k)',
+                data: [45, 52, 60, 75, 90, 110],
+                borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59, 130, 246, 0.05)',
+                borderWidth: 2.5,
+                fill: true,
+                tension: 0.35
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            mntnAspectRatio: false,
+            plugins: {
+              legend: { labels: { color: textColor } }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: textColor } },
+              y: { grid: { color: gridColor }, ticks: { color: textColor } }
+            }
+          }
+        });
+      }
+
+      // 2. Disease Bar Chart
+      const diseaseCanvas = document.getElementById("analyticsDiseaseChart");
+      if (diseaseCanvas && window.Chart) {
+        diseaseChart = createChart(diseaseCanvas, {
+          type: 'bar',
+          data: {
+            labels: ['Tomato Blight', 'Wheat Rust', 'Cotton Aphids', 'Rice Blast'],
+            datasets: [{
+              label: 'Infection Count',
+              data: [8, 12, 5, 9],
+              backgroundColor: ['#ef4444', '#f59e0b', '#3b82f6', '#16a34a'],
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            mntnAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: textColor } },
+              y: { grid: { color: gridColor }, ticks: { color: textColor } }
+            }
+          }
+        });
+      }
+
+      // 3. Crop Distribution Doughnut
+      const cropCanvas = document.getElementById("analyticsCropDistribution");
+      if (cropCanvas && window.Chart) {
+        cropChart = createChart(cropCanvas, {
+          type: 'doughnut',
+          data: {
+            labels: ['Soybean', 'Wheat', 'Tur', 'Cotton'],
+            datasets: [{
+              data: [40, 30, 15, 15],
+              backgroundColor: ['#10b981', '#3b82f6', '#fbbf24', '#a855f7'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            mntnAspectRatio: false,
+            plugins: {
+              legend: { position: 'right', labels: { color: textColor } }
+            }
+          }
+        });
+      }
+    }
+
+    renderCharts();
+
+    // Redraw charts dynamically when themes change
+    window.addEventListener("kisanThemeChanged", renderCharts);
+  })();
+</script>
+{% endblock %}

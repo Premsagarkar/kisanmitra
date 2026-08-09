@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="agro-page-header">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold">{% trans "Notifications" %}</h1>
+        <p class="lead">{% trans "Stay updated with important alerts and information." %}</p>
+    </div>
+</div>
+
+<div class="container my-5">
+    <div class="row">
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow-sm border-0 glassmorphism rounded-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center py-3 rounded-top-4">
+                    <h5 class="mb-0 fw-bold"><i class="fas fa-bell text-success me-2"></i>{% trans "Your Alerts" %}</h5>
+                    <a href="{% url 'mark_all_read' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">{% trans "Mark all as read" %}</a>
+                </div>
+                <div class="list-group list-group-flush" id="notifications-list">
+                    {% for notif in notifications %}
+                    <div class="list-group-item list-group-item-action py-3 {% if not notif.is_read %}bg-light border-start border-success border-4{% endif %}" id="notif-row-{{ notif.id }}">
+                        <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+                            <h6 class="mb-0 fw-bold {% if not notif.is_read %}text-dark{% else %}text-muted{% endif %}" id="notif-title-{{ notif.id }}">
+                                {{ notif.title }}
+                            </h6>
+                            <small class="text-muted">{{ notif.created_at|timesince }} {% trans "ago" %}</small>
+                        </div>
+                        <p class="mb-2 {% if not notif.is_read %}text-dark{% else %}text-muted{% endif %}" id="notif-msg-{{ notif.id }}">
+                            {{ notif.message }}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <div>
+                                {% if notif.link_url %}
+                                <a href="{{ notif.link_url }}" class="btn btn-sm btn-success px-3 rounded-pill">{% trans "View" %}</a>
+                                {% endif %}
+                            </div>
+                            <div class="d-flex gap-2">
+                                {% if not notif.is_read %}
+                                <button onclick="markRead({{ notif.id }})" class="btn btn-sm btn-link text-success text-decoration-none p-0" id="mark-btn-{{ notif.id }}">
+                                    <i class="fas fa-check-circle me-1"></i>{% trans "Mark Read" %}
+                                </button>
+                                {% endif %}
+                                <button onclick="deleteNotif({{ notif.id }})" class="btn btn-sm btn-link text-danger text-decoration-none p-0">
+                                    <i class="fas fa-trash me-1"></i>{% trans "Delete" %}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="text-center py-5">
+                        <i class="far fa-bell-slash fa-3x text-muted mb-3"></i>
+                        <h5>{% trans "You're all caught up!" %}</h5>
+                        <p class="text-muted">{% trans "No new notifications at the moment." %}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function markRead(id) {
+        fetch(`/notifications/${id}/read/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const row = document.getElementById(`notif-row-${id}`);
+                row.classList.remove('bg-light', 'border-start', 'border-success', 'border-4');
+                document.getElementById(`notif-title-${id}`).classList.replace('text-dark', 'text-muted');
+                document.getElementById(`notif-msg-${id}`).classList.replace('text-dark', 'text-muted');
+                const btn = document.getElementById(`mark-btn-${id}`);
+                if (btn) btn.remove();
+                if (typeof checkNotifications === 'function') {
+                    checkNotifications();
+                }
+            }
+        });
+    }
+
+    function deleteNotif(id) {
+        if (confirm('Delete this notification?')) {
+            fetch(`/notifications/${id}/delete/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    document.getElementById(`notif-row-${id}`).remove();
+                    if (typeof checkNotifications === 'function') {
+                        checkNotifications();
+                    }
+                }
+            });
+        }
+    }
+</script>
+{% endblock %}

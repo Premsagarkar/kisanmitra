@@ -1,247 +1,191 @@
-/**
- * Yield & Profit Prediction Frontend Module
- */
-(function () {
-  const form = document.getElementById('predictionForm');
-  const welcomePanel = document.getElementById('welcomeResultPanel');
-  const resultPanel = document.getElementById('actualResultPanel');
-  
+// KisanMitra Yield & Profit Forecast Client JS
+
+document.addEventListener('DOMContentLoaded', () => {
+  const predictForm = document.getElementById('predictionForm');
+  const resultsDiv = document.getElementById('predictionResults');
+  const placeholder = document.getElementById('predictionPlaceholder');
+  const chartCanvas = document.getElementById('yieldCostChart');
+
+  // Input fields
+  const cropInput = document.getElementById('crop_type');
+  const farmSizeInput = document.getElementById('farm_size');
+  const soilTypeSelect = document.getElementById('soil_type');
+  const seasonSelect = document.getElementById('season');
+  const rainfallInput = document.getElementById('rainfall');
+  const tempInput = document.getElementById('temperature');
+  const seedInput = document.getElementById('seed_cost');
+  const fertInput = document.getElementById('fertilizer_cost');
+  const laborInput = document.getElementById('labor_cost');
+  const fetchWeatherBtn = document.getElementById('fetchWeatherBtn');
+
+  // Result fields to update
   const resYield = document.getElementById('resYield');
   const resRevenue = document.getElementById('resRevenue');
   const resExpenses = document.getElementById('resExpenses');
   const resProfit = document.getElementById('resProfit');
   const resMargin = document.getElementById('resMargin');
-  const recommendationsList = document.getElementById('recommendationsList');
-  
-  const fetchWeatherBtn = document.getElementById('fetchWeatherBtn');
-  const resetBtn = document.getElementById('resetPredictionBtn');
+  const resRecommendations = document.getElementById('resRecommendations');
 
-  // Chart instances
-  let yieldChartInst = null;
-  let revenueChartInst = null;
-  let expensesChartInst = null;
-  let profitChartInst = null;
+  const getCsrfToken = () => {
+    return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+  };
 
-  function destroyCharts() {
-    if (yieldChartInst) yieldChartInst.destroy();
-    if (revenueChartInst) revenueChartInst.destroy();
-    if (expensesChartInst) expensesChartInst.destroy();
-    if (profitChartInst) profitChartInst.destroy();
-  }
-
-  function renderCharts(data, inputs) {
-    destroyCharts();
-
-    const expectedYield = parseFloat(data.expected_yield);
-    const revenue = parseFloat(data.estimated_revenue);
-    const expenses = parseFloat(data.estimated_expenses);
-    const profit = parseFloat(data.estimated_profit);
-    const seed = parseFloat(inputs.seed_cost);
-    const fertilizer = parseFloat(inputs.fertilizer_cost);
-    const labor = parseFloat(inputs.labor_cost);
-
-    // 1. Yield Comparison (Baseline Average Yield vs Forecasted Yield)
-    const baseAverageYield = parseFloat(inputs.farm_size) * 1.5; // simple average baseline
-    const ctxYield = document.getElementById('yieldChart').getContext('2d');
-    yieldChartInst = new Chart(ctxYield, {
-      type: 'bar',
-      data: {
-        labels: ['Regional Average', 'Your Forecast'],
-        datasets: [{
-          label: 'Yield (Tonnes)',
-          data: [baseAverageYield.toFixed(2), expectedYield.toFixed(2)],
-          backgroundColor: ['#cbd5e1', '#22c55e'],
-          borderWidth: 0,
-          borderRadius: 6
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: { y: { beginAtZero: true } }
-      }
-    });
-
-    // 2. Revenue Projection
-    const ctxRevenue = document.getElementById('revenueChart').getContext('2d');
-    revenueChartInst = new Chart(ctxRevenue, {
-      type: 'bar',
-      data: {
-        labels: ['Total Revenue'],
-        datasets: [{
-          label: 'Revenue (₹)',
-          data: [revenue],
-          backgroundColor: ['#3b82f6'],
-          borderWidth: 0,
-          borderRadius: 6
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: { y: { beginAtZero: true } }
-      }
-    });
-
-    // 3. Expenses Breakdown
-    const ctxExpenses = document.getElementById('expensesChart').getContext('2d');
-    expensesChartInst = new Chart(ctxExpenses, {
-      type: 'doughnut',
-      data: {
-        labels: ['Seed Cost', 'Fertilizer Cost', 'Labor Cost'],
-        datasets: [{
-          data: [seed, fertilizer, labor],
-          backgroundColor: ['#f59e0b', '#ec4899', '#ef4444'],
-          borderWidth: 1
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }
-      }
-    });
-
-    // 4. Profit Analysis (Expenses vs Profit)
-    const ctxProfit = document.getElementById('profitChart').getContext('2d');
-    profitChartInst = new Chart(ctxProfit, {
-      type: 'pie',
-      data: {
-        labels: ['Total Expenses', 'Net Profit'],
-        datasets: [{
-          data: [expenses, Math.max(0, profit)],
-          backgroundColor: ['#ef4444', '#10b981'],
-          borderWidth: 1
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }
-      }
+  // Fetch current weather to set temp/rainfall values dynamically
+  if (fetchWeatherBtn) {
+    fetchWeatherBtn.addEventListener('click', () => {
+      fetchWeatherBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+      fetch('/api/public/preview/')
+        .then(res => res.json())
+        .then(data => {
+          fetchWeatherBtn.innerHTML = '<i class="fas fa-sync-alt"></i>';
+          if (data && data.weather && !data.weather.error) {
+            const w = data.weather;
+            if (tempInput) tempInput.value = w.current.temp || 25;
+            if (rainfallInput) rainfallInput.value = w.current.humidity ? (w.current.humidity * 8).toFixed(0) : 500;
+          }
+        })
+        .catch(() => {
+          fetchWeatherBtn.innerHTML = '<i class="fas fa-sync-alt"></i>';
+          alert('Could not sync current location values. Using defaults.');
+        });
     });
   }
 
-  // Bind Submit event
-  if (form) {
-    form.addEventListener('submit', async (e) => {
+  // Handle calculation submission
+  if (predictForm) {
+    predictForm.addEventListener('submit', (e) => {
       e.preventDefault();
 
-      const crop_type = document.getElementById('crop_type').value;
-      const farm_size = document.getElementById('farm_size').value;
-      const soil_type = document.getElementById('soil_type').value;
-      const season = document.getElementById('season').value;
-      const rainfall = document.getElementById('rainfall').value;
-      const temperature = document.getElementById('temperature').value;
-      const seed_cost = document.getElementById('seed_cost').value;
-      const fertilizer_cost = document.getElementById('fertilizer_cost').value;
-      const labor_cost = document.getElementById('labor_cost').value;
-
       const payload = {
-        crop_type,
-        farm_size,
-        soil_type,
-        season,
-        rainfall,
-        temperature,
-        seed_cost,
-        fertilizer_cost,
-        labor_cost
+        crop_type: cropInput.value,
+        farm_size: parseFloat(farmSizeInput.value) || 1.0,
+        soil_type: soilTypeSelect.value,
+        season: seasonSelect.value,
+        rainfall: parseFloat(rainfallInput.value) || 500,
+        temperature: parseFloat(tempInput.value) || 25,
+        seed_cost: parseFloat(seedInput.value) || 0,
+        fertilizer_cost: parseFloat(fertInput.value) || 0,
+        labor_cost: parseFloat(laborInput.value) || 0
       };
 
-      try {
-        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
-        const response = await fetch('/api/yield-prediction/', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': csrfToken
-          },
-          body: JSON.stringify(payload)
-        });
+      fetch('/api/yield-prediction/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify(payload)
+      })
+        .then(res => {
+          if (res.ok) return res.json();
+          throw new Error('Calculation query failed');
+        })
+        .then(data => {
+          if (placeholder) placeholder.classList.add('d-none');
+          if (resultsDiv) resultsDiv.classList.remove('d-none');
 
-        const data = await response.json();
-        if (!response.ok) {
-          alert(data.error || 'Failed to generate prediction');
-          return;
-        }
-
-        // Show result panel, hide welcome panel
-        if (welcomePanel) welcomePanel.classList.add('d-none');
-        if (resultPanel) resultPanel.classList.remove('d-none');
-
-        // Populate metrics
-        resYield.textContent = data.expected_yield;
-        resRevenue.textContent = parseFloat(data.estimated_revenue).toLocaleString('en-IN');
-        resExpenses.textContent = parseFloat(data.estimated_expenses).toLocaleString('en-IN');
-        resProfit.textContent = parseFloat(data.estimated_profit).toLocaleString('en-IN');
-        resMargin.textContent = data.profit_margin;
-
-        // Recommendations List
-        recommendationsList.innerHTML = '';
-        if (data.recommendations && data.recommendations.length) {
-          data.recommendations.forEach(tip => {
-            const item = document.createElement('div');
-            item.className = 'recommendation-item';
-            item.textContent = tip;
-            recommendationsList.appendChild(item);
-          });
-        }
-
-        // Render Charts
-        renderCharts(data, payload);
-
-      } catch (err) {
-        console.error(err);
-        alert('An error occurred during estimation calculation.');
-      }
-    });
-  }
-
-  // Fetch current weather coordinates for defaults
-  if (fetchWeatherBtn) {
-    fetchWeatherBtn.addEventListener('click', async () => {
-      fetchWeatherBtn.disabled = true;
-      try {
-        // Try getting weather info from system
-        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
-        const response = await fetch('/api/weather/', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': csrfToken
-          },
-          body: JSON.stringify({}) // triggers profile fallback
-        });
-        
-        const data = await response.json();
-        if (response.ok && data.current) {
-          const temp = data.current.temp || 24;
-          const humidity = data.current.humidity || 50;
-          // approximate monthly rainfall from humidity/weather
-          const calculatedRainfall = data.current.rainfall_mm > 0 ? (data.current.rainfall_mm * 30) : (humidity * 10);
+          // Update metrics
+          if (resYield) resYield.textContent = `${data.expected_yield ? data.expected_yield.toFixed(1) : '--'} Qtl`;
+          if (resRevenue) resRevenue.textContent = `₹${data.estimated_revenue ? data.estimated_revenue.toLocaleString() : '--'}`;
+          if (resExpenses) resExpenses.textContent = `₹${data.estimated_expenses ? data.estimated_expenses.toLocaleString() : '--'}`;
           
-          document.getElementById('temperature').value = temp;
-          document.getElementById('rainfall').value = Math.round(calculatedRainfall);
-        }
-      } catch (e) {
-        console.warn('Could not fetch weather data defaults.', e);
-      } finally {
-        fetchWeatherBtn.disabled = false;
-      }
+          if (resProfit) {
+            const profit = data.estimated_profit || 0;
+            resProfit.textContent = `₹${profit.toLocaleString()}`;
+            resProfit.className = `fw-bold text-${profit >= 0 ? 'success' : 'danger'}`;
+          }
+
+          if (resMargin) {
+            const margin = data.profit_margin || 0;
+            resMargin.textContent = `${margin.toFixed(0)}%`;
+            resMargin.className = `badge bg-${margin >= 0 ? 'success' : 'danger'}-subtle text-${margin >= 0 ? 'success' : 'danger'} border rounded-pill px-3 py-1 font-semibold`;
+          }
+
+          // Ingest recommendations list
+          if (resRecommendations) {
+            resRecommendations.innerHTML = '';
+            const recs = data.recommendations || [];
+            
+            if (recs.length === 0) {
+              resRecommendations.innerHTML = '<div class="text-muted small">No specific crop care warnings generated. Grow as scheduled.</div>';
+            } else {
+              recs.forEach(r => {
+                const div = document.createElement('div');
+                div.className = 'border-start border-4 border-success ps-3 py-1.5 mb-2 bg-light rounded';
+                div.innerHTML = `<span class="small text-secondary fw-semibold">${r}</span>`;
+                resRecommendations.appendChild(div);
+              });
+            }
+          }
+
+          // Draw Canvas Expense vs Profit breakdown
+          if (chartCanvas) {
+            const ctx = chartCanvas.getContext('2d');
+            const width = chartCanvas.clientWidth;
+            const height = chartCanvas.clientHeight;
+            chartCanvas.width = width;
+            chartCanvas.height = height;
+
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw a simple bar visual chart
+            const seed = payload.seed_cost;
+            const fert = payload.fertilizer_cost;
+            const labor = payload.labor_cost;
+            const profit = Math.max(0, data.estimated_profit || 0);
+            
+            const total = seed + fert + labor + profit || 1;
+            const barW = width - 40;
+            
+            // Draw stacked colored bar
+            const xSeed = 20;
+            const wSeed = (seed / total) * barW;
+            const wFert = (fert / total) * barW;
+            const wLabor = (labor / total) * barW;
+            const wProfit = (profit / total) * barW;
+
+            // Seed: red/orange
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(xSeed, 20, wSeed, 30);
+
+            // Fert: yellow/amber
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(xSeed + wSeed, 20, wFert, 30);
+
+            // Labor: blue
+            ctx.fillStyle = '#3b82f6';
+            ctx.fillRect(xSeed + wSeed + wFert, 20, wLabor, 30);
+
+            // Profit: green
+            ctx.fillStyle = '#10b981';
+            ctx.fillRect(xSeed + wSeed + wFert + wLabor, 20, wProfit, 30);
+
+            // Legend labels
+            ctx.font = '10px Plus Jakarta Sans';
+            ctx.fillStyle = '#64748b';
+            ctx.fillText('Seed', 20, 75);
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(50, 68, 8, 8);
+
+            ctx.fillStyle = '#64748b';
+            ctx.fillText('Fertilizer', 75, 75);
+            ctx.fillStyle = '#f59e0b';
+            ctx.fillRect(125, 68, 8, 8);
+
+            ctx.fillStyle = '#64748b';
+            ctx.fillText('Labor', 150, 75);
+            ctx.fillStyle = '#3b82f6';
+            ctx.fillRect(180, 68, 8, 8);
+
+            ctx.fillStyle = '#64748b';
+            ctx.fillText('Profit', 205, 75);
+            ctx.fillStyle = '#10b981';
+            ctx.fillRect(235, 68, 8, 8);
+          }
+        })
+        .catch(err => {
+          alert('Error performing yield prediction calculation: ' + err.message);
+        });
     });
   }
-
-  // Reset button
-  if (resetBtn) {
-    resetBtn.addEventListener('click', () => {
-      form.reset();
-      destroyCharts();
-      if (welcomePanel) welcomePanel.classList.remove('d-none');
-      if (resultPanel) resultPanel.classList.add('d-none');
-    });
-  }
-
-})();
+});

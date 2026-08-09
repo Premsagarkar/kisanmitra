@@ -114,3 +114,131 @@ class AgroSathiServicesTestCase(TestCase):
 
         self.assertFalse(_check_leaf_with_cv(blue_bytes))
 
+
+class AgroSathiViewsTestCase(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='testfarmer', password='password123')
+        self.client.login(username='testfarmer', password='password123')
+        # Import models inside the test or use them from .models
+        from .models import SavedLocation, WeatherAlert
+
+    def test_weather_page_authenticated(self):
+        """Test that weather page loads successfully for authenticated user and queries locations/alerts."""
+        from django.urls import reverse
+        from .models import SavedLocation, WeatherAlert
+        
+        # Create a saved location and a weather alert
+        loc = SavedLocation.objects.create(
+            user=self.user,
+            name="Pune",
+            latitude=18.5204,
+            longitude=73.8567,
+            is_favorite=True
+        )
+        alert = WeatherAlert.objects.create(
+            user=self.user,
+            alert_type="Heavy Rain",
+            severity="warning",
+            location_name="Pune"
+        )
+        
+        response = self.client.get(reverse('weather_page'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Pune")
+        self.assertContains(response, "Heavy Rain")
+
+    def test_add_saved_location(self):
+        """Test adding a saved location."""
+        from django.urls import reverse
+        from .models import SavedLocation
+
+        response = self.client.post(reverse('add_saved_location'), {
+            'name': 'Mumbai',
+            'latitude': 19.0760,
+            'longitude': 72.8777,
+            'is_favorite': 'on'
+        })
+        self.assertEqual(response.status_code, 302)  # Should redirect to weather_page
+        self.assertTrue(SavedLocation.objects.filter(user=self.user, name='Mumbai').exists())
+
+    def test_marketplace_checkout_wallet(self):
+        """Test placing an order using digital wallet payment."""
+        from django.urls import reverse
+        from .models import MarketListing, Wallet, MarketOrder
+
+        seller = User.objects.create_user(username='seller1', password='password123')
+        listing = MarketListing.objects.create(
+            seller=seller,
+            crop_name="Wheat Grain",
+            quantity="100 kg",
+            price=1500.00,
+            stock=10,
+            category="Grains",
+            status="Available"
+        )
+        wallet, _ = Wallet.objects.get_or_create(user=self.user)
+        wallet.virtual_balance = 5000.00
+        wallet.save()
+
+        # Add to cart
+        self.client.post(reverse('cart_add', args=[listing.pk]), {'quantity': 2})
+
+        # Submit checkout with Wallet
+        response = self.client.post(reverse('marketplace_checkout'), {
+            'shipping_address': 'Village Wheat, District Ag, State MH',
+            'payment_method': 'Wallet'
+        })
+        self.assertEqual(response.status_code, 302)
+
+        order = MarketOrder.objects.filter(buyer=self.user).first()
+        self.assertIsNotNone(order)
+        self.assertEqual(order.payment_method, 'Wallet')
+        self.assertEqual(order.payment_status, 'Paid')
+        self.assertEqual(order.total_price, 3000.00)
+        self.assertTrue(order.tracking_id.startswith('ORD-'))
+
+        # Balance check: 5000 - 3000 = 2000
+        wallet.refresh_from_db()
+        self.assertEqual(float(wallet.virtual_balance), 2000.00)
+
+    def test_marketplace_checkout_cod(self):
+        """Test placing an order using Cash on Delivery (COD)."""
+        from django.urls import reverse
+        from .models import MarketListing, Wallet, MarketOrder
+
+        seller = User.objects.create_user(username='seller2', password='password123')
+        listing = MarketListing.objects.create(
+            seller=seller,
+            crop_name="Organic Rice",
+            quantity="50 kg",
+            price=2000.00,
+            stock=5,
+            category="Grains",
+            status="Available"
+        )
+        wallet, _ = Wallet.objects.get_or_create(user=self.user)
+        wallet.virtual_balance = 100.00  # Low wallet balance
+        wallet.save()
+
+        # Buy Now via COD
+        response = self.client.post(reverse('marketplace_checkout'), {
+            'buy_now': '1',
+            'listing_id': listing.pk,
+            'quantity': 1,
+            'shipping_address': 'Farm Road 45, Village Ag, District Center',
+            'payment_method': 'COD'
+        })
+        self.assertEqual(response.status_code, 302)
+
+        order = MarketOrder.objects.filter(buyer=self.user).first()
+        self.assertIsNotNone(order)
+        self.assertEqual(order.payment_method, 'COD')
+        self.assertEqual(order.payment_status, 'Pending')
+        self.assertEqual(order.total_price, 2000.00)
+
+        # Wallet balance should remain untouched
+        wallet.refresh_from_db()
+        self.assertEqual(float(wallet.virtual_balance), 100.00)
+
+
+

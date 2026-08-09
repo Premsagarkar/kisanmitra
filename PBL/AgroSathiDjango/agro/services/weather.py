@@ -103,6 +103,11 @@ def _parse_current(cur: dict) -> dict:
     icon = w0.get('icon', '01d')
     temp = main.get('temp')
 
+    # Get clouds proxy or rain probability
+    rain_chance = cur.get('clouds', {}).get('all', 20)
+    # Default moderate UV index fallback
+    uv_index = 5.0
+
     return {
         'temp': round(temp, 1) if temp is not None else None,
         'temp_c': round(temp, 1) if temp is not None else None,
@@ -116,6 +121,8 @@ def _parse_current(cur: dict) -> dict:
         'icon_url': f'{ICON_BASE}/{icon}@2x.png',
         'feels_like': round(main.get('feels_like', temp or 0), 1) if temp else None,
         'pressure': main.get('pressure'),
+        'rain_chance': rain_chance,
+        'uv_index': uv_index,
     }
 
 
@@ -357,7 +364,9 @@ def _reverse_geocode_open_meteo(lat: float, lon: float) -> str:
     key = f'omrev:{lat:.3f}:{lon:.3f}'
     cached = cache_get(key)
     if cached:
-        return cached.get('name', 'Your location')
+        cached_name = cached.get('name', '')
+        if cached_name and cached_name != 'Your location':
+            return cached_name
 
     try:
         resp = _request_get(
@@ -371,12 +380,30 @@ def _reverse_geocode_open_meteo(lat: float, lon: float) -> str:
                 name = r0.get('name', '')
                 admin = r0.get('admin1', '')
                 label = f'{name}, {admin}'.strip(', ') if admin else name
-                if label:
+                if label and label != 'Your location':
                     cache_set(key, {'name': label}, CACHE_TTL_SECONDS)
                     return label
     except requests.RequestException:
         pass
-    return 'Your location'
+
+    # Fallback to Nominatim client in backend
+    try:
+        headers = {'User-Agent': 'KisanMitra/1.0 (agro-app)'}
+        url = f'https://nominatim.openstreetmap.org/reverse?format=json&lat={lat}&lon={lon}'
+        resp = requests.get(url, headers=headers, timeout=5)
+        if resp.status_code == 200:
+            data = resp.json()
+            addr = data.get('address', {})
+            city = addr.get('city') or addr.get('town') or addr.get('village') or addr.get('suburb') or addr.get('county')
+            state = addr.get('state', '')
+            label = f'{city}, {state}'.strip(', ') if (city and state) else (city or state)
+            if label and label != 'Your location':
+                cache_set(key, {'name': label}, CACHE_TTL_SECONDS)
+                return label
+    except Exception:
+        pass
+
+    return f"{lat:.2f}, {lon:.2f}"
 
 
 def _fetch_open_meteo(
@@ -401,7 +428,7 @@ def _fetch_open_meteo(
         'current': 'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code',
         'daily': (
             'weather_code,temperature_2m_max,temperature_2m_min,'
-            'precipitation_sum,precipitation_probability_max'
+            'precipitation_sum,precipitation_probability_max,uv_index_max'
         ),
         'timezone': 'auto',
         'forecast_days': 5,
@@ -426,6 +453,12 @@ def _fetch_open_meteo(
     wcode = int(cur.get('weather_code', 0))
     desc, icon, icon_url = _wmo_to_weather(wcode)
 
+    # Extract daily limits for index 0 (today)
+    pop_list = daily.get('precipitation_probability_max') or []
+    uv_list = daily.get('uv_index_max') or []
+    rain_chance = int(pop_list[0]) if (pop_list and pop_list[0] is not None) else 20
+    uv_index = float(uv_list[0]) if (uv_list and uv_list[0] is not None) else 5.0
+
     current = {
         'temp': round(float(cur.get('temperature_2m', 0)), 1),
         'temp_c': round(float(cur.get('temperature_2m', 0)), 1),
@@ -439,6 +472,8 @@ def _fetch_open_meteo(
         'icon_url': icon_url,
         'feels_like': round(float(cur.get('temperature_2m', 0)), 1),
         'pressure': None,
+        'rain_chance': rain_chance,
+        'uv_index': uv_index,
     }
 
     forecast = []

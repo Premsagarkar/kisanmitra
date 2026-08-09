@@ -112,11 +112,11 @@ _RAW = {
         'kn': 'ಮುಂದಿನ ಪ್ರಶ್ನೆ ಕೇಳಿ…',
     },
     'chat_thinking': {
-        'en': 'AgroSathi is thinking…',
-        'hi': 'AgroSathi सोच रहा है…',
-        'mr': 'AgroSathi विचार करत आहे…',
-        'te': 'AgroSathi ఆలోచిస్తోంది…',
-        'kn': 'AgroSathi ಯೋಚಿಸುತ್ತಿದೆ…',
+        'en': 'Kisan Mitra is thinking…',
+        'hi': 'Kisan Mitra सोच रहा है…',
+        'mr': 'Kisan Mitra विचार करत आहे…',
+        'te': 'Kisan Mitra ఆలోచిస్తోంది…',
+        'kn': 'Kisan Mitra ಯೋಚಿಸುತ್ತಿದೆ…',
     },
     'no_schemes': {
         'en': 'No schemes found. Try another state or category.',

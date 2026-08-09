@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="mb-4">
+        <a href="{% url 'community_feed' %}" class="text-success text-decoration-none">
+            <i class="fas fa-arrow-left me-2"></i>{% trans "Back to Community" %}
+        </a>
+    </div>
+
+    <div class="row">
+        <!-- Post View -->
+        <div class="col-lg-8 mx-auto">
+            <div class="card shadow-sm border-0 mb-5">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center mb-4">
+                        <div class="agro-avatar me-3 bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px; font-size: 1.2rem;">
+                            {{ post.author.username|slice:":1"|upper }}
+                        </div>
+                        <div>
+                            <h5 class="mb-0 fw-bold">{{ post.author.username }}</h5>
+                            <small class="text-muted">{{ post.created_at|date:"F j, Y, g:i a" }}</small>
+                        </div>
+                    </div>
+                    <h2 class="fw-bold text-dark mb-3">{{ post.title }}</h2>
+                    <p class="card-text text-dark" style="white-space: pre-line; font-size: 1.1rem;">{{ post.body }}</p>
+                </div>
+            </div>
+
+            <!-- Comments Section -->
+            <h4 class="mb-4 fw-bold">{% trans "Comments" %} ({{ post.comments.count }})</h4>
+            
+            <!-- Comment Form -->
+            <div class="card shadow-sm border-0 mb-4 bg-light">
+                <div class="card-body">
+                    <form method="post" action="{% url 'post_detail' post.id %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <textarea name="body" class="form-control" rows="3" placeholder="{% trans 'Write a comment...' %}" required></textarea>
+                        </div>
+                        <div class="text-end">
+                            <button type="submit" class="btn btn-success px-4">{% trans "Comment" %}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Comments List -->
+            <div class="comments-list">
+                {% for comment in post.comments.all %}
+                <div class="card shadow-sm border-0 mb-3">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-2">
+                            <strong class="me-2">{{ comment.author.username }}</strong>
+                            <small class="text-muted">{{ comment.created_at|timesince }} {% trans "ago" %}</small>
+                        </div>
+                        <p class="card-text mb-0" style="white-space: pre-line;">{{ comment.body }}</p>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-muted text-center py-4">{% trans "No comments yet." %}</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

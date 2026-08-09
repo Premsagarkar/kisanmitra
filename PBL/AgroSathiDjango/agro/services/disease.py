@@ -151,7 +151,7 @@ def _predict_gemini_sdk(image_bytes: bytes, mime: str) -> dict:
     try:
         return _parse_gemini_json(text)
     except json.JSONDecodeError as exc:
-        raise DiseaseServiceError('Invalid JSON from AI', status=502) from exc
+        raise DiseaseServiceError('Invalid JSON from ', status=502) from exc
 
 
 def _predict_gemini_rest(image_bytes: bytes, mime: str) -> dict:
@@ -204,11 +204,11 @@ def _predict_gemini_rest(image_bytes: bytes, mime: str) -> dict:
                 text = re.sub(r'\s*```$', '', text)
             return _parse_gemini_json(text)
         except json.JSONDecodeError:
-            last_err = 'Invalid JSON from AI'
+            last_err = 'Invalid JSON from '
         except requests.RequestException as exc:
             last_err = str(exc)
 
-    raise DiseaseServiceError(f'AI disease analysis failed: {last_err or "unknown"}', status=502)
+    raise DiseaseServiceError(f'disease analysis failed: {last_err or "unknown"}', status=502)
 
 
 def _predict_gemini(image_bytes: bytes, mime: str) -> dict:

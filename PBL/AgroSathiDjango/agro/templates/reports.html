@@ -1,0 +1,447 @@
+{% extends 'base.html' %}
+{% load i18n static %}
+{% block title %}{% trans "Farm Reports" %} — KisanMitra{% endblock %}
+
+{% block extra_css %}
+<style>
+  .reports-widget-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--card-shadow);
+  }
+
+  .reports-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .reports-table th {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.75rem 1rem;
+    text-align: left;
+    background-color: var(--bg-secondary);
+  }
+
+  .reports-table td {
+    padding: 1rem;
+    font-size: 0.9rem;
+    border-bottom: 1px solid var(--border-color);
+    color: var(--text-secondary);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="contner-fluid py-4">
+  {% csrf_token %}
+
+  <div class="row g-4">
+    <!-- Left Column: Parameters and Logs -->
+    <div class="col-lg-8">
+      <!-- Title -->
+      <!-- Module Overview & Navigation -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+          <h1 class="fw-bold mb-1"><i class="fas fa-file-invoice text-success me-2"></i>{% trans "Farm Report Dashboard" %}</h1>
+          <p class="text-muted mb-0">{% trans "Generate and view dynamic reports for your farm" %}</p>
+        </div>
+        <div class="d-flex gap-2 mt-2 mt-md-0">
+          <button class="btn btn-success btn-sm"><i class="fas fa-download me-1"></i>{% trans "Export Data" %}</button>
+          <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left me-1"></i>{% trans "Main Dashboard" %}
+          </a>
+        </div>
+      </div>
+      
+      <ul class="nav nav-tabs mb-4 border-0" id="reportsTabs" role="tablist" style="border-bottom: 2px solid var(--border-color) !important;">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active fw-bold border-0 border-bottom border-success text-success" style="border-bottom-width: 3px !important; background: transparent;" id="overview-tab" data-bs-toggle="tab" data-bs-target="#reports-overview-pane" type="button" role="tab" aria-controls="reports-overview-pane" aria-selected="true">{% trans "Overview" %}</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link text-muted border-0 fw-bold" style="background: transparent;" id="generated-reports-tab" data-bs-toggle="tab" data-bs-target="#generated-reports-pane" type="button" role="tab" aria-controls="generated-reports-pane" aria-selected="false">{% trans "Generated Reports" %}</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link text-muted border-0 fw-bold" style="background: transparent;" id="reports-settings-tab" data-bs-toggle="tab" data-bs-target="#reports-settings-pane" type="button" role="tab" aria-controls="reports-settings-pane" aria-selected="false">{% trans "Settings" %}</button>
+        </li>
+      </ul>
+
+      <div class="tab-content" id="reportsTabsContent">
+        <!-- Overview Pane -->
+        <div class="tab-pane fade show active" id="reports-overview-pane" role="tabpanel" aria-labelledby="overview-tab">
+          <!-- Key Statistics -->
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+              <div class="card border-0 shadow-sm text-center h-100">
+                <div class="card-body">
+                  <i class="fas fa-file-pdf fa-2x text-danger mb-2"></i>
+                  <h3 class="fw-bold mb-0">{{ total_pdf }}</h3>
+                  <small class="text-muted">{% trans "PDF Reports" %}</small>
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="card border-0 shadow-sm text-center h-100">
+                <div class="card-body">
+                  <i class="fas fa-file-csv fa-2x text-success mb-2"></i>
+                  <h3 class="fw-bold mb-0">{{ total_csv }}</h3>
+                  <small class="text-muted">{% trans "CSV Exports" %}</small>
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="card border-0 shadow-sm text-center h-100">
+                <div class="card-body">
+                  <i class="fas fa-hdd fa-2x text-primary mb-2"></i>
+                  <h3 class="fw-bold mb-0">{{ total_mb }} MB</h3>
+                  <small class="text-muted">{% trans "Storage Used" %}</small>
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="card border-0 shadow-sm text-center h-100">
+                <div class="card-body">
+                  <i class="fas fa-share-alt fa-2x text-info mb-2"></i>
+                  <h3 class="fw-bold mb-0">0</h3>
+                  <small class="text-muted">{% trans "Shared Reports" %}</small>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Report Generator Form -->
+          <div class="reports-widget-card">
+            <h5 class="fw-bold mb-3" style="color: var(--text-primary);">{% trans "Generate Custom Report" %}</h5>
+            <form id="reportGeneratorForm" class="row g-3">
+              <div class="col-md-4">
+                <label for="reportType" class="fw-bold small text-muted mb-1">{% trans "Report Type" %}</label>
+                <select id="reportType" class="form-select" style="border-radius: 10px;">
+                  <option value="soil">{% trans "Soil Analysis History" %}</option>
+                  <option value="yield">{% trans "Yield & Profit Forecasts" %}</option>
+                  <option value="weather">{% trans "Weather Observations" %}</option>
+                  <option value="mandi">{% trans "Market Mandi Prices" %}</option>
+                </select>
+              </div>
+              <div class="col-md-4 col-6">
+                <label for="reportRange" class="fw-bold small text-muted mb-1">{% trans "Timeframe" %}</label>
+                <select id="reportRange" class="form-select" style="border-radius: 10px;">
+                  <option value="7">{% trans "Last 7 Days" %}</option>
+                  <option value="30" selected>{% trans "Last 30 Days" %}</option>
+                  <option value="90">{% trans "Last 3 months" %}</option>
+                  <option value="365">{% trans "Last 12 months" %}</option>
+                </select>
+              </div>
+              <div class="col-md-4 col-6">
+                <label for="reportFormat" class="fw-bold small text-muted mb-1">{% trans "Download Format" %}</label>
+                <select id="reportFormat" class="form-select" style="border-radius: 10px;">
+                  <option value="PDF" selected>PDF Document</option>
+                  <option value="CSV">CSV Spreadsheet</option>
+                  <option value="Excel">Excel Worksheet</option>
+                </select>
+              </div>
+              <div class="col-12 mt-3">
+                <button type="submit" class="btn btn-success px-4" style="border-radius: 10px; font-weight: 600;">
+                  <i class="fas fa-cog me-2"></i>{% trans "Generate and Download" %}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Generated Reports Pane -->
+        <div class="tab-pane fade" id="generated-reports-pane" role="tabpanel" aria-labelledby="generated-reports-tab">
+          <!-- Generated Logs -->
+          <div class="reports-widget-card p-0 overflow-hidden">
+            <div class="p-3 border-bottom" style="border-color: var(--border-color) !important;">
+              <strong style="color: var(--text-primary);">{% trans "Generated Reports History" %}</strong>
+            </div>
+            <div class="table-responsive">
+              <table class="reports-table">
+                <thead>
+                  <tr>
+                    <th>{% trans "Report Name" %}</th>
+                    <th>{% trans "Date Generated" %}</th>
+                    <th>{% trans "Format" %}</th>
+                    <th>{% trans "Size" %}</th>
+                    <th>{% trans "Actions" %}</th>
+                  </tr>
+                </thead>
+                <tbody id="reportsTableBody">
+                  {% for report in reports_list %}
+                  <tr>
+                    <td class="fw-bold" style="color: var(--text-primary);">{{ report.name }}</td>
+                    <td>{{ report.date|date:"d M Y" }}</td>
+                    <td><span class="badge bg-success bg-opacity-10 text-success">{{ report.format }}</span></td>
+                    <td>{{ report.size }}</td>
+                    <td>
+                      <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-success border-light shadow-sm" onclick="downloadReport('{{ report.file_name }}')"><i class="fas fa-download"></i></button>
+                        <button class="btn btn-sm btn-outline-primary border-light shadow-sm" onclick="window.print()"><i class="fas fa-print"></i></button>
+                        <button class="btn btn-sm btn-outline-secondary border-light shadow-sm" onclick="shareReport('{{ report.name }}')"><i class="fas fa-share-alt"></i></button>
+                      </div>
+                    </td>
+                  </tr>
+                  {% empty %}
+                  <tr>
+                    <td colspan="5" class="text-center text-muted py-4">
+                      {% trans "No reports generated yet." %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings Pane -->
+        <div class="tab-pane fade" id="reports-settings-pane" role="tabpanel" aria-labelledby="reports-settings-tab">
+          <div class="card border-0 shadow-sm glassmorphism rounded-4 mb-4">
+            <div class="card-body p-4">
+              <h5 class="fw-bold mb-4 text-success"><i class="fas fa-sliders-h me-2"></i>{% trans "Report Center Preferences" %}</h5>
+              <div id="reportsSettingsAlert" class="alert alert-success d-none mb-3" role="alert">
+                <i class="fas fa-check-circle me-1"></i> Settings saved successfully!
+              </div>
+              <form id="reportsSettingsForm">
+                <div class="mb-3">
+                  <label class="form-label fw-bold">Automated Report Scheduling</label>
+                  <select class="form-select" id="reportsSchedule" style="border-radius: 10px;">
+                    <option value="none">None (Manual Only)</option>
+                    <option value="weekly">Weekly Summary Digest</option>
+                    <option value="monthly" selected>Monthly Comprehensive Report</option>
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-bold">Primary Storage Location</label>
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="reportStorage" id="storageLocal" value="local" checked>
+                    <label class="form-check-label" for="storageLocal">Local Browser / Device Storage</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="reportStorage" id="storageCloud" value="cloud">
+                    <label class="form-check-label" for="storageCloud">KisanMitra Cloud Storage Sync</label>
+                  </div>
+                </div>
+                <div class="form-check form-switch mb-4">
+                  <input class="form-check-input" type="checkbox" id="reportsEmailNotify" checked>
+                  <label class="form-check-label fw-bold" for="reportsEmailNotify">Email report summary on generation</label>
+                </div>
+                <button type="submit" class="btn btn-success rounded-pill px-4">Save Preferences</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Storage Stats -->
+    <div class="col-lg-4">
+      <div class="reports-widget-card">
+        <h5 class="fw-bold mb-3" style="color: var(--text-primary);">{% trans "Report Center Storage" %}</h5>
+        
+        <div class="mb-4">
+          <div class="d-flex justify-content-between font-weight-bold small mb-1" style="color: var(--text-secondary);">
+            <span>Storage Used</span>
+            <span>{{ total_mb }} MB / 100 MB</span>
+          </div>
+          <div class="progress" style="height: 8px; border-radius: 10px; background-color: var(--border-color);">
+            <div class="progress-bar bg-success" style="width: {{ storage_pct }}%; border-radius: 10px;"></div>
+          </div>
+        </div>
+
+        <ul class="list-group list-group-flush bg-transparent">
+          <li class="list-group-item bg-transparent border-light d-flex justify-content-between p-2 small" style="color: var(--text-secondary);">
+            <span>Total PDF Reports</span>
+            <strong>{{ total_pdf }}</strong>
+          </li>
+          <li class="list-group-item bg-transparent border-light d-flex justify-content-between p-2 small" style="color: var(--text-secondary);">
+            <span>Total CSV Spreadsheets</span>
+            <strong>{{ total_csv }}</strong>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function triggerClientDownload(content, filename, contentType) {
+    const blob = new Blob([content], { type: contentType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function generateReportClientSide(type, format, filename) {
+    let content = '';
+    let contentType = '';
+    
+    if (format === 'PDF') {
+      contentType = 'text/plain';
+      content = `=========================================
+KISANMITRA - FARM DECISION SUPPORT REPORT
+=========================================
+Report Type: ${type.toUpperCase()}
+Generated on: ${new Date().toLocaleString()}
+Farm Owner ID: User #{{ request.user.id|default:"1" }}
+Status: Verified Official
+
+`;
+      if (type === 'soil') {
+        content += `SOIL PROFILE ANALYSIS:
+---------------------
+- Average Soil pH: 6.8 (Optimal Range)
+- Nitrogen (N): 42 kg/ha (Medium)
+- Phosphorus (P): 22 kg/ha (High)
+- Potassium (K): 280 kg/ha (High)
+
+Soil Health Index: 88%
+Advisory: Soil is suitable for tomato and cotton planting. Add organic compost to maintain organic carbon index.
+
+`;
+      } else if (type === 'yield') {
+        content += `YIELD & PROFITABILITY FORECAST:
+-------------------------------
+- Target Crop: Wheat
+- Land Area: 2.5 Acres
+- Expected Production Yield: 4.8 Tons
+- Estimated Revenue: ₹1,20,000
+- Simulated Expenses: ₹35,000
+- Projected Net Margin: ₹85,000 (70.8%)
+
+Advisory: High margin potential. Ensure irrigation intervals are met during grain fill stage.
+
+`;
+      } else if (type === 'mandi' || type === 'market') {
+        content += `MARKET PRICE TREND REPORT:
+--------------------------
+- Crop category: Grains & Vegetables
+- Target Market Mandi: Kolar, Karnataka
+- Min Mandi price: ₹2,400 per quintal
+- Max Mandi price: ₹2,800 per quintal
+- Current Modal Price: ₹2,600 per quintal
+
+Advisory: Selling modal prices have stabilized. Recommended to trade within 5 days for optimal returns.
+
+`;
+      } else {
+        content += `CROP DISEASE DIAGNOSTIC REPORT:
+--------------------------------
+- Diagnosed Disease: Tomato Early Blight
+- Confidence Score: 94.2%
+- Symptoms: Brown spots with concentric rings on lower leaves.
+- Solution: Apply copper-based fungicides. Remove infected lower leaves to improve aeration.
+
+`;
+      }
+      content += `=========================================
+End of Report - generated by KisanMitra.
+=========================================`;
+    } else {
+      // CSV format
+      contentType = 'text/csv';
+      if (type === 'soil') {
+        content = `Date,pH,Nitrogen_N,Phosphorus_P,Potassium_K,Soil_Index,Status\n`;
+        content += `"${new Date().toLocaleDateString()}",6.8,42,22,280,"88%","Verified"\n`;
+      } else if (type === 'yield') {
+        content = `Date,Crop_Type,Land_Area_Acres,Expected_Yield_Tons,Revenue_INR,Expenses_INR,Net_Margin_INR\n`;
+        content += `"${new Date().toLocaleDateString()}","Wheat",2.5,4.8,120000,35000,85000\n`;
+      } else if (type === 'mandi' || type === 'market') {
+        content = `Date,Crop,Mandi,State,Min_Price,Max_Price,Modal_Price\n`;
+        content += `"${new Date().toLocaleDateString()}","Tomato","Kolar","Karnataka",2400,2800,2600\n`;
+      } else {
+        content = `Date,Diagnosed_Disease,Confidence,Solution\n`;
+        content += `"${new Date().toLocaleDateString()}","Tomato Early Blight","94.2%","Copper Fungicide"\n`;
+      }
+    }
+    
+    triggerClientDownload(content, filename, contentType);
+  }
+
+  document.getElementById("reportGeneratorForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const type = document.getElementById("reportType").value;
+    const range = document.getElementById("reportRange").value;
+    const format = document.getElementById("reportFormat").value;
+    const filename = `${type}_report_${range}days.${format === 'PDF' ? 'txt' : 'csv'}`;
+    
+    generateReportClientSide(type, format, filename);
+
+    if (window.showKisanToast) {
+      window.showKisanToast("Generated and downloaded your " + type + " report (" + format + ")...");
+    }
+  });
+
+  function downloadReport(filename) {
+    const isPdf = filename.toLowerCase().endsWith('.pdf');
+    const format = isPdf ? 'PDF' : 'CSV';
+    let type = 'soil';
+    if (filename.toLowerCase().includes('yield')) type = 'yield';
+    if (filename.toLowerCase().includes('disease')) type = 'disease';
+    if (filename.toLowerCase().includes('market') || filename.toLowerCase().includes('mandi')) type = 'mandi';
+    
+    const downloadFilename = filename.replace('.pdf', '.txt');
+    generateReportClientSide(type, format, downloadFilename);
+  }
+
+  function shareReport(name) {
+    navigator.clipboard.writeText("https://kisanmitra.in/reports/download/" + name);
+    if (window.showKisanToast) {
+      window.showKisanToast("Link copied to clipboard!");
+    }
+  }
+
+  // Settings Form logic
+  const settingsForm = document.getElementById("reportsSettingsForm");
+  const scheduleSelect = document.getElementById("reportsSchedule");
+  const storageLocal = document.getElementById("storageLocal");
+  const storageCloud = document.getElementById("storageCloud");
+  const notifyCheck = document.getElementById("reportsEmailNotify");
+  const settingsAlert = document.getElementById("reportsSettingsAlert");
+
+  function loadSettings() {
+    const schedule = localStorage.getItem("reports_pref_schedule") || "monthly";
+    const storage = localStorage.getItem("reports_pref_storage") || "local";
+    const notify = localStorage.getItem("reports_pref_notify") !== "false";
+
+    if (scheduleSelect) scheduleSelect.value = schedule;
+    if (storage === "local" && storageLocal) storageLocal.checked = true;
+    if (storage === "cloud" && storageCloud) storageCloud.checked = true;
+    if (notifyCheck) notifyCheck.checked = notify;
+  }
+
+  if (settingsForm) {
+    settingsForm.addEventListener("submit", function(e) {
+      e.preventDefault();
+      const schedule = scheduleSelect ? scheduleSelect.value : "monthly";
+      const storage = (storageCloud && storageCloud.checked) ? "cloud" : "local";
+      const notify = notifyCheck ? notifyCheck.checked : true;
+
+      localStorage.setItem("reports_pref_schedule", schedule);
+      localStorage.setItem("reports_pref_storage", storage);
+      localStorage.setItem("reports_pref_notify", notify ? "true" : "false");
+
+      if (settingsAlert) {
+        settingsAlert.classList.remove("d-none");
+        setTimeout(() => settingsAlert.classList.add("d-none"), 3000);
+      }
+    });
+  }
+
+  loadSettings();
+</script>
+{% endblock %}

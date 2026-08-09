@@ -1,79 +1,185 @@
 {% extends 'base.html' %}
 {% load static i18n %}
-
-{% block title %}{% trans "Disease Detection" %} — AgroSathi{% endblock %}
-
-{% block extra_css %}
-<style>
-  .upload-zone {
-    border: 2px dashed #94a3b8;
-    border-radius: 12px;
-    padding: 2rem 1.5rem;
-    text-align: center;
-    background: #f8fafc;
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
-    position: relative;
-    z-index: 1;
-  }
-  #selectPhotoBtn {
-    position: relative;
-    z-index: 2;
-    pointer-events: auto;
-  }
-  .upload-zone:hover, .upload-zone.dragover {
-    border-color: #16a34a;
-    background: #f0fdf4;
-  }
-  .preview-img { max-width: 100%; max-height: 280px; border-radius: 8px; object-fit: contain; }
-  .disease-card { border-left: 4px solid #16a34a; }
-  .confidence-bar { height: 8px; border-radius: 4px; background: #e5e7eb; overflow: hidden; }
-  .confidence-bar span { display: block; height: 100%; background: #16a34a; }
-</style>
-{% endblock %}
+{% block title %}{% trans "Disease Detection" %} — KisanMitra{% endblock %}
 
 {% block content %}
-<div class="container" style="max-width: 900px;">
+<div class="container-fluid p-0" style="max-width: 1000px;">
   {% csrf_token %}
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="fw-bold text-success mb-0"><i class="fas fa-camera me-2"></i>{% trans "Disease Detection" %}</h1>
-    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">{% trans "Dashboard" %}</a>
-  </div>
-
-  <div class="card shadow-sm border-0 mb-3">
-    <div class="card-body">
-      <p class="text-muted mb-3">{% trans "Upload a clear photo of affected leaves. AI analysis uses Gemini Vision or an optional TensorFlow model." %}</p>
-
-      <div id="dropZone" class="upload-zone mb-3" role="button" tabindex="0"
-           aria-label="{% trans 'Upload plant photo' %}">
-        <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-2"></i>
-        <p class="mb-2 fw-semibold">{% trans "Upload a leaf photo" %}</p>
-        <label for="fileInput" id="selectPhotoBtn" class="btn btn-success btn-lg mb-0" role="button">
-          <i class="fas fa-camera me-2"></i>{% trans "Select Photo" %}
-        </label>
-        <p class="small text-muted mt-2 mb-0">{% trans "or drag & drop here" %} · PNG, JPG — max 8MB</p>
-        <input type="file" id="fileInput" name="image" accept="image/*" capture="environment"
-               class="d-none" aria-label="{% trans 'Select plant photo' %}">
-      </div>
-
-      <div id="previewWrap" class="text-center mb-3 d-none">
-        <img id="thumb" class="preview-img border" alt="{% trans 'Preview' %}">
-      </div>
-
-      <div class="d-flex flex-wrap gap-2 align-items-center">
-        <button type="button" id="analyzeBtn" class="btn btn-success" disabled>
-          <i class="fas fa-microscope me-1"></i>{% trans "Analyze Image" %}
-        </button>
-        <button type="button" id="resetBtn" class="btn btn-outline-secondary">{% trans "Reset" %}</button>
-        <span id="status" class="ms-auto text-muted small"></span>
-      </div>
+  
+  <!-- Module Overview -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 text-start">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="fas fa-camera text-success me-2"></i>{% trans "Crop Disease Detection" %}</h2>
+      <p class="text-secondary mb-0">{% trans "Scan crop leaves to detect diseases and fetch treatment guides" %}</p>
+    </div>
+    <div class="d-flex gap-2 mt-2 mt-md-0">
+      <button class="btn btn-outline-success btn-sm rounded-pill px-3" onclick="window.print()"><i class="fas fa-download me-1"></i>{% trans "Export History" %}</button>
+      <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+        <i class="fas fa-arrow-left me-1"></i>{% trans "Dashboard" %}
+      </a>
     </div>
   </div>
+  
+  <!-- Navigation Tabs -->
+  <ul class="nav nav-tabs mb-4 border-0" id="diseaseTabs" role="tablist" style="border-bottom: 2px solid var(--border-color) !important;">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active" id="scan-tab" data-bs-toggle="tab" data-bs-target="#scanPane" type="button" role="tab">{% trans "Scan Leaf" %}</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="history-tab" data-bs-toggle="tab" data-bs-target="#historyPane" type="button" role="tab">{% trans "Scan History" %}</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="config-tab" data-bs-toggle="tab" data-bs-target="#configPane" type="button" role="tab">{% trans "Settings" %}</button>
+    </li>
+  </ul>
 
-  <div id="results" class="d-none"></div>
+  <!-- Tab Content -->
+  <div class="tab-content text-start" id="diseaseTabsContent">
+    
+    <!-- 1. Scan Leaf Tab -->
+    <div class="tab-pane fade show active" id="scanPane" role="tabpanel">
+      <div class="row g-4">
+        <!-- Input Dropzone -->
+        <div class="col-lg-5">
+          <div class="card glass-card p-4">
+            <p class="text-muted small mb-3">{% trans "Upload a clear photo of crop leaves to analyze." %}</p>
+
+            <div id="dropZone" class="disease-dropzone mb-3">
+              <i class="fas fa-cloud-upload-alt fa-3x text-success mb-3"></i>
+              <h6 class="mb-2 fw-bold text-dark">{% trans "Upload a leaf photo" %}</h6>
+              <button type="button" class="btn btn-success btn-sm rounded-pill px-4 mb-2" style="background-color: var(--primary); border: none;">
+                <i class="fas fa-camera me-2"></i>{% trans "Select Photo" %}
+              </button>
+              <p class="small text-muted mb-0">{% trans "or drag & drop here" %} · PNG, JPG</p>
+              <input type="file" id="fileInput" name="image" accept="image/*" capture="environment" class="d-none">
+            </div>
+
+            <!-- Image preview -->
+            <div id="previewWrap" class="text-center d-none mb-3">
+              <img id="thumb" class="disease-preview-frame border" alt="Preview">
+            </div>
+
+            <div class="d-flex gap-2">
+              <button type="button" id="analyzeBtn" class="btn btn-success flex-grow-1 rounded-pill fw-bold" disabled style="background-color: var(--primary); border: none;">
+                <i class="fas fa-microscope me-1"></i>{% trans "Analyze Leaf" %}
+              </button>
+              <button type="button" id="resetBtn" class="btn btn-outline-secondary rounded-pill px-3">{% trans "Reset" %}</button>
+            </div>
+            <div id="status" class="text-success small mt-2 fw-semibold text-center"></div>
+          </div>
+        </div>
+
+        <!-- Diagnostic Report Area -->
+        <div class="col-lg-7">
+          <div id="results" class="d-none">
+            <!-- Results injected dynamically -->
+          </div>
+          
+          <div id="resultPlaceholder" class="card glass-card p-5 h-100 d-flex flex-column align-items-center justify-content-center text-center">
+            <i class="fas fa-heart-pulse fa-4x text-success-subtle mb-3" style="font-size: 4.5rem; opacity: 0.5;"></i>
+            <h5 class="fw-bold">{% trans "Diagnostic Report Details" %}</h5>
+            <p class="text-secondary small" style="max-width: 320px;">
+              {% trans "Submit a crop leaf image on the left. The analysis result card containing crop disease name, confidence level and treatments will be displayed here." %}
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Scan History Tab -->
+    <div class="tab-pane fade" id="historyPane" role="tabpanel">
+      <div class="card glass-card p-4">
+        <h5 class="fw-bold mb-3 text-success"><i class="fas fa-history me-2"></i>{% trans "Diagnostic History Log" %}</h5>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>{% trans "Image" %}</th>
+                <th>{% trans "Identified Disease" %}</th>
+                <th>{% trans "Confidence" %}</th>
+                <th>{% trans "Date" %}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for scan in recent_scans %}
+              <tr>
+                <td>
+                  {% if scan.image %}
+                  <img src="{{ scan.image.url }}" class="rounded border" style="width: 48px; height: 48px; object-fit: cover;">
+                  {% else %}
+                  <div class="bg-light text-muted d-flex align-items-center justify-content-center rounded" style="width: 48px; height: 48px;">
+                    <i class="fas fa-leaf"></i>
+                  </div>
+                  {% endif %}
+                </td>
+                <td class="fw-bold">{{ scan.disease }}</td>
+                <td><span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill">{{ scan.confidence|floatformat:0 }}%</span></td>
+                <td>{{ scan.created_at|date:"M d, Y" }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center py-4 text-muted">{% trans "No diagnostic scans performed yet." %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Configuration Settings Tab -->
+    <div class="tab-pane fade" id="configPane" role="tabpanel">
+      <div class="card glass-card p-4" style="max-width: 600px;">
+        <h5 class="fw-bold mb-4 text-success"><i class="fas fa-cog me-2"></i>{% trans "Detection Settings" %}</h5>
+        <form onsubmit="event.preventDefault(); alert('Configuration saved!');">
+          <div class="mb-3">
+            <label class="form-label fw-bold small text-secondary">Analysis Engine</label>
+            <select class="form-select rounded-pill px-3" style="height: 40px;">
+              <option value="gemini" selected>Gemini Vision Smart (Cloud Recommended)</option>
+              <option value="tensorflow">TensorFlow Lite (Offline Local Model)</option>
+            </select>
+            <div class="form-text text-muted">Cloud detection offers higher diagnostic accuracy for mixed crop leaf patterns.</div>
+          </div>
+          
+          <div class="mb-3">
+            <label class="form-label fw-bold small text-secondary">Scan Quality Threshold</label>
+            <input type="range" class="form-range" min="1" max="100" value="80" style="accent-color: var(--primary);">
+            <div class="d-flex justify-content-between small text-muted">
+              <span>Low Quality</span>
+              <span>Balanced (80%)</span>
+              <span>Original Quality</span>
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" id="autoReportCheck" checked style="accent-color: var(--primary);">
+              <label class="form-check-label fw-bold small text-secondary" for="autoReportCheck">Auto-save diagnostic reports to profile</label>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold" style="background-color: var(--primary); border: none;">Save Configuration</button>
+        </form>
+      </div>
+    </div>
+
+  </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 <script src="{% static 'js/disease.js' %}"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Synchronize UI tab switching
+    const triggerEl = document.querySelectorAll('#diseaseTabs button');
+    triggerEl.forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        const tab = new bootstrap.Tab(el);
+        tab.show();
+      });
+    });
+  });
+</script>
 {% endblock %}

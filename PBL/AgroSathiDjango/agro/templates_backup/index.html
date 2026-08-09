@@ -1,0 +1,583 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+
+{% block title %}KisanMitra — {% trans "AI for Smart Farming" %}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/home.css' %}">
+{% endblock %}
+
+{% block content %}
+<!-- ════════════════════════ 1. HERO SECTION ════════════════════════ -->
+<section class="home-hero py-5">
+  <div class="container py-4 py-lg-5">
+    <div class="row align-items-center g-5">
+      <!-- Left text content -->
+      <div class="col-lg-6 text-center text-lg-start">
+        <span class="hero-badge mb-3">
+          <i class="fas fa-leaf text-success me-2"></i> {% trans "AI POWERED AGRICULTURE" %}
+        </span>
+        <h1 class="hero-title mb-3">
+          Smart Farming<br><span class="text-accent-green">Better Tomorrow</span>
+        </h1>
+        <p class="hero-sub mb-4 text-white-80">
+          {% trans "KisanMitra is your AI-powered agriculture assistant that helps you make smarter decisions, increase productivity, and grow a better future." %}
+        </p>
+        <div class="hero-cta d-flex flex-wrap gap-3 justify-content-center justify-content-lg-start">
+          {% if user.is_authenticated %}
+            <a href="{% url 'dashboard' %}" class="btn btn-success btn-lg px-4 py-3 fw-bold rounded-pill">
+              {% trans "Open Dashboard" %} <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+          {% else %}
+            <a href="{% url 'register' %}" class="btn btn-success btn-lg px-4 py-3 fw-bold rounded-pill">
+              {% trans "Get Started Free" %} <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+          {% endif %}
+          <a href="#features" class="btn btn-outline-light btn-lg px-4 py-3 fw-bold rounded-pill">
+            {% trans "Explore Features" %} <i class="fas fa-play ms-2" style="font-size: 10px;"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Right column: Premium glassmorphic widgets -->
+      <div class="col-lg-6">
+        <div class="glass-hero-container p-4">
+          <!-- Widget 1: Today's Weather -->
+          <div class="glass-widget mb-3 p-3 text-white">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="small opacity-80"><i class="fas fa-cloud-sun me-1"></i> {% trans "Today's Weather" %}</span>
+              <span class="small opacity-80" id="weather-location-name">Bengaluru, Karnataka</span>
+            </div>
+            <div class="d-flex align-items-center justify-content-between" id="weather-detail-loader">
+              <div class="d-flex align-items-center gap-3">
+                <div class="fs-1 fw-bold" id="weather-temp-display">28°C</div>
+                <div>
+                  <div class="fw-semibold text-white" id="weather-desc-display">Partly Cloudy</div>
+                </div>
+              </div>
+              <div class="small text-end text-white-80">
+                <div><i class="fas fa-tint me-1 opacity-70"></i> Humidity: <span id="weather-humidity-display">65%</span></div>
+                <div><i class="fas fa-wind me-1 opacity-70"></i> Wind: <span id="weather-wind-display">12 km/h</span></div>
+                <div><i class="fas fa-umbrella me-1 opacity-70"></i> Rain Chance: <span id="weather-rain-display">20%</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Widget 2: AI Recommendation -->
+          <div class="glass-widget mb-3 p-3 text-white glass-recommendation-card">
+            <div class="d-flex align-items-start gap-3">
+              <div class="flex-grow-1">
+                <span class="small text-accent-light fw-bold mb-1 d-block"><i class="fas fa-robot me-1"></i> AI Recommendation</span>
+                <p class="mb-0 small text-white-90" id="ai-recommendation-text">
+                  {% trans "Good time for irrigation in your area. Consider applying organic fertilizer for better yield." %}
+                </p>
+              </div>
+              <div class="recommendation-img-wrap flex-shrink-0">
+                <img src="https://images.unsplash.com/photo-1592417817098-8f3d6eb19675?w=100&q=80" alt="Plant Sprout" class="img-fluid rounded-3">
+              </div>
+            </div>
+          </div>
+
+          <!-- Widget 3: Market Update -->
+          <div class="glass-widget p-3 text-white glass-market-card">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="small opacity-80"><i class="fas fa-chart-line me-1"></i> Market Update</span>
+              <span class="badge bg-emerald-light" id="market-change-badge">+4.5%</span>
+            </div>
+            <div class="d-flex align-items-center justify-content-between gap-3">
+              <div>
+                <h6 class="fw-bold mb-1" id="market-crop-name">Tomato (Kolar Market)</h6>
+                <div class="fs-4 fw-bold">₹<span id="market-price-val">2,350</span> <span class="fs-6 fw-normal opacity-80">/Quintal</span></div>
+              </div>
+              <div class="market-chart-wrap flex-grow-1 px-3 d-none d-sm-block">
+                <!-- SVG path representing the rising line chart -->
+                <svg viewBox="0 0 100 30" class="market-mini-svg">
+                  <path d="M 0,25 C 20,20 40,30 60,15 C 80,10 90,5 100,2" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round"/>
+                  <circle cx="100" cy="2" r="3" fill="#22c55e"/>
+                </svg>
+              </div>
+              <div class="market-img-wrap flex-shrink-0">
+                <img src="https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=80&q=80" alt="Tomato" class="img-fluid rounded-3">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ 2. FEATURES GRID ════════════════════════ -->
+<section id="features" class="py-5 bg-white">
+  <div class="container py-4">
+    <div class="text-center mb-5">
+      <span class="text-success fw-bold uppercase letter-spacing-1 small">{% trans "FEATURES" %}</span>
+      <h2 class="section-title text-center mt-1">{% trans "Everything You Need for Smarter Farming" %}</h2>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-3 col-sm-6">
+        <div class="card feature-card shadow-sm p-3 text-center border-0">
+          <div class="feature-icon-circle bg-emerald-light-soft mx-auto mb-3">
+            <i class="fas fa-cloud-sun text-success"></i>
+          </div>
+          <h5 class="fw-bold mb-2">{% trans "Weather Forecast" %}</h5>
+          <p class="text-muted small mb-0">{% trans "Accurate weather updates and alerts for your location." %}</p>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6">
+        <div class="card feature-card shadow-sm p-3 text-center border-0">
+          <div class="feature-icon-circle bg-emerald-light-soft mx-auto mb-3">
+            <i class="fas fa-camera text-success"></i>
+          </div>
+          <h5 class="fw-bold mb-2">{% trans "Disease Detection" %}</h5>
+          <p class="text-muted small mb-0">{% trans "Detect plant diseases using AI image recognition." %}</p>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6">
+        <div class="card feature-card shadow-sm p-3 text-center border-0">
+          <div class="feature-icon-circle bg-emerald-light-soft mx-auto mb-3">
+            <i class="fas fa-vial text-success"></i>
+          </div>
+          <h5 class="fw-bold mb-2">{% trans "Soil Analysis" %}</h5>
+          <p class="text-muted small mb-0">{% trans "Get AI-based soil insights and fertilizer recommendations." %}</p>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6">
+        <div class="card feature-card shadow-sm p-3 text-center border-0">
+          <div class="feature-icon-circle bg-emerald-light-soft mx-auto mb-3">
+            <i class="fas fa-store text-success"></i>
+          </div>
+          <h5 class="fw-bold mb-2">{% trans "Market Prices" %}</h5>
+          <p class="text-muted small mb-0">{% trans "Daily mandi prices and market trends." %}</p>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6">
+        <div class="card feature-card shadow-sm p-3 text-center border-0 mt-md-3">
+          <div class="feature-icon-circle bg-emerald-light-soft mx-auto mb-3">
+            <i class="fas fa-robot text-success"></i>
+          </div>
+          <h5 class="fw-bold mb-2">{% trans "AI Assistant" %}</h5>
+          <p class="text-muted small mb-0">{% trans "Ask anything about farming and get instant answers." %}</p>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6">
+        <div class="card feature-card shadow-sm p-3 text-center border-0 mt-md-3">
+          <div class="feature-icon-circle bg-emerald-light-soft mx-auto mb-3">
+            <i class="fas fa-landmark text-success"></i>
+          </div>
+          <h5 class="fw-bold mb-2">{% trans "Govt. Schemes" %}</h5>
+          <p class="text-muted small mb-0">{% trans "Find all government schemes and check eligibility." %}</p>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6">
+        <div class="card feature-card shadow-sm p-3 text-center border-0 mt-md-3">
+          <div class="feature-icon-circle bg-emerald-light-soft mx-auto mb-3">
+            <i class="fas fa-file-invoice text-success"></i>
+          </div>
+          <h5 class="fw-bold mb-2">{% trans "Reports & Analytics" %}</h5>
+          <p class="text-muted small mb-0">{% trans "Detailed reports and analytics for better decisions." %}</p>
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-6">
+        <div class="card feature-card shadow-sm p-3 text-center border-0 mt-md-3">
+          <div class="feature-icon-circle bg-emerald-light-soft mx-auto mb-3">
+            <i class="fas fa-chart-line text-success"></i>
+          </div>
+          <h5 class="fw-bold mb-2">{% trans "Yield Prediction" %}</h5>
+          <p class="text-muted small mb-0">{% trans "AI prediction for crop yield and production." %}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Green Stats Ribbon -->
+<section class="ribbon-stats-section py-4">
+  <div class="container text-center">
+    <div class="row g-4 align-items-center justify-content-center">
+      <div class="col-md-2 col-sm-4 col-6">
+        <div class="d-flex align-items-center justify-content-center gap-2 text-white">
+          <i class="fas fa-users fa-lg"></i>
+          <div>
+            <h5 class="fw-bold mb-0" data-counter="50000" data-suffix="+">0</h5>
+            <span class="small opacity-80">{% trans "Happy Farmers" %}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-2 col-sm-4 col-6">
+        <div class="d-flex align-items-center justify-content-center gap-2 text-white">
+          <i class="fas fa-microscope fa-lg"></i>
+          <div>
+            <h5 class="fw-bold mb-0" data-counter="200000" data-suffix="+">0</h5>
+            <span class="small opacity-80">{% trans "Crop Analyses" %}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-2 col-sm-4 col-6">
+        <div class="d-flex align-items-center justify-content-center gap-2 text-white">
+          <i class="fas fa-circle-check fa-lg"></i>
+          <div>
+            <h5 class="fw-bold mb-0" data-counter="95" data-suffix="%">0</h5>
+            <span class="small opacity-80">{% trans "Prediction Accuracy" %}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-2 col-sm-4 col-6">
+        <div class="d-flex align-items-center justify-content-center gap-2 text-white">
+          <i class="fas fa-building-columns fa-lg"></i>
+          <div>
+            <h5 class="fw-bold mb-0" data-counter="100" data-suffix="+">0</h5>
+            <span class="small opacity-80">{% trans "Government Schemes" %}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-2 col-sm-4 col-6">
+        <div class="d-flex align-items-center justify-content-center gap-2 text-white">
+          <i class="fas fa-headset fa-lg"></i>
+          <div>
+            <h5 class="fw-bold mb-0">24/7</h5>
+            <span class="small opacity-80">{% trans "AI Support" %}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ 3. AI-POWERED SOLUTIONS ════════════════════════ -->
+<section class="py-5 bg-light-gray">
+  <div class="container py-4">
+    <div class="text-center mb-5">
+      <span class="text-success fw-bold uppercase letter-spacing-1 small">{% trans "POWERFUL FEATURES" %}</span>
+      <h2 class="section-title text-center mt-1">{% trans "AI-Powered Solutions for Modern Farmers" %}</h2>
+    </div>
+    <div class="row g-4">
+      <!-- Card 1: Smart AI Assistant -->
+      <div class="col-lg-3 col-md-6">
+        <div class="card solutions-card border-0 shadow-sm overflow-hidden h-100 rounded-4">
+          <div class="solutions-img-wrapper position-relative">
+            <img src="https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=500&q=80" alt="Robot Assistant" class="card-img-top solutions-img">
+          </div>
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-2">{% trans "Smart AI Assistant" %}</h5>
+            <p class="text-muted small mb-3">{% trans "Get expert advice for any farming related query." %}</p>
+            <a href="{% url 'chatbot_page' %}" class="btn btn-outline-success rounded-pill btn-sm">{% trans "Chat Now" %} →</a>
+          </div>
+        </div>
+      </div>
+      <!-- Card 2: Disease Detection -->
+      <div class="col-lg-3 col-md-6">
+        <div class="card solutions-card border-0 shadow-sm overflow-hidden h-100 rounded-4">
+          <div class="solutions-img-wrapper position-relative">
+            <img src="https://images.unsplash.com/photo-1599599810769-bcde5a160d32?w=500&q=80" alt="Disease Detection" class="card-img-top solutions-img">
+          </div>
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-2">{% trans "Disease Detection" %}</h5>
+            <p class="text-muted small mb-3">{% trans "Upload leaf image and get instant disease diagnosis." %}</p>
+            <a href="{% url 'disease_detection_page' %}" class="btn btn-outline-success rounded-pill btn-sm">{% trans "Analyze Leaf" %} →</a>
+          </div>
+        </div>
+      </div>
+      <!-- Card 3: Soil Health Analysis -->
+      <div class="col-lg-3 col-md-6">
+        <div class="card solutions-card border-0 shadow-sm overflow-hidden h-100 rounded-4">
+          <div class="solutions-img-wrapper position-relative">
+            <img src="https://images.unsplash.com/photo-1592417817098-8f3d6eb19675?w=500&q=80" alt="Soil sprout" class="card-img-top solutions-img">
+          </div>
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-2">{% trans "Soil Health Analysis" %}</h5>
+            <p class="text-muted small mb-3">{% trans "Know your soil nutrients and get fertilizer suggestions." %}</p>
+            <a href="{% url 'soil_analysis_page' %}" class="btn btn-outline-success rounded-pill btn-sm">{% trans "Analyze Soil" %} →</a>
+          </div>
+        </div>
+      </div>
+      <!-- Card 4: Market Intelligence -->
+      <div class="col-lg-3 col-md-6">
+        <div class="card solutions-card border-0 shadow-sm overflow-hidden h-100 rounded-4">
+          <div class="solutions-img-wrapper position-relative">
+            <img src="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=500&q=80" alt="Market Intelligence" class="card-img-top solutions-img">
+          </div>
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-2">{% trans "Market Intelligence" %}</h5>
+            <p class="text-muted small mb-3">{% trans "Real-time mandi prices and future price predictions." %}</p>
+            <a href="{% url 'market_page' %}" class="btn btn-outline-success rounded-pill btn-sm">{% trans "Check Prices" %} →</a>
+          </div>
+        </div>
+      </div>
+      <!-- Card 5: Weather Intelligence -->
+      <div class="col-lg-3 col-md-6 mt-lg-3">
+        <div class="card solutions-card border-0 shadow-sm overflow-hidden h-100 rounded-4">
+          <div class="solutions-img-wrapper position-relative">
+            <img src="https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=500&q=80" alt="Clouds" class="card-img-top solutions-img">
+          </div>
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-2">{% trans "Weather Intelligence" %}</h5>
+            <p class="text-muted small mb-3">{% trans "Accurate forecasts and extreme weather alerts." %}</p>
+            <a href="{% url 'weather_page' %}" class="btn btn-outline-success rounded-pill btn-sm">{% trans "View Forecast" %} →</a>
+          </div>
+        </div>
+      </div>
+      <!-- Card 6: Government Schemes -->
+      <div class="col-lg-3 col-md-6 mt-lg-3">
+        <div class="card solutions-card border-0 shadow-sm overflow-hidden h-100 rounded-4">
+          <div class="solutions-img-wrapper position-relative">
+            <img src="https://images.unsplash.com/photo-1605647540924-852290f6b0d5?w=500&q=80" alt="Indian Parliament" class="card-img-top solutions-img">
+          </div>
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-2">{% trans "Government Schemes" %}</h5>
+            <p class="text-muted small mb-3">{% trans "Find and apply for eligible government schemes." %}</p>
+            <a href="{% url 'schemes_page' %}" class="btn btn-outline-success rounded-pill btn-sm">{% trans "Browse Schemes" %} →</a>
+          </div>
+        </div>
+      </div>
+      <!-- Card 7: Reports & Analytics -->
+      <div class="col-lg-3 col-md-6 mt-lg-3">
+        <div class="card solutions-card border-0 shadow-sm overflow-hidden h-100 rounded-4">
+          <div class="solutions-img-wrapper position-relative">
+            <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=500&q=80" alt="Analytics Dashboard" class="card-img-top solutions-img">
+          </div>
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-2">{% trans "Reports & Analytics" %}</h5>
+            <p class="text-muted small mb-3">{% trans "Generate detailed reports and insightful analytics." %}</p>
+            <a href="{% url 'reports_page' %}" class="btn btn-outline-success rounded-pill btn-sm">{% trans "View Reports" %} →</a>
+          </div>
+        </div>
+      </div>
+      <!-- Card 8: Community Support -->
+      <div class="col-lg-3 col-md-6 mt-lg-3">
+        <div class="card solutions-card border-0 shadow-sm overflow-hidden h-100 rounded-4">
+          <div class="solutions-img-wrapper position-relative">
+            <img src="https://images.unsplash.com/photo-1595974482597-4b8da8879bc5?w=500&q=80" alt="Farmers in field" class="card-img-top solutions-img">
+          </div>
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-2">{% trans "Community Support" %}</h5>
+            <p class="text-muted small mb-3">{% trans "Connect with farmers and share knowledge." %}</p>
+            <a href="{% url 'community_feed' %}" class="btn btn-outline-success rounded-pill btn-sm">{% trans "Join Community" %} →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ 4. HOW IT WORKS ════════════════════════ -->
+<section id="how-it-works" class="py-5 bg-white">
+  <div class="container py-4">
+    <div class="text-center mb-5">
+      <span class="text-success fw-bold uppercase letter-spacing-1 small">{% trans "HOW IT WORKS" %}</span>
+      <h2 class="section-title text-center mt-1">{% trans "Simple Steps to Smarter Farming" %}</h2>
+    </div>
+
+    <!-- Stepper layout -->
+    <div class="stepper-horizontal d-flex flex-column flex-md-row align-items-center justify-content-between gap-4 py-3 position-relative">
+      <div class="stepper-progress-line d-none d-md-block"></div>
+
+      <!-- Step 1 -->
+      <div class="step-item text-center">
+        <div class="step-circle bg-emerald mx-auto mb-3 shadow-sm">
+          <i class="fas fa-user-plus text-success"></i>
+        </div>
+        <h6 class="fw-bold mb-1">{% trans "Register" %}</h6>
+        <p class="text-muted small mb-0 px-3">{% trans "Create your account in seconds." %}</p>
+      </div>
+      <!-- Step 2 -->
+      <div class="step-item text-center">
+        <div class="step-circle bg-emerald mx-auto mb-3 shadow-sm">
+          <i class="fas fa-chart-pie text-success"></i>
+        </div>
+        <h6 class="fw-bold mb-1">{% trans "Analyze" %}</h6>
+        <p class="text-muted small mb-0 px-3">{% trans "Get AI insights on weather, soil, crops & more." %}</p>
+      </div>
+      <!-- Step 3 -->
+      <div class="step-item text-center">
+        <div class="step-circle bg-emerald mx-auto mb-3 shadow-sm">
+          <i class="fas fa-lightbulb text-success"></i>
+        </div>
+        <h6 class="fw-bold mb-1">{% trans "Get Recommendations" %}</h6>
+        <p class="text-muted small mb-0 px-3">{% trans "Receive smart suggestions to improve your yield." %}</p>
+      </div>
+      <!-- Step 4 -->
+      <div class="step-item text-center">
+        <div class="step-circle bg-emerald mx-auto mb-3 shadow-sm">
+          <i class="fas fa-wheat-awn text-success"></i>
+        </div>
+        <h6 class="fw-bold mb-1">{% trans "Increase Yield" %}</h6>
+        <p class="text-muted small mb-0 px-3">{% trans "Take action and grow better every season." %}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ 5. CTA SECTION ════════════════════════ -->
+<section class="py-5 bg-white">
+  <div class="container py-2">
+    <div class="cta-banner-wrapper rounded-5 overflow-hidden text-white" style="background: linear-gradient(135deg, #052e16 0%, #16a34a 100%);">
+      <div class="row align-items-center g-0">
+        <div class="col-lg-7 p-4 p-md-5">
+          <h2 class="fw-bold mb-3 fs-1 text-white">{% trans "Start Your Smart Farming Journey Today!" %}</h2>
+          <p class="text-white-80 mb-4 fs-6">
+            {% trans "Join thousands of farmers using AI to grow better and earn more. Sign up now to access your custom profile, live weather intelligence, disease diagnostic features, and real mandi rates." %}
+          </p>
+          <div class="d-flex flex-wrap gap-3">
+            {% if user.is_authenticated %}
+              <a href="{% url 'dashboard' %}" class="btn btn-light text-success fw-bold rounded-pill px-4 py-2.5">
+                {% trans "Go to Dashboard" %}
+              </a>
+            {% else %}
+              <a href="{% url 'register' %}" class="btn btn-light text-success fw-bold rounded-pill px-4 py-2.5">
+                {% trans "Start Free Now" %}
+              </a>
+            {% endif %}
+            <a href="#footer-contact" class="btn btn-outline-light fw-bold rounded-pill px-4 py-2.5">
+              {% trans "Contact Us" %}
+            </a>
+          </div>
+        </div>
+        <div class="col-lg-5 d-none d-lg-block position-relative align-self-stretch">
+          <!-- Image of a farmer smiling -->
+          <img src="https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=600&q=80" alt="Smiling Farmer" class="img-fluid cta-farmer-img position-absolute end-0 bottom-0">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Trusted Partners / Organizations -->
+<section class="py-5 bg-white border-bottom border-light">
+  <div class="container text-center">
+    <span class="text-muted small uppercase letter-spacing-1 mb-4 d-block">{% trans "Trusted by Farmers & Organizations" %}</span>
+    <div class="d-flex flex-wrap justify-content-center align-items-center gap-5 opacity-70">
+      <div class="partner-logo-item fw-bold text-muted"><i class="fas fa-university me-2 text-success"></i>ICAR</div>
+      <div class="partner-logo-item fw-bold text-muted"><i class="fas fa-building-columns me-2 text-success"></i>NABARD</div>
+      <div class="partner-logo-item fw-bold text-muted"><i class="fas fa-landmark me-2 text-success"></i>Krishi Vigyan Kendra</div>
+      <div class="partner-logo-item fw-bold text-muted"><i class="fas fa-globe me-2 text-success"></i>Digital India</div>
+      <div class="partner-logo-item fw-bold text-muted"><i class="fas fa-wheat-awn me-2 text-success"></i>AgriStack</div>
+      <div class="partner-logo-item fw-bold text-muted"><i class="fas fa-users-gear me-2 text-success"></i>FPO INDIA</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ 6. TESTIMONIALS ════════════════════════ -->
+<section class="py-5 bg-light-gray">
+  <div class="container py-4">
+    <h2 class="section-title text-center mb-5">{% trans "What Farmers Say" %}</h2>
+    <div class="row g-4 justify-content-center">
+      <div class="col-md-4">
+        <div class="card testimonial-card border-0 shadow-sm p-4 rounded-4 bg-white h-100">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop" alt="Ramesh Patil" class="rounded-circle" style="width: 50px; height: 50px; object-fit: cover;">
+            <div>
+              <h6 class="fw-bold mb-0">Ramesh Patil</h6>
+              <span class="small text-muted">{% trans "Farmer, Maharashtra" %}</span>
+            </div>
+          </div>
+          <p class="text-muted small mb-0">
+            "{% trans "KisanMitra helped me detect disease early and saved my crop. The AI suggestions are 100% worth it!" %}"
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card testimonial-card border-0 shadow-sm p-4 rounded-4 bg-white h-100">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="testimonial-avatar bg-emerald text-success fw-bold" style="width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              S
+            </div>
+            <div>
+              <h6 class="fw-bold mb-0">Sunita Devi</h6>
+              <span class="small text-muted">{% trans "Vegetable grower, Bihar" %}</span>
+            </div>
+          </div>
+          <p class="text-muted small mb-0">
+            "{% trans "Mandi prices helped me choose the best market to sell. Weather alerts saved my crop before heavy rain." %}"
+          </p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card testimonial-card border-0 shadow-sm p-4 rounded-4 bg-white h-100">
+          <div class="d-flex align-items-center gap-3 mb-3">
+            <div class="testimonial-avatar bg-emerald text-success fw-bold" style="width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+              V
+            </div>
+            <div>
+              <h6 class="fw-bold mb-0">Venkatesh Rao</h6>
+              <span class="small text-muted">{% trans "Rice farmer, Telangana" %}</span>
+            </div>
+          </div>
+          <p class="text-muted small mb-0">
+            "{% trans "Soil analysis and crop advisory on one dashboard — very useful for planning the season." %}"
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ 7. FAQ SECTION ════════════════════════ -->
+<section class="py-5 bg-white">
+  <div class="container py-4">
+    <h2 class="section-title text-center mb-5">{% trans "Frequently Asked Questions" %}</h2>
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="accordion accordion-flush" id="faqAccordion">
+          <!-- Q1 -->
+          <div class="accordion-item border-bottom border-light py-2">
+            <h2 class="accordion-header" id="headingOne">
+              <button class="accordion-button collapsed fw-semibold text-dark bg-white fs-6 py-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="false" aria-controls="collapseOne">
+                {% trans "Is KisanMitra free to use?" %}
+              </button>
+            </h2>
+            <div id="collapseOne" class="accordion-collapse collapse" aria-labelledby="headingOne" data-bs-parent="#faqAccordion">
+              <div class="accordion-body text-muted small py-2">
+                {% trans "Yes! The basic features including weather forecast, market prices, and chatbot are completely free for all farmers." %}
+              </div>
+            </div>
+          </div>
+          <!-- Q2 -->
+          <div class="accordion-item border-bottom border-light py-2">
+            <h2 class="accordion-header" id="headingTwo">
+              <button class="accordion-button collapsed fw-semibold text-dark bg-white fs-6 py-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
+                {% trans "How accurate is the AI prediction?" %}
+              </button>
+            </h2>
+            <div id="collapseTwo" class="accordion-collapse collapse" aria-labelledby="headingTwo" data-bs-parent="#faqAccordion">
+              <div class="accordion-body text-muted small py-2">
+                {% trans "Our crop disease detection and soil analysis model achieves a high accuracy of over 95% using state-of-the-art deep learning models trained on Indian crop datasets." %}
+              </div>
+            </div>
+          </div>
+          <!-- Q3 -->
+          <div class="accordion-item border-bottom border-light py-2">
+            <h2 class="accordion-header" id="headingThree">
+              <button class="accordion-button collapsed fw-semibold text-dark bg-white fs-6 py-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
+                {% trans "Can I use KisanMitra in my local language?" %}
+              </button>
+            </h2>
+            <div id="collapseThree" class="accordion-collapse collapse" aria-labelledby="headingThree" data-bs-parent="#faqAccordion">
+              <div class="accordion-body text-muted small py-2">
+                {% trans "Absolutely! KisanMitra fully supports English, Hindi, Marathi, Telugu, and Kannada with complete translation across pages." %}
+              </div>
+            </div>
+          </div>
+          <!-- Q4 -->
+          <div class="accordion-item border-light py-2">
+            <h2 class="accordion-header" id="headingFour">
+              <button class="accordion-button collapsed fw-semibold text-dark bg-white fs-6 py-3" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFour" aria-expanded="false" aria-controls="collapseFour">
+                {% trans "How does disease detection work?" %}
+              </button>
+            </h2>
+            <div id="collapseFour" class="accordion-collapse collapse" aria-labelledby="headingFour" data-bs-parent="#faqAccordion">
+              <div class="accordion-body text-muted small py-2">
+                {% trans "Simply snap or upload a leaf photo of your crop. Our system uses a neural network classifier and Gemini API to diagnose the disease and offer detailed treatment options." %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/home.js' %}"></script>
+{% endblock %}

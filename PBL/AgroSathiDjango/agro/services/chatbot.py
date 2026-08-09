@@ -1,5 +1,5 @@
 """
-AgroSathi AI chatbot — Gemini (primary), OpenAI (fallback).
+Kisan Mitra chatbot — Gemini (primary), OpenAI (fallback).
 Re-exports core chat logic and adds live weather/mandi context for connected advice.
 """
 
@@ -70,7 +70,7 @@ def build_enriched_system_prompt(
     
     # Inject mandatory same-language system instruction at the very beginning
     same_lang_instruction = (
-        "You are AgroSathi AI.\n\n"
+        "You are Kisan Mitra .\n\n"
         "Always answer in the SAME language used by the farmer.\n\n"
         f"Detected Language: {detected_language_name}\n\n"
         "Rules:\n\n"

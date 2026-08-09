@@ -10,7 +10,7 @@
     "benefits": "₹6,000 per year direct benefit transfer",
     "application_steps": ["Visit pmkisan.gov.in", "Register with Aadhaar-linked bank account", "Verify land records with local patwari/Lekhpal", "Track payment status online"],
     "apply_url": "https://pmkisan.gov.in",
-    "last_updated": "2025-01"
+    "last_updated": "2026-01"
   },
   {
     "id": "pmfby",
@@ -23,7 +23,7 @@
     "benefits": "Low premium rates; claim for crop damage from calamities, pests, diseases",
     "application_steps": ["Enrol through bank/ CSC during crop season", "Pay farmer share of premium", "Report crop loss within 72 hours", "Survey and claim settlement"],
     "apply_url": "https://pmfby.gov.in",
-    "last_updated": "2025-01"
+    "last_updated": "2026-01"
   },
   {
     "id": "kisan-credit-card",
@@ -36,7 +36,7 @@
     "benefits": "Flexible limit; interest subvention on timely repayment",
     "application_steps": ["Apply at nearest bank branch", "Submit land records / proof of cultivation", "Complete KYC with Aadhaar", "Receive KCC limit sanction"],
     "apply_url": "https://www.india.gov.in/kisan-credit-card-kcc",
-    "last_updated": "2025-01"
+    "last_updated": "2026-01"
   },
   {
     "id": "soil-health-card",
@@ -49,7 +49,7 @@
     "benefits": "Custom NPK and micronutrient recommendations; reduced input cost",
     "application_steps": ["Contact Krishi Vigyan Kendra or block agriculture office", "Collect soil sample as guided", "Receive SHC with fertilizer dose advice"],
     "apply_url": "https://soilhealth.dac.gov.in",
-    "last_updated": "2025-01"
+    "last_updated": "2026-01"
   },
   {
     "id": "pmksy",
@@ -62,7 +62,7 @@
     "benefits": "Subsidy on drip/sprinkler systems; watershed and water harvesting support",
     "application_steps": ["Apply via state agriculture/horticulture portal", "Submit land and water source documents", "Install system through empanelled vendor", "Claim subsidy after inspection"],
     "apply_url": "https://pmksy.gov.in",
-    "last_updated": "2025-01"
+    "last_updated": "2026-01"
   },
   {
     "id": "pkvy",
@@ -75,7 +75,7 @@
     "benefits": "Financial assistance per hectare for organic conversion and certification",
     "application_steps": ["Form farmer group/cluster", "Register with state organic mission", "Follow organic practices for 3 years", "Obtain PGS certification"],
     "apply_url": "https://pgsindia-ncof.gov.in",
-    "last_updated": "2025-01"
+    "last_updated": "2026-01"
   },
   {
     "id": "smam",
@@ -88,7 +88,7 @@
     "benefits": "Subsidy on tractors, tillers, planters, harvesters, etc.",
     "application_steps": ["Apply on state agriculture department portal", "Select empanelled dealer", "Purchase machinery", "Receive subsidy after verification"],
     "apply_url": "https://agrimachinery.nic.in",
-    "last_updated": "2025-01"
+    "last_updated": "2026-01"
   },
   {
     "id": "nhm",
@@ -101,7 +101,7 @@
     "benefits": "Assistance for planting material, protected cultivation, cold chain",
     "application_steps": ["Contact district horticulture officer", "Submit project proposal if required", "Implement approved components", "Submit utilization certificate"],
     "apply_url": "https://midh.gov.in",
-    "last_updated": "2025-01"
+    "last_updated": "2026-01"
   },
   {
     "id": "mssp",
@@ -114,7 +114,7 @@
     "benefits": "Support for vermicompost, water harvesting, drought tolerant seeds",
     "application_steps": ["Enrol through block agriculture office", "Adopt recommended practices", "Participate in training/demo plots"],
     "apply_url": "https://agricoop.nic.in",
-    "last_updated": "2025-01"
+    "last_updated": "2026-01"
   },
   {
     "id": "maharashtra-bhagya",
@@ -127,7 +127,7 @@
     "benefits": "State-specific financial assistance as notified",
     "application_steps": ["Visit Maharashtra agriculture department website", "Apply with 7/12 and Aadhaar", "Track at SETU / MahaDBT if linked"],
     "apply_url": "https://mahaagri.gov.in",
-    "last_updated": "2025-01"
+    "last_updated": "2026-01"
   },
   {
     "id": "rajasthan-mandi",
@@ -140,7 +140,7 @@
     "benefits": "Improved mandi access and state marketing support",
     "application_steps": ["Contact Rajasthan agriculture marketing department", "Register on state farmer portal"],
     "apply_url": "https://agriculture.rajasthan.gov.in",
-    "last_updated": "2025-01"
+    "last_updated": "2026-01"
   },
   {
     "id": "telangana-rythu",
@@ -153,6 +153,6 @@
     "benefits": "Direct investment support per acre per crop season",
     "application_steps": ["Ensure land records updated", "Link bank account on official portal", "Payment credited automatically if eligible"],
     "apply_url": "https://rythubandhu.telangana.gov.in",
-    "last_updated": "2025-01"
+    "last_updated": "2026-01"
   }
 ]

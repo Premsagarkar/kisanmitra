@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "Farmer Community" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0 text-start" style="max-width: 1100px;">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fas fa-users text-success me-2"></i>{% trans "Farmer Community Forum" %}</h2>
+            <p class="text-secondary mb-0">{% trans "Ask questions, share advice, and connect with other farmers across India" %}</p>
+        </div>
+        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="fas fa-arrow-left me-1"></i>{% trans "Dashboard" %}
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- New Post Form (Left) -->
+        <div class="col-lg-4">
+            <div class="card glass-card sticky-lg-top" style="top: calc(var(--header-h) + 20px); z-index: 10;">
+                <div class="card-body p-4 text-start">
+                    <h5 class="fw-bold text-success mb-3"><i class="fas fa-pen-to-square me-2"></i>{% trans "Create a Post" %}</h5>
+                    <form method="post" action="{% url 'community_feed' %}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="postTitle" class="form-label small fw-bold text-secondary">{% trans "Topic Title" %}</label>
+                            <input type="text" name="title" id="postTitle" class="form-control" required placeholder="{% trans 'What is on your mind?' %}" style="border-radius: var(--radius-md); height: 42px;">
+                        </div>
+                        <div class="mb-3">
+                            <label for="postBody" class="form-label small fw-bold text-secondary">{% trans "Share your thoughts" %}</label>
+                            <textarea name="body" id="postBody" class="form-control" rows="5" required style="border-radius: var(--radius-md);" placeholder="Describe farming details..."></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100 fw-bold" style="border-radius: var(--radius-pill); height: 42px; background-color: var(--primary); border: none;">
+                            {% trans "Publish Post" %}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feed List (Right) -->
+        <div class="col-lg-8">
+            <h5 class="fw-bold text-success mb-3"><i class="fas fa-rss me-2"></i>{% trans "Farmer Feed Discussions" %}</h5>
+            <div class="d-flex flex-column gap-3">
+                {% for post in posts %}
+                <div class="card glass-card p-4 text-start">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold me-3" style="width: 42px; height: 42px; font-size: 1.1rem; background-color: var(--primary) !important;">
+                            {{ post.author.username|slice:":1"|upper }}
+                        </div>
+                        <div>
+                            <h6 class="mb-0 fw-bold text-dark">{{ post.author.username }}</h6>
+                            <small class="text-muted">{{ post.created_at|timesince }} {% trans "ago" %}</small>
+                        </div>
+                    </div>
+                    
+                    <h5 class="card-title fw-bold text-success mb-2">{{ post.title }}</h5>
+                    <p class="card-text text-secondary mb-0" style="font-size: 0.95rem; line-height: 1.5;">{{ post.body|truncatewords:45 }}</p>
+                    
+                    <div class="d-flex justify-content-between align-items-center border-top pt-3 mt-3">
+                        <span class="text-muted small"><i class="fas fa-comments me-2 text-success"></i>{{ post.comments.count }} {% trans "Comments" %}</span>
+                        <a href="{% url 'post_detail' post.id %}" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold" style="border-color: var(--primary); color: var(--primary);">{% trans "Read & Comment" %}</a>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="card glass-card py-5 text-center">
+                    <i class="fas fa-users fa-4x text-muted mb-3" style="opacity: 0.5;"></i>
+                    <h5 class="fw-bold">{% trans "No Discussions Yet" %}</h5>
+                    <p class="text-secondary small">{% trans "Be the first to share an update or ask a question in the community!" %}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

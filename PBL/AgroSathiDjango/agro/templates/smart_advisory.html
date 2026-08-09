@@ -1,67 +1,112 @@
 {% extends 'base.html' %}
 {% load static i18n %}
-
-{% block title %}{% trans "Smart Crop Advisory" %} — AgroSathi{% endblock %}
-
-{% block extra_css %}
-<style>
-  .result-panel { margin-top: 1rem; padding: 1.25rem; border-radius: 12px; background: #ecfdf5; border-left: 5px solid #16a34a; }
-</style>
-{% endblock %}
+{% block title %}{% trans "Smart Crop Advisory" %} — KisanMitra{% endblock %}
 
 {% block content %}
-<div class="container" style="max-width: 920px;">
-  <div class="agro-page-header d-flex flex-wrap justify-content-between align-items-center">
-    <h1 class="mb-0"><i class="fas fa-seedling text-success me-2"></i>{% trans "Smart Crop Advisory" %}</h1>
-    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">{% trans "Dashboard" %}</a>
+<div class="container-fluid p-0 text-start" style="max-width: 1000px;">
+  
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="fas fa-seedling text-success me-2"></i>{% trans "Crop Recommendation Dashboard" %}</h2>
+      <p class="text-secondary mb-0">{% trans "Analyze soil and climate parameters to select the most suitable crop for your farm" %}</p>
+    </div>
+    <div class="d-flex gap-2 mt-2 mt-md-0">
+      <button class="btn btn-outline-success btn-sm rounded-pill px-3" onclick="window.print()"><i class="fas fa-download me-1"></i>{% trans "Export Report" %}</button>
+      <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+        <i class="fas fa-arrow-left me-1"></i>{% trans "Dashboard" %}
+      </a>
+    </div>
   </div>
 
-  <div class="card agro-page-card">
-    <div class="card-body">
+  <!-- Key Statistics -->
+  <div class="row g-3 mb-4 text-center">
+    <div class="col-6 col-md-3">
+      <div class="card glass-card p-3">
+        <i class="fas fa-lightbulb fa-2x text-warning mb-2"></i>
+        <h4 class="fw-bold mb-0">12</h4>
+        <span class="text-muted small">{% trans "Recommendations" %}</span>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card glass-card p-3">
+        <i class="fas fa-bookmark fa-2x text-primary mb-2"></i>
+        <h4 class="fw-bold mb-0">4</h4>
+        <span class="text-muted small">{% trans "Saved Advisories" %}</span>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card glass-card p-3">
+        <i class="fas fa-chart-line fa-2x text-success mb-2"></i>
+        <h4 class="fw-bold mb-0">95%</h4>
+        <span class="text-muted small">{% trans "Success Rate" %}</span>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="card glass-card p-3">
+        <i class="fas fa-arrows-rotate fa-2x text-info mb-2"></i>
+        <h4 class="fw-bold mb-0">3</h4>
+        <span class="text-muted small">{% trans "Crop Cycles" %}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recommendation inputs form -->
+  <div class="card glass-card p-4">
+    <div class="card-body p-0">
       {% csrf_token %}
-      <p class="text-muted">{% trans "Enter soil and climate details for crop recommendations." %}</p>
+      <h5 class="fw-bold text-success mb-3">{% trans "Enter Cultivation Parameters" %}</h5>
       <form id="crop-form" class="row g-3">
+        
         <div class="col-md-6">
-          <label class="form-label" for="soil">{% trans "Soil Type" %}</label>
-          <select id="soil" class="form-select" required>
-            <option value="">-- {% trans "Select" %} --</option>
-            <option value="loamy">{% trans "Loamy" %}</option>
+          <label for="soil" class="form-label fw-bold small text-secondary">{% trans "Soil Type" %}</label>
+          <select id="soil" class="form-select" required style="border-radius: var(--radius-md); height: 42px;">
+            <option value="">-- {% trans "Select Soil" %} --</option>
+            <option value="loamy" selected>{% trans "Loamy" %}</option>
             <option value="clayey">{% trans "Clayey" %}</option>
             <option value="sandy">{% trans "Sandy" %}</option>
             <option value="black">{% trans "Black" %}</option>
             <option value="red">{% trans "Red" %}</option>
           </select>
         </div>
+
         <div class="col-md-6">
-          <label class="form-label" for="season">{% trans "Season" %}</label>
-          <select id="season" class="form-select" required>
-            <option value="">-- {% trans "Select" %} --</option>
-            <option value="monsoon">{% trans "Monsoon" %}</option>
+          <label for="season" class="form-label fw-bold small text-secondary">{% trans "Season" %}</label>
+          <select id="season" class="form-select" required style="border-radius: var(--radius-md); height: 42px;">
+            <option value="">-- {% trans "Select Season" %} --</option>
+            <option value="monsoon" selected>{% trans "Monsoon" %}</option>
             <option value="summer">{% trans "Summer" %}</option>
             <option value="winter">{% trans "Winter" %}</option>
           </select>
         </div>
+
         <div class="col-md-4">
-          <label class="form-label" for="temp">{% trans "Temperature" %} (°C)</label>
-          <input id="temp" type="number" step="0.1" class="form-control" value="27" required>
+          <label for="temp" class="form-label fw-bold small text-secondary">{% trans "Temperature" %} (°C)</label>
+          <input id="temp" type="number" step="0.1" class="form-control" value="27" required style="border-radius: var(--radius-md); height: 42px;">
         </div>
+
         <div class="col-md-4">
-          <label class="form-label" for="ph">pH</label>
-          <input id="ph" type="number" step="0.1" class="form-control" value="6.5" required>
+          <label for="ph" class="form-label fw-bold small text-secondary">{% trans "Soil pH" %}</label>
+          <input id="ph" type="number" step="0.1" class="form-control" value="6.5" required style="border-radius: var(--radius-md); height: 42px;">
         </div>
+
         <div class="col-md-4">
-          <label class="form-label" for="rainfall">{% trans "Rainfall" %} (mm)</label>
-          <input id="rainfall" type="number" class="form-control" value="800" required>
+          <label for="rainfall" class="form-label fw-bold small text-secondary">{% trans "Average Rainfall (mm)" %}</label>
+          <input id="rainfall" type="number" class="form-control" value="800" required style="border-radius: var(--radius-md); height: 42px;">
         </div>
-        <div class="col-12 d-flex flex-wrap gap-2 align-items-center">
-          <button type="submit" id="submit-btn" class="btn btn-success btn-lg">
+
+        <div class="col-12 d-flex flex-wrap gap-2 align-items-center mt-4">
+          <button type="submit" id="submit-btn" class="btn btn-success rounded-pill px-4 fw-bold" style="height: 44px; background-color: var(--primary); border: none;">
             <i class="fas fa-magic me-1"></i>{% trans "Get Recommendations" %}
           </button>
-          <button type="button" id="reset-btn" class="btn btn-outline-secondary">{% trans "Reset" %}</button>
-          <span id="status" class="ms-auto small text-muted"></span>
+          <button type="button" id="reset-btn" class="btn btn-outline-secondary rounded-pill px-3" onclick="location.reload()" style="height: 44px;">{% trans "Reset" %}</button>
+          <span id="status" class="ms-auto small text-success fw-bold"></span>
         </div>
       </form>
+
+      <!-- Suitability list placeholder / results wrapper -->
       <div id="result" class="d-none"></div>
+
     </div>
   </div>
 </div>

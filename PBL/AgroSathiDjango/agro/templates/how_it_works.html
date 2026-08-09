@@ -1,0 +1,120 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "How It Works" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="contner py-5">
+  <div class="text-center mb-5">
+    <div class="d-inline-flex p-3 rounded-circle bg-success bg-opacity-10 text-success mb-3">
+      <i class="fas fa-network-wired fs-2"></i>
+    </div>
+    <h1 class="display-4 fw-extrabold mb-3" style="color: var(--text-primary);">{% trans "How KisanMitra Works" %}</h1>
+    <p class="lead text-muted" style="max-width: 650px; margin: 0 auto; line-height: 1.6;">
+      {% trans "Discover how our intelligent system transforms raw farm data into actionable insights in 5 simple steps." %}
+    </p>
+  </div>
+
+  <!-- Timeline Cards Row -->
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+      <div class="position-relative">
+        <!-- Vertical connector line for desktop -->
+        <div class="d-none d-md-block position-absolute start-50 translate-middle-x bg-success opacity-25" style="width: 4px; top: 30px; bottom: 30px; z-index: 1;"></div>
+
+        <!-- Step 1 -->
+        <div class="row g-4 align-items-center mb-5 position-relative" style="z-index: 2;">
+          <div class="col-md-6 text-md-end">
+            <div class="enterprise-card p-4 bg-white shadow-sm rounded-4" style="border: 1px solid var(--border-color) !important;">
+              <span class="badge bg-success text-white px-3 py-1 mb-2 rounded-pill font-monospace">STEP 01</span>
+              <h4 class="fw-bold mb-2" style="color: var(--text-primary);">{% trans "Farmer Opens Website or App" %}</h4>
+              <p class="text-muted small mb-0">{% trans "The farmer logs in or visits KisanMitra on desktop or mobile in their preferred native language (Hindi, Marathi, English, Telugu, Kannada)." %}</p>
+            </div>
+          </div>
+          <div class="col-md-6 d-flex justify-content-center justify-content-md-start">
+            <div class="p-3 rounded-circle bg-success text-white shadow-sm fw-bold fs-4 d-flex align-items-center justify-content-center" style="width: 56px; height: 56px;">
+              <i class="fas fa-mobile-alt"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="row g-4 align-items-center mb-5 flex-row-reverse position-relative" style="z-index: 2;">
+          <div class="col-md-6 text-md-start">
+            <div class="enterprise-card p-4 bg-white shadow-sm rounded-4" style="border: 1px solid var(--border-color) !important;">
+              <span class="badge bg-primary text-white px-3 py-1 mb-2 rounded-pill font-monospace">STEP 02</span>
+              <h4 class="fw-bold mb-2" style="color: var(--text-primary);">{% trans "Chooses Feature or Action" %}</h4>
+              <p class="text-muted small mb-0">{% trans "Farmer selects a module: Weather Forecast, Disease Detection Scan, Soil Testing, Mandi Prices, Smart Chatbot, or Government Schemes." %}</p>
+            </div>
+          </div>
+          <div class="col-md-6 d-flex justify-content-center justify-content-md-end">
+            <div class="p-3 rounded-circle bg-primary text-white shadow-sm fw-bold fs-4 d-flex align-items-center justify-content-center" style="width: 56px; height: 56px;">
+              <i class="fas fa-th-large"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="row g-4 align-items-center mb-5 position-relative" style="z-index: 2;">
+          <div class="col-md-6 text-md-end">
+            <div class="enterprise-card p-4 bg-white shadow-sm rounded-4" style="border: 1px solid var(--border-color) !important;">
+              <span class="badge bg-warning text-dark px-3 py-1 mb-2 rounded-pill font-monospace">STEP 03</span>
+              <h4 class="fw-bold mb-2" style="color: var(--text-primary);">{% trans "System Processes Request" %}</h4>
+              <p class="text-muted small mb-2">{% trans "Our intelligent backend queries specialized engines:" %}</p>
+              <div class="d-flex flex-wrap gap-1.5 justify-content-md-end">
+                <span class="badge bg-light text-dark border"><i class="fas fa-cloud-sun text-warning me-1"></i> Weather API</span>
+                <span class="badge bg-light text-dark border"><i class="fas fa-brn text-success me-1"></i> Gemini Engine</span>
+                <span class="badge bg-light text-dark border"><i class="fas fa-camera text-danger me-1"></i> Disease Scan</span>
+                <span class="badge bg-light text-dark border"><i class="fas fa-store text-info me-1"></i> Mandi API</span>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6 d-flex justify-content-center justify-content-md-start">
+            <div class="p-3 rounded-circle bg-warning text-dark shadow-sm fw-bold fs-4 d-flex align-items-center justify-content-center" style="width: 56px; height: 56px;">
+              <i class="fas fa-cogs"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 4 -->
+        <div class="row g-4 align-items-center mb-5 flex-row-reverse position-relative" style="z-index: 2;">
+          <div class="col-md-6 text-md-start">
+            <div class="enterprise-card p-4 bg-white shadow-sm rounded-4" style="border: 1px solid var(--border-color) !important;">
+              <span class="badge bg-info text-white px-3 py-1 mb-2 rounded-pill font-monospace">STEP 04</span>
+              <h4 class="fw-bold mb-2" style="color: var(--text-primary);">{% trans "Results & Analytics Displayed" %}</h4>
+              <p class="text-muted small mb-0">{% trans "Interactive data charts, disease confidence scores, mandi rates comparison, and weather forecast gauges are shown instantly." %}</p>
+            </div>
+          </div>
+          <div class="col-md-6 d-flex justify-content-center justify-content-md-end">
+            <div class="p-3 rounded-circle bg-info text-white shadow-sm fw-bold fs-4 d-flex align-items-center justify-content-center" style="width: 56px; height: 56px;">
+              <i class="fas fa-chart-line"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 5 -->
+        <div class="row g-4 align-items-center position-relative" style="z-index: 2;">
+          <div class="col-md-6 text-md-end">
+            <div class="enterprise-card p-4 bg-white shadow-sm rounded-4" style="border: 1px solid var(--border-color) !important;">
+              <span class="badge bg-success text-white px-3 py-1 mb-2 rounded-pill font-monospace">STEP 05</span>
+              <h4 class="fw-bold mb-2" style="color: var(--text-primary);">{% trans "Farmer Receives Recommendation" %}</h4>
+              <p class="text-muted small mb-0">{% trans "Farmer gets precise fertilizer dosage, organic treatment guides, irrigation timing, and market sale advice to maximize profit." %}</p>
+            </div>
+          </div>
+          <div class="col-md-6 d-flex justify-content-center justify-content-md-start">
+            <div class="p-3 rounded-circle bg-success text-white shadow-sm fw-bold fs-4 d-flex align-items-center justify-content-center" style="width: 56px; height: 56px;">
+              <i class="fas fa-check-circle"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CTA -->
+      <div class="text-center mt-5 pt-4">
+        <a href="{% url 'smart_advisory' %}" class="btn btn-success btn-lg px-5 py-3 rounded-pill fw-bold shadow-sm">
+          <i class="fas fa-seedling me-2"></i>{% trans "Try Crop Advisory Now" %} &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

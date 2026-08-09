@@ -1,1 +1,1 @@
-# AgroSathi service modules (weather, SMS, ML, etc.)
+# Kisan Mitra service modules (weather, SMS, ML, etc.)

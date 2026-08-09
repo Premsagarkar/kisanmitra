@@ -1,39 +1,204 @@
 {% extends 'base.html' %}
-{% load i18n %}
-{% block title %}{% trans "Login" %} — AgroSathi{% endblock %}
+{% load i18n static %}
+{% block title %}{% trans "Login" %} — KisanMitra{% endblock %}
+
+{% block extra_css %}
+<style>
+  .auth-bg-page {
+    position: relative;
+    min-height: calc(100vh - 180px);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 1rem;
+  }
+  .auth-bg-image {
+    position: absolute;
+    inset: 0;
+    background: url("{% static 'images/login_farmer_side.png' %}") center center / cover no-repeat;
+    z-index: 0;
+  }
+  /* Subtle dark veil so card pops against any image brightness */
+  .auth-bg-image::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.30);
+  }
+  .auth-card-wrap {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 440px;
+  }
+  /* On mobile (<768px): remove bg image, use normal page background */
+  @media (max-width: 767.98px) {
+    .auth-bg-image {
+      display: none;
+    }
+    .auth-bg-page {
+      min-height: unset;
+      padding: 2rem 1rem;
+    }
+  }
+
+  /* ── Coming-soon social buttons ──────────────────────────────── */
+  .social-btn-soon {
+    position: relative;
+    cursor: not-allowed !important;
+    opacity: 0.55;
+    border-style: dashed !important;
+  }
+  .social-btn-soon .soon-badge {
+    position: absolute;
+    top: -9px;
+    right: -4px;
+    background: #f59e0b;
+    color: #fff;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 1px 5px;
+    border-radius: 20px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .social-note {
+    font-size: 0.7rem;
+    color: #9ca3af;
+    text-align: center;
+    margin-top: -8px;
+    margin-bottom: 8px;
+  }
+  .social-note a {
+    color: #6b7280;
+    text-decoration: underline dotted;
+  }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="container" style="max-width: 480px;">
-  <div class="card shadow-sm border-0">
-    <div class="card-body p-4">
-      <div class="text-center mb-4">
-        <i class="fas fa-seedling fa-2x text-success"></i>
-        <h2 class="mt-2 fw-bold">{% trans "Farmer Login" %}</h2>
-        <p class="text-muted mb-0">{% trans "Access your crop history, disease reports and dashboard" %}</p>
+<div class="auth-bg-page">
+  <div class="auth-bg-image" aria-hidden="true"></div>
+  <div class="auth-card-wrap">
+  <div class="card glass-card p-4 shadow-lg w-100">
+    <!-- Brand Logo -->
+    <div class="text-center mb-4">
+      <a href="{% url 'home' %}" class="text-decoration-none d-inline-block">
+        <div class="agro-brand-logo-wrap mx-auto mb-2" style="width: 48px; height: 48px; font-size: 1.5rem;">
+          <i class="fas fa-seedling"></i>
+        </div>
+        <h3 class="fw-bold mb-1" style="color: var(--primary);">KisanMitra</h3>
+      </a>
+      <p class="text-muted small">{% trans "Your Smart Farming Partner" %}</p>
+    </div>
+
+    <!-- Welcome Heading -->
+    <div class="mb-4 text-center">
+      <h4 class="fw-bold mb-1">{% trans "Welcome Back!" %} 👋</h4>
+      <p class="text-secondary small">{% trans "Login to access your smart farming dashboard" %}</p>
+    </div>
+
+    <!-- Alerts -->
+    {% if error %}
+    <div class="alert alert-danger py-2 px-3 mb-3 small" style="border-radius: var(--radius-sm);">
+      {% if error_safe %}{{ error|safe }}{% else %}{{ error }}{% endif %}
+    </div>
+    {% endif %}
+
+
+    <!-- Login Form -->
+    <form method="post" novalidate>
+      {% csrf_token %}
+      
+      <!-- Mobile/Email Parameter -->
+      <div class="mb-3">
+        <label for="username" class="form-label fw-bold small text-secondary">{% trans "Mobile Number / Email" %}</label>
+        <div class="position-relative">
+          <i class="far fa-user position-absolute text-muted" style="left: 1rem; top: 50%; transform: translateY(-50%);"></i>
+          <input type="text" id="username" name="username" class="form-control" placeholder="{% trans 'Enter mobile number or email' %}" required autofocus style="padding-left: 2.75rem; border-radius: var(--radius-md); height: 46px;">
+        </div>
       </div>
 
-      {% if error %}
-      <div class="alert alert-danger">{{ error }}</div>
-      {% endif %}
-
-      <form method="post" novalidate>
-        {% csrf_token %}
-        <div class="mb-3">
-          <label for="username" class="form-label">{% trans "Username" %}</label>
-          <input type="text" class="form-control" id="username" name="username" required autofocus>
+      <!-- Password Parameter -->
+      <div class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <label for="password" class="form-label fw-bold small text-secondary mb-0">{% trans "Password" %}</label>
+          <a href="#" class="small fw-semibold" style="color: var(--primary);">{% trans "Forgot Password?" %}</a>
         </div>
-        <div class="mb-3">
-          <label for="password" class="form-label">{% trans "Password" %}</label>
-          <input type="password" class="form-control" id="password" name="password" required>
+        <div class="position-relative">
+          <i class="fas fa-lock position-absolute text-muted" style="left: 1rem; top: 50%; transform: translateY(-50%);"></i>
+          <input type="password" id="password" name="password" class="form-control" placeholder="{% trans 'Enter your password' %}" required style="padding-left: 2.75rem; padding-right: 2.5rem; border-radius: var(--radius-md); height: 46px;">
+          <i class="far fa-eye position-absolute text-muted toggle-password" id="togglePassword" style="right: 1rem; top: 50%; transform: translateY(-50%); cursor: pointer;"></i>
         </div>
-        <button type="submit" class="btn btn-success w-100 btn-lg">{% trans "Login" %}</button>
-      </form>
+      </div>
 
-      <p class="text-center mt-4 mb-0 text-muted">
-        {% trans "New farmer?" %}
-        <a href="{% url 'register' %}" class="text-success fw-semibold">{% trans "Create account" %}</a>
-      </p>
+      <!-- Submit Button -->
+      <button type="submit" class="btn btn-success w-100 fw-bold mb-3 d-flex align-items-center justify-content-center gap-2" style="border-radius: var(--radius-pill); height: 46px; background-color: var(--primary);">
+        <i class="fas fa-seedling"></i> {% trans "Login" %}
+      </button>
+    </form>
+
+    <!-- Social divider -->
+    <div class="text-center my-3 position-relative">
+      <span class="px-2 bg-white text-muted small" style="position: relative; z-index: 1;">{% trans "or continue with" %}</span>
+      <hr style="position: absolute; width: 100%; top: 50%; margin: 0; z-index: 0; border-color: var(--border-color);">
+    </div>
+
+    <!-- Social Continue buttons (disabled — providers not configured) -->
+    <div class="d-flex gap-2 mb-2">
+      <!-- Google: disabled until GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET are set -->
+      <button
+        type="button"
+        id="login-google-btn"
+        class="btn btn-outline-secondary flex-grow-1 d-flex align-items-center justify-content-center gap-2 small py-2 social-btn-soon"
+        style="border-radius: var(--radius-md); font-weight: 600;"
+        disabled
+        aria-disabled="true"
+        title="Google sign-in is not yet configured. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to enable it."
+      >
+        <span class="soon-badge">Soon</span>
+        <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google" style="width: 16px;"> Google
+      </button>
+
+      <!-- Phone OTP: disabled until an SMS provider (Twilio / MSG91) is configured -->
+      <button
+        type="button"
+        id="login-phone-btn"
+        class="btn btn-outline-secondary flex-grow-1 d-flex align-items-center justify-content-center gap-2 small py-2 social-btn-soon"
+        style="border-radius: var(--radius-md); font-weight: 600;"
+        disabled
+        aria-disabled="true"
+        title="Phone OTP login is not yet configured. Add Twilio or MSG91 credentials to enable it."
+      >
+        <span class="soon-badge">Soon</span>
+        <i class="fas fa-phone-alt text-success"></i> Phone
+      </button>
+    </div>
+    <p class="social-note">Google &amp; Phone login coming soon — <a href="{% url 'register' %}">register with email/mobile</a> for now.</p>
+
+    <!-- Register redirect -->
+    <div class="text-center small">
+      <p class="mb-0 text-muted">{% trans "Don't have an account?" %} <a href="{% url 'register' %}" class="fw-bold" style="color: var(--primary);">{% trans "Register Now" %}</a></p>
     </div>
   </div>
-</div>
+  </div><!-- /.auth-card-wrap -->
+</div><!-- /.auth-bg-page -->
+
+<!-- Password script -->
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const togglePassword = document.getElementById('togglePassword');
+    const password = document.getElementById('password');
+    if (togglePassword && password) {
+      togglePassword.addEventListener('click', function () {
+        const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
+        password.setAttribute('type', type);
+        this.classList.toggle('fa-eye');
+        this.classList.toggle('fa-eye-slash');
+      });
+    }
+  });
+</script>
 {% endblock %}

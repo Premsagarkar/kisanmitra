@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% load i18n static %}
+{% block title %}{% trans "Privacy Policy" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-start" style="max-width: 800px;">
+  <span class="hero-tagline">{% trans "Legal" %}</span>
+  <h2 class="fw-bold display-6 mb-4">{% trans "Privacy Policy" %}</h2>
+  <p class="text-secondary small">{% trans "Last updated: July 30, 2026" %}</p>
+  
+  <hr style="border-color: var(--border-color); margin: 2rem 0;">
+
+  <div class="d-flex flex-column gap-3 text-secondary" style="font-size: 0.95rem;">
+    <h5 class="fw-bold text-dark mt-3">1. {% trans "Information We Collect" %}</h5>
+    <p>{% trans "We collect information you provide directly to us when creating an account, setting your profile, uploading crop photos for disease scans, or performing soil analysis calculations. This includes phone numbers, names, state/district locations, and emails." %}</p>
+
+    <h5 class="fw-bold text-dark mt-3">2. {% trans "How We Use Your Data" %}</h5>
+    <p>{% trans "We use the collected details to personalize agricultural recommendations, verify weather alerts, check mandi price trends, and process loan applications. We do not sell your personal farmer records to third parties." %}</p>
+
+    <h5 class="fw-bold text-dark mt-3">3. {% trans "Data Protection" %}</h5>
+    <p>{% trans "We implement high-grade industry-standard visual and database safeguards to keep your farm data safe and secure." %}</p>
+  </div>
+</div>
+{% endblock %}

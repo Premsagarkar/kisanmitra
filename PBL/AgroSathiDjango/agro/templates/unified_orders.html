@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Transaction History" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0 text-start" style="max-width: 1100px;">
+<style>
+.loan-timeline-wrapper {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+}
+.timeline-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    z-index: 2;
+    flex: 1;
+}
+.timeline-node {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: #dee2e6;
+    color: #6c757d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    margin-bottom: 5px;
+    border: 2px solid #fff;
+    transition: all 0.3s ease;
+}
+.timeline-step.active .timeline-node {
+    background-color: var(--primary, #15803d);
+    color: #fff;
+    box-shadow: 0 0 8px rgba(21, 128, 61, 0.4);
+}
+.timeline-step.bg-danger-timeline.active .timeline-node {
+    background-color: #dc3545 !important;
+    box-shadow: 0 0 8px rgba(220, 53, 69, 0.4) !important;
+}
+.timeline-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #6c757d;
+}
+.timeline-step.active .timeline-label {
+    color: var(--primary, #15803d);
+    font-weight: bold;
+}
+.timeline-step.bg-danger-timeline.active .timeline-label {
+    color: #dc3545 !important;
+}
+.timeline-line {
+    height: 3px;
+    background-color: #dee2e6;
+    flex-grow: 1;
+    margin-bottom: 22px;
+    transition: all 0.3s ease;
+}
+.timeline-line.active {
+    background-color: var(--primary, #15803d);
+}
+</style>
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fas fa-history text-success me-2"></i>{% trans "Unified Transaction History" %}</h2>
+            <p class="text-secondary mb-0">{% trans "Track the real-time status of your orders, equipment rentals, advisory inquiries, and loan requests" %}</p>
+        </div>
+        <button class="btn btn-outline-success btn-sm rounded-pill px-3 fw-bold" onclick="window.print()" style="border-color: var(--primary); color: var(--primary);">
+            <i class="fas fa-print me-1"></i>{% trans "Print Ledger" %}
+        </button>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-tabs mb-4 border-0" id="orderTabs" style="border-bottom: 2px solid var(--border-color) !important;">
+        <li class="nav-item">
+            <button class="nav-link active" id="market-tab" data-bs-toggle="tab" data-bs-target="#marketPane" type="button">{% trans "Marketplace" %}</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" id="rentals-tab" data-bs-toggle="tab" data-bs-target="#rentalsPane" type="button">{% trans "Equipments" %}</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" id="consultations-tab" data-bs-toggle="tab" data-bs-target="#consultPane" type="button">{% trans "Advisories" %}</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" id="loans-tab" data-bs-toggle="tab" data-bs-target="#loansPane" type="button">{% trans "Loans" %}</button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link" id="insurance-tab" data-bs-toggle="tab" data-bs-target="#insurancePane" type="button">{% trans "Insurance" %}</button>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content" id="orderTabsContent">
+        
+        <!-- 1. Marketplace Tab -->
+        <div class="tab-pane fade show active" id="marketPane" role="tabpanel">
+            <div class="card glass-card p-4">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>{% trans "Item / Crop" %}</th>
+                                <th>{% trans "Transaction Price" %}</th>
+                                <th>{% trans "Your Role" %}</th>
+                                <th>{% trans "Order Date" %}</th>
+                                <th>{% trans "Status" %}</th>
+                                <th class="text-end pe-4">{% trans "Action" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in market_orders %}
+                            <tr>
+                                <td class="fw-bold">{{ order.crop_name }} <span class="fw-normal text-muted d-block small">{{ order.quantity }}</span></td>
+                                <td class="fw-bold text-success">₹{{ order.price }}</td>
+                                <td>
+                                    {% if order.seller == request.user %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 rounded-pill small">You (Seller)</span>
+                                    {% else %}
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-0.5 rounded-pill small">You (Buyer)</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ order.created_at|date:"M d, Y" }}</td>
+                                <td><span class="badge {% if order.status == 'Sold' %}bg-success{% else %}bg-warning text-dark{% endif %} rounded-pill">{{ order.status }}</span></td>
+                                <td class="text-end pe-4">
+                                    <a href="{% url 'marketplace_detail' order.id %}" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold" style="border-color: var(--primary); color: var(--primary);">View</a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" class="text-center py-4 text-muted">No marketplace listings or purchases found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Rentals Tab -->
+        <div class="tab-pane fade" id="rentalsPane" role="tabpanel">
+            <div class="card glass-card p-4">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>{% trans "Equipment Name" %}</th>
+                                <th>{% trans "Rental Duration" %}</th>
+                                <th>{% trans "Total Price" %}</th>
+                                <th>{% trans "Status" %}</th>
+                                <th>{% trans "Role" %}</th>
+                                <th class="text-end pe-4">{% trans "Action" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rental in rentals %}
+                            <tr>
+                                <td class="fw-bold">{{ rental.equipment.name }}</td>
+                                <td>{{ rental.start_date|date:"M d" }} - {{ rental.end_date|date:"M d, Y" }}</td>
+                                <td class="fw-bold text-success">₹{{ rental.total_price }}</td>
+                                <td><span class="badge {% if rental.status == 'Approved' %}bg-success{% elif rental.status == 'Rejected' %}bg-danger{% else %}bg-warning text-dark{% endif %} rounded-pill">{{ rental.status }}</span></td>
+                                <td>
+                                    {% if rental.equipment.owner == request.user %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 rounded-pill small">Owner</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-0.5 rounded-pill small">Renter</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-4">
+                                    {% if rental.equipment.owner == request.user and rental.status == 'Pending' %}
+                                    <a href="{% url 'approve_booking' rental.id %}" class="btn btn-sm btn-success rounded-pill px-3 fw-bold me-1">Approve</a>
+                                    <a href="{% url 'reject_booking' rental.id %}" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold">Reject</a>
+                                    {% else %}
+                                    <span class="text-muted small">No action needed</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" class="text-center py-4 text-muted">No equipment rentals found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Consultations Tab -->
+        <div class="tab-pane fade" id="consultPane" role="tabpanel">
+            <div class="card glass-card p-4">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>{% trans "Issue Title" %}</th>
+                                <th>{% trans "Crop Type" %}</th>
+                                <th>{% trans "Advisor Expert" %}</th>
+                                <th>{% trans "Created Date" %}</th>
+                                <th>{% trans "Status" %}</th>
+                                <th class="text-end pe-4">{% trans "Action" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in consultations %}
+                            <tr>
+                                <td class="fw-bold">{{ c.title }}</td>
+                                <td>{{ c.crop_type }}</td>
+                                <td>{{ c.expert.get_full_name|default:c.expert.username|default:"Assigning Expert..." }}</td>
+                                <td>{{ c.created_at|date:"M d, Y" }}</td>
+                                <td><span class="badge bg-info text-dark rounded-pill">{{ c.get_status_display }}</span></td>
+                                <td class="text-end pe-4">
+                                    <a href="{% url 'consultation_history' %}" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold" style="border-color: var(--primary); color: var(--primary);">History</a>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" class="text-center py-4 text-muted">No consultations found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Loans Tab -->
+        <div class="tab-pane fade" id="loansPane" role="tabpanel">
+            <div class="card glass-card p-4">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>{% trans "Application Tracking ID" %}</th>
+                                <th>{% trans "Lending Bank / Category" %}</th>
+                                <th>{% trans "Date Applied" %}</th>
+                                <th>{% trans "Status" %}</th>
+                                <th class="text-end pe-4">{% trans "Action" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for loan in loans %}
+                            <tr>
+                                <td class="fw-bold font-monospace">{{ loan.tracking_id }}</td>
+                                <td>{{ loan.plan.bank }} - {{ loan.plan.category }}</td>
+                                <td>{{ loan.created_at|date:"M d, Y" }}</td>
+                                <td><span class="badge {% if loan.status == 'Rejected' %}bg-danger{% elif loan.status == 'Disbursed' or loan.status == 'Approved' %}bg-success{% else %}bg-info text-dark{% endif %} rounded-pill">{{ loan.status }}</span></td>
+                                <td class="text-end pe-4">
+                                    <button class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#loanTimeline{{ loan.id }}" aria-expanded="false" aria-controls="loanTimeline{{ loan.id }}">
+                                        <i class="fas fa-route me-1"></i>{% trans "Track" %}
+                                    </button>
+                                    <a href="{% url 'download_emi_pdf' loan.id %}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold ms-1">
+                                        <i class="fas fa-file-pdf me-1"></i>{% trans "EMI" %}
+                                    </a>
+                                </td>
+                            </tr>
+                            <!-- Collapsible progress tracking section -->
+                            <tr class="collapse" id="loanTimeline{{ loan.id }}">
+                                <td colspan="5" class="bg-light p-4" style="border-radius: var(--radius-md);">
+                                    <h6 class="fw-bold mb-3 text-secondary text-start"><i class="fas fa-history me-2"></i>{% trans "Application Progress Status Log" %}</h6>
+                                    <div class="d-flex justify-content-between align-items-center loan-timeline-wrapper text-start px-2 py-3">
+                                        <div class="timeline-step {% if loan.status == 'Submitted' or loan.status == 'Under Review' or loan.status == 'Documents Verified' or loan.status == 'Approved' or loan.status == 'Disbursed' %}active{% endif %}">
+                                            <div class="timeline-node">1</div>
+                                            <div class="timeline-label">Submitted</div>
+                                        </div>
+                                        <div class="timeline-line {% if loan.status == 'Under Review' or loan.status == 'Documents Verified' or loan.status == 'Approved' or loan.status == 'Disbursed' %}active{% endif %}"></div>
+                                        <div class="timeline-step {% if loan.status == 'Under Review' or loan.status == 'Documents Verified' or loan.status == 'Approved' or loan.status == 'Disbursed' %}active{% endif %}">
+                                            <div class="timeline-node">2</div>
+                                            <div class="timeline-label">Under Review</div>
+                                        </div>
+                                        <div class="timeline-line {% if loan.status == 'Documents Verified' or loan.status == 'Approved' or loan.status == 'Disbursed' %}active{% endif %}"></div>
+                                        <div class="timeline-step {% if loan.status == 'Documents Verified' or loan.status == 'Approved' or loan.status == 'Disbursed' %}active{% endif %}">
+                                            <div class="timeline-node">3</div>
+                                            <div class="timeline-label">Docs Verified</div>
+                                        </div>
+                                        <div class="timeline-line {% if loan.status == 'Approved' or loan.status == 'Disbursed' %}active{% endif %}"></div>
+                                        <div class="timeline-step {% if loan.status == 'Approved' or loan.status == 'Disbursed' %}active{% endif %} {% if loan.status == 'Rejected' %}active bg-danger-timeline{% endif %}">
+                                            <div class="timeline-node">{% if loan.status == 'Rejected' %}✗{% else %}4{% endif %}</div>
+                                            <div class="timeline-label">{% if loan.status == 'Rejected' %}Rejected{% else %}Approved{% endif %}</div>
+                                        </div>
+                                        <div class="timeline-line {% if loan.status == 'Disbursed' %}active{% endif %}"></div>
+                                        <div class="timeline-step {% if loan.status == 'Disbursed' %}active{% endif %}">
+                                            <div class="timeline-node">5</div>
+                                            <div class="timeline-label">Disbursed</div>
+                                        </div>
+                                    </div>
+                                    {% if loan.approved_amount %}
+                                    <div class="mt-3 text-start small border-top pt-2 text-muted">
+                                        <span class="me-3"><strong>Approved Amount:</strong> ₹{{ loan.approved_amount|floatformat:2 }}</span>
+                                        <span class="me-3"><strong>Approved Rate:</strong> {{ loan.approved_interest_rate }}%</span>
+                                        <span><strong>Approved Tenure:</strong> {{ loan.approved_tenure_months }} Months</span>
+                                    </div>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center py-4 text-muted">No loan applications found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Insurance Tab -->
+        <div class="tab-pane fade" id="insurancePane" role="tabpanel">
+            <div class="card glass-card p-4">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" style="font-size: 0.9rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>{% trans "Application Tracking ID" %}</th>
+                                <th>{% trans "Insurance Provider / Plan" %}</th>
+                                <th>{% trans "Date Applied" %}</th>
+                                <th>{% trans "Status" %}</th>
+                                <th class="text-end pe-4">{% trans "Action" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ins in insurances %}
+                            <tr>
+                                <td class="fw-bold font-monospace">{{ ins.tracking_id }}</td>
+                                <td>{{ ins.plan.provider }} - {{ ins.plan.name }}</td>
+                                <td>{{ ins.created_at|date:"M d, Y" }}</td>
+                                <td><span class="badge {% if ins.status == 'Approved' or ins.status == 'Active' %}bg-success{% elif ins.status == 'Rejected' %}bg-danger{% else %}bg-info text-dark{% endif %} rounded-pill">{{ ins.status }}</span></td>
+                                <td class="text-end pe-4">
+                                    {% if ins.status == 'Approved' or ins.status == 'Active' %}
+                                    <a href="{% url 'download_policy_pdf' ins.id %}" class="btn btn-sm btn-outline-success rounded-pill px-3 fw-bold">
+                                        <i class="fas fa-file-pdf me-1"></i>{% trans "Policy" %}
+                                    </a>
+                                    {% else %}
+                                    <span class="text-muted small">{% trans "Verification Pending" %}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="5" class="text-center py-4 text-muted">No insurance applications found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    // Tabs switcher
+    const triggerEl = document.querySelectorAll('#orderTabs button');
+    triggerEl.forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        const tab = new bootstrap.Tab(el);
+        tab.show();
+      });
+    });
+  });
+</script>
+{% endblock %}

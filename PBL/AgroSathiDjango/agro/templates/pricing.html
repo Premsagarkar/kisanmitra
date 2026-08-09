@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% load i18n static %}
+{% block title %}{% trans "Pricing" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center">
+  <div class="mb-5">
+    <span class="hero-tagline">{% trans "Pricing Plans" %}</span>
+    <h2 class="fw-bold display-5 mb-3">{% trans "Choose the Right Plan for Your Farm" %}</h2>
+    <p class="text-secondary mx-auto" style="max-width: 600px;">
+      {% trans "Get access to smart recommendations, real-time market prices, and quick disease diagnostics to maximize your yield." %}
+    </p>
+  </div>
+
+  <div class="row g-4 justify-content-center" style="max-width: 900px; margin: 0 auto;">
+    <!-- Free Plan -->
+    <div class="col-md-6 text-start">
+      <div class="card glass-card p-4 h-100 d-flex flex-column">
+        <div class="mb-4">
+          <h4 class="fw-bold mb-1">{% trans "Free Plan" %}</h4>
+          <p class="text-muted small">{% trans "Essential tools for every farmer" %}</p>
+          <h2 class="fw-bold mt-3 mb-0" style="color: var(--primary);">₹0 <span class="fs-6 text-muted font-normal">/ {% trans "month" %}</span></h2>
+        </div>
+        <hr style="border-color: var(--border-color);">
+        <ul class="list-unstyled flex-grow-1 mb-4 d-flex flex-column gap-2" style="font-size: 0.9rem;">
+          <li><i class="fas fa-check-circle text-success me-2"></i>{% trans "Daily Mandi Prices & Search" %}</li>
+          <li><i class="fas fa-check-circle text-success me-2"></i>{% trans "Basic 3-Day Weather Forecasts" %}</li>
+          <li><i class="fas fa-check-circle text-success me-2"></i>{% trans "Soil Analysis Advisory" %}</li>
+          <li><i class="fas fa-check-circle text-success me-2"></i>{% trans "Search Government Schemes" %}</li>
+          <li><i class="fas fa-check-circle text-success me-2"></i>{% trans "Access Community Forum" %}</li>
+        </ul>
+        <a href="{% url 'register' %}" class="btn btn-outline-success w-100 fw-bold py-2 mt-auto" style="border-radius: var(--radius-pill); border-color: var(--primary); color: var(--primary);">
+          {% trans "Get Started Free" %}
+        </a>
+      </div>
+    </div>
+
+    <!-- Premium Plan -->
+    <div class="col-md-6 text-start">
+      <div class="card glass-card p-4 h-100 d-flex flex-column border-success" style="border-width: 2px; position: relative;">
+        <span class="position-absolute top-0 end-0 translate-middle-y bg-warning text-dark fw-bold px-3 py-1 rounded-pill" style="font-size: 0.75rem; right: 1.5rem;">{% trans "POPULAR" %}</span>
+        <div class="mb-4">
+          <h4 class="fw-bold mb-1">{% trans "Smart Farmer Pro" %}</h4>
+          <p class="text-muted small">{% trans "Advanced support and diagnostic features" %}</p>
+          <h2 class="fw-bold mt-3 mb-0" style="color: var(--primary);">₹199 <span class="fs-6 text-muted font-normal">/ {% trans "month" %}</span></h2>
+        </div>
+        <hr style="border-color: var(--border-color);">
+        <ul class="list-unstyled flex-grow-1 mb-4 d-flex flex-column gap-2" style="font-size: 0.9rem;">
+          <li><i class="fas fa-check-circle text-success me-2"></i><strong>{% trans "All Free Plan Features" %}</strong></li>
+          <li><i class="fas fa-check-circle text-success me-2"></i>{% trans "Unlimited Disease Image Analysis" %}</li>
+          <li><i class="fas fa-check-circle text-success me-2"></i>{% trans "Dynamic Voice Smart Assistant" %}</li>
+          <li><i class="fas fa-check-circle text-success me-2"></i>{% trans "Direct Agricultural Expert Consultations" %}</li>
+          <li><i class="fas fa-check-circle text-success me-2"></i>{% trans "Soil Health Meter Details (NPK)" %}</li>
+          <li><i class="fas fa-check-circle text-success me-2"></i>{% trans "Real-time Weather Risk Alerts" %}</li>
+        </ul>
+        {% if request.session.is_pro %}
+          <button class="btn btn-success w-100 fw-bold py-2 mt-auto" disabled style="border-radius: var(--radius-pill); background-color: var(--primary); border: none; opacity: 0.8;">
+            <i class="fas fa-check-circle me-1"></i> {% trans "Smart Farmer Pro Active" %}
+          </button>
+        {% elif user.is_authenticated %}
+          <button id="upgrade-btn" class="btn btn-success w-100 fw-bold py-2 mt-auto" style="border-radius: var(--radius-pill); background-color: var(--primary); border: none;">
+            {% trans "Upgrade Now" %}
+          </button>
+        {% else %}
+          <a href="{% url 'login' %}?next={% url 'pricing' %}" class="btn btn-success w-100 fw-bold py-2 mt-auto" style="border-radius: var(--radius-pill); background-color: var(--primary); border: none;">
+            {% trans "Login to Upgrade" %}
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const upgradeBtn = document.getElementById('upgrade-btn');
+    if (!upgradeBtn) return;
+
+    upgradeBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        upgradeBtn.disabled = true;
+        upgradeBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> {% trans "Processing..." %}';
+
+        function showAlert(message, type = 'danger') {
+            const existingAlert = document.getElementById('razorpay-alert');
+            if (existingAlert) existingAlert.remove();
+
+            const alertDiv = document.createElement('div');
+            alertDiv.id = 'razorpay-alert';
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show mt-3`;
+            alertDiv.setAttribute('role', 'alert');
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            `;
+            upgradeBtn.parentElement.appendChild(alertDiv);
+        }
+
+        fetch("{% url 'create_razorpay_order_api' %}", {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(err => { throw new Error(err.error || 'Failed to initiate order.'); });
+            }
+            return response.json();
+        })
+        .then(data => {
+            const options = {
+                "key": data.key_id,
+                "amount": data.amount,
+                "currency": data.currency,
+                "name": "KisanMitra",
+                "description": "Smart Farmer Pro Subscription",
+                "order_id": data.order_id,
+                "handler": function (response) {
+                    showAlert('{% trans "Payment successful, verifying..." %}', 'info');
+                    fetch("{% url 'verify_razorpay_payment_api' %}", {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': '{{ csrf_token }}',
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_signature: response.razorpay_signature
+                        })
+                    })
+                    .then(res => {
+                        if (!res.ok) {
+                            return res.json().then(err => { throw new Error(err.error || 'Verification failed.'); });
+                        }
+                        return res.json();
+                    })
+                    .then(verifyData => {
+                        if (verifyData.success) {
+                            showAlert('{% trans "Subscription upgraded successfully! Reloading..." %}', 'success');
+                            setTimeout(() => {
+                                window.location.reload();
+                            }, 1500);
+                        } else {
+                            throw new Error(verifyData.error || 'Verification failed.');
+                        }
+                    })
+                    .catch(error => {
+                        showAlert('{% trans "Verification failed: " %}' + error.message, 'danger');
+                        upgradeBtn.disabled = false;
+                        upgradeBtn.innerHTML = '{% trans "Upgrade Now" %}';
+                    });
+                },
+                "prefill": {
+                    "name": "{{ request.user.username }}",
+                    "email": "{{ request.user.email }}",
+                    "contact": "{{ request.user.farmer_profile.phone }}"
+                },
+                "theme": {
+                    "color": "#2e7d32"
+                },
+                "modal": {
+                    "ondismiss": function() {
+                        showAlert('{% trans "Payment cancelled by user." %}', 'warning');
+                        upgradeBtn.disabled = false;
+                        upgradeBtn.innerHTML = '{% trans "Upgrade Now" %}';
+                    }
+                }
+            };
+            const rzp = new Razorpay(options);
+            rzp.on('payment.failed', function (response){
+                showAlert('{% trans "Payment failed: " %}' + response.error.description, 'danger');
+                upgradeBtn.disabled = false;
+                upgradeBtn.innerHTML = '{% trans "Upgrade Now" %}';
+            });
+            rzp.open();
+        })
+        .catch(error => {
+            showAlert(error.message, 'danger');
+            upgradeBtn.disabled = false;
+            upgradeBtn.innerHTML = '{% trans "Upgrade Now" %}';
+        });
+    });
+});
+</script>
+{% endblock %}

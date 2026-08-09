@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% if edit %}{% trans "Edit Crop Listing" %}{% else %}{% trans "List Your Crop" %}{% endif %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0 text-start" style="max-width: 800px;">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">
+                <i class="fas {% if edit %}fa-edit{% else %}fa-plus-circle{% endif %} text-success me-2"></i>
+                {% if edit %}{% trans "Edit Listing" %}{% else %}{% trans "List Your Crop" %}{% endif %}
+            </h2>
+            <p class="text-secondary mb-0">{% trans "Advertise your farm harvest directly to bulk buyers and retail consumers" %}</p>
+        </div>
+        <a href="{% url 'marketplace_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="fas fa-arrow-left me-1"></i>{% trans "Marketplace" %}
+        </a>
+    </div>
+
+    <div class="card glass-card p-4">
+        <h5 class="fw-bold text-success mb-4">
+            {% if edit %}{% trans "Modify Listing Details" %}: {{ listing.crop_name }}{% else %}{% trans "Crop Specification Form" %}{% endif %}
+        </h5>
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small text-secondary">{% trans "Crop Name / Variety" %}</label>
+                    <input type="text" name="crop_name" class="form-control" placeholder="e.g. Premium Basmati Rice" value="{{ form.crop_name.value|default:'' }}" required style="border-radius: var(--radius-md); height: 42px;">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small text-secondary">{% trans "Category" %}</label>
+                    <select name="category" class="form-select" required style="border-radius: var(--radius-md); height: 42px;">
+                        <option value="Vegetables" {% if form.category.value == 'Vegetables' %}selected{% endif %}>Vegetables</option>
+                        <option value="Fruits" {% if form.category.value == 'Fruits' %}selected{% endif %}>Fruits</option>
+                        <option value="Grains" {% if form.category.value == 'Grains' %}selected{% endif %}>Grains</option>
+                        <option value="Seeds" {% if form.category.value == 'Seeds' %}selected{% endif %}>Seeds</option>
+                        <option value="Fertilizers" {% if form.category.value == 'Fertilizers' %}selected{% endif %}>Fertilizers</option>
+                        <option value="Pesticides" {% if form.category.value == 'Pesticides' %}selected{% endif %}>Pesticides</option>
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small text-secondary">{% trans "Price (in ₹)" %}</label>
+                    <input type="number" step="0.01" name="price" class="form-control" placeholder="e.g. 2400.00" value="{{ form.price.value|default:'' }}" required style="border-radius: var(--radius-md); height: 42px;">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small text-secondary">{% trans "Available Quantity (e.g. 50 kg, 1 quintal)" %}</label>
+                    <input type="text" name="quantity" class="form-control" placeholder="e.g. 1 Quintal" value="{{ form.quantity.value|default:'' }}" required style="border-radius: var(--radius-md); height: 42px;">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small text-secondary">{% trans "Stock Count (Numeric)" %}</label>
+                    <input type="number" name="stock" class="form-control" placeholder="e.g. 10" value="{{ form.stock.value|default:10 }}" required min="0" style="border-radius: var(--radius-md); height: 42px;">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small text-secondary">{% trans "Farming Location" %}</label>
+                    <input type="text" name="location" class="form-control" placeholder="e.g. Nashik, Maharashtra" value="{{ form.location.value|default:'' }}" required style="border-radius: var(--radius-md); height: 42px;">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small text-secondary">{% trans "Buyer Contact Number" %}</label>
+                    <input type="text" name="contact_details" class="form-control" placeholder="e.g. +91 98765 43210" value="{{ form.contact_details.value|default:'' }}" required style="border-radius: var(--radius-md); height: 42px;">
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label fw-bold small text-secondary">{% trans "Produce Description" %}</label>
+                    <textarea name="description" class="form-control" rows="4" placeholder="Describe crop quality, moisture levels, harvest date..." required style="border-radius: var(--radius-md);">{{ form.description.value|default:'' }}</textarea>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label fw-bold small text-secondary">{% trans "Upload Produce Images" %}</label>
+                    <input type="file" name="images" class="form-control" multiple {% if not edit %}required{% endif %} style="border-radius: var(--radius-md); height: 42px;">
+                    <div class="form-text text-muted small mt-1">{% trans "You can select multiple photos of your crop produce." %}</div>
+                </div>
+
+                <div class="col-12 my-2">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" name="is_organic" id="id_is_organic" {% if form.is_organic.value %}checked{% endif %}>
+                        <label class="form-check-label fw-bold small text-secondary" for="id_is_organic">{% trans "Certified Organic Produce" %}</label>
+                    </div>
+                </div>
+
+                <div class="col-12 mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-success px-4 fw-bold" style="border-radius: var(--radius-pill); background-color: var(--primary); border: none;">
+                        {% if edit %}<i class="fas fa-save me-1"></i>{% trans "Save Changes" %}{% else %}<i class="fas fa-plus-circle me-1"></i>{% trans "List Crop Produce" %}{% endif %}
+                    </button>
+                    <a href="{% url 'marketplace_list' %}" class="btn btn-outline-secondary px-4 fw-bold" style="border-radius: var(--radius-pill);">
+                        {% trans "Cancel" %}
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

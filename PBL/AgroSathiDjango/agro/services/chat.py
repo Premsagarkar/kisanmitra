@@ -1,5 +1,5 @@
 """
-AI farming chatbot — Gemini (primary) or OpenAI (fallback).
+farming chatbot — Gemini (primary) or OpenAI (fallback).
 API keys stay server-side only.
 """
 
@@ -20,7 +20,7 @@ LANGUAGE_NAMES = {
     'kn': 'Kannada script',
 }
 
-SYSTEM_PROMPT_TEMPLATE = """You are AgroSathi, a helpful AI farming assistant for Indian farmers.
+SYSTEM_PROMPT_TEMPLATE = """You are Kisan Mitra, a helpful farming assistant for Indian farmers.
 Answer in {language_name} only. Keep answers practical, short (under 200 words unless asked for detail),
 and focused on Indian agriculture context (crops, seasons, mandi, monsoon).
 
@@ -98,7 +98,7 @@ def build_system_prompt(*, language_code: str, farmer_context: dict) -> str:
 
 
 def _rule_based_reply(message: str, language_code: str) -> str:
-    """Keyword-based farming assistant when no AI API key is set."""
+    """Keyword-based farming assistant when no API key is set."""
     lang = (language_code or 'en').split('-')[0]
     msg = (message or '').lower()
 
@@ -149,12 +149,12 @@ def _rule_based_reply(message: str, language_code: str) -> str:
         )
 
     return pick(
-        'AgroSathi tip: add GEMINI_API_KEY in .env for full AI answers. '
+        'Kisan Mitra tip: add GEMINI_API_KEY in .env for full answers. '
         'Use Dashboard links for Weather, Mandi Prices, Disease Detection, Soil Analysis, and Schemes.',
-        'पूर्ण AI के लिए .env में GEMINI_API_KEY जोड़ें। Dashboard से Weather, Mandi, Disease, Soil उपयोग करें।',
-        'पूर्ण AI साठी .env मध्ये GEMINI_API_KEY जोडा. Dashboard वरून सर्व सुविधा वापरा.',
-        'పూర్తి AI కోసం .env లో GEMINI_API_KEY జోడించండి. Dashboard నుండి అన్ని ఫీచర్లు వాడండి.',
-        'ಪೂರ್ಣ AI ಗೆ .env ನಲ್ಲಿ GEMINI_API_KEY ಸೇರಿಸಿ. Dashboard ನಿಂದ ಎಲ್ಲಾ ಫೀಚರ್ ಬಳಸಿ.',
+        'पूर्ण के लिए .env में GEMINI_API_KEY जोड़ें। Dashboard से Weather, Mandi, Disease, Soil उपयोग करें।',
+        'पूर्ण साठी .env मध्ये GEMINI_API_KEY जोडा. Dashboard वरून सर्व सुविधा वापरा.',
+        'పూర్తి కోసం .env లో GEMINI_API_KEY జోడించండి. Dashboard నుండి అన్ని ఫీచర్లు వాడండి.',
+        'ಪೂರ್ಣ ಗೆ .env ನಲ್ಲಿ GEMINI_API_KEY ಸೇರಿಸಿ. Dashboard ನಿಂದ ಎಲ್ಲಾ ಫೀಚರ್ ಬಳಸಿ.',
     )
 
 
@@ -263,9 +263,9 @@ def _call_gemini_rest(
         try:
             resp = requests.post(url, headers=headers, json=payload, timeout=_timeout())
         except requests.Timeout:
-            raise ChatServiceError('AI service timed out. Please try again.', status=504)
+            raise ChatServiceError('service timed out. Please try again.', status=504)
         except requests.RequestException as exc:
-            raise ChatServiceError(f'AI service error: {exc}', status=502)
+            raise ChatServiceError(f'service error: {exc}', status=502)
 
         if resp.status_code != 200:
             last_status = resp.status_code
@@ -348,9 +348,9 @@ def _call_openai(
             timeout=_timeout(),
         )
     except requests.Timeout:
-        raise ChatServiceError('AI service timed out. Please try again.', status=504)
+        raise ChatServiceError('service timed out. Please try again.', status=504)
     except requests.RequestException as exc:
-        raise ChatServiceError(f'AI service error: {exc}', status=502)
+        raise ChatServiceError(f'service error: {exc}', status=502)
 
     if resp.status_code != 200:
         raise ChatServiceError(
@@ -361,10 +361,10 @@ def _call_openai(
     data = resp.json()
     choices = data.get('choices') or []
     if not choices:
-        raise ChatServiceError('Empty response from AI', status=502)
+        raise ChatServiceError('Empty response from ', status=502)
     reply = (choices[0].get('message') or {}).get('content', '').strip()
     if not reply:
-        raise ChatServiceError('Empty response from AI', status=502)
+        raise ChatServiceError('Empty response from ', status=502)
     return reply
 
 

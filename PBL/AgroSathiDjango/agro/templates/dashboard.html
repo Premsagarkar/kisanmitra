@@ -1,220 +1,414 @@
 {% extends 'base.html' %}
 {% load i18n static %}
-{% block title %}{% trans "Dashboard" %} — AgroSathi{% endblock %}
-
-{% block extra_css %}
-<style>
-  .widget-loading { opacity: 0.6; }
-  .mini-price { font-size: 0.9rem; }
-</style>
-{% endblock %}
+{% block title %}{% trans "Dashboard" %} — KisanMitra{% endblock %}
 
 {% block content %}
-<div class="container" data-default-city="{{ profile.district|default:'Pune' }}">
-  {% csrf_token %}
-  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+<div class="container-fluid p-0">
+  
+  <!-- GREETING ROW -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-      <h1 class="fw-bold mb-1">{% trans "Farmer Dashboard" %}</h1>
-      <p class="text-muted mb-0">
-        {% blocktrans with name=user.first_name|default:user.username %}Welcome, {{ name }}{% endblocktrans %}
-        {% if profile.district %} · {{ profile.village }}{% if profile.village %}, {% endif %}{{ profile.district }}{% endif %}
-      </p>
-    </div>
-    <a href="{% url 'profile' %}" class="btn btn-outline-success"><i class="fas fa-user-edit me-1"></i>{% trans "Edit Profile" %}</a>
-  </div>
-
-  <div class="card border-0 shadow-sm mb-4" id="apiStatusCard">
-    <div class="card-body py-3">
-      <h6 class="mb-2"><i class="fas fa-plug text-success me-1"></i>{% trans "Integration status" %}</h6>
-      <div id="apiStatusList" class="d-flex flex-wrap gap-2 small text-muted">{% trans "Checking…" %}</div>
+      <h2 class="fw-bold mb-1">
+        <span id="greeting-text"
+              data-morning="{% trans 'Good Morning' %}"
+              data-afternoon="{% trans 'Good Afternoon' %}"
+              data-evening="{% trans 'Good Evening' %}"
+              data-night="{% trans 'Good Night' %}"
+        >{% trans "Good Morning" %}</span>,&nbsp;{{ user.first_name|default:user.username }}! 👋
+      </h2>
+      <p class="text-secondary mb-0">{% trans "Here's what's happening in your farm today." %}</p>
     </div>
   </div>
 
+  <!-- METRICS ROW -->
   <div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm text-center h-100">
-        <div class="card-body">
-          <i class="fas fa-wheat-awn fa-2x text-success mb-2"></i>
-          <h3 class="fw-bold mb-0">{{ crop_count }}</h3>
-          <small class="text-muted">{% trans "Crop Advisories" %}</small>
+    <!-- 1. Weather Card -->
+    <div class="col-12 col-md-6 col-xl-3">
+      <div class="card glass-card h-100 p-3 text-start">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="small fw-bold text-success"><i class="fas fa-cloud-sun me-1"></i>{% trans "Weather" %}</span>
+          <span class="small text-muted" id="dash-weather-city">{{ resolved_location.city|default:"Pune" }}</span>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+          <h2 class="fw-bold mb-0 text-success" id="dash-weather-temp">26°C</h2>
+          <div class="small">
+            <div class="fw-bold" id="dash-weather-desc">Sunny</div>
+            <div class="text-muted" style="font-size: 10px;">Humidity: <span id="dash-weather-humidity">52%</span></div>
+          </div>
+        </div>
+        <div class="row g-1 mt-2 border-top pt-2 text-center text-muted" style="font-size: 10px;">
+          <div class="col-4">Wind: <span id="dash-weather-wind">12 km/h</span></div>
+          <div class="col-4">Rain: <span id="dash-weather-rain">20%</span></div>
+          <div class="col-4">UV: <span id="dash-weather-uv">5 High</span></div>
         </div>
       </div>
     </div>
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm text-center h-100">
-        <div class="card-body">
-          <i class="fas fa-leaf fa-2x text-danger mb-2"></i>
-          <h3 class="fw-bold mb-0">{{ disease_count }}</h3>
-          <small class="text-muted">{% trans "Disease Reports" %}</small>
+
+    <!-- 2. Farm Health Score Card -->
+    <div class="col-12 col-md-6 col-xl-3">
+      <div class="card glass-card h-100 p-3 d-flex align-items-center justify-content-between">
+        <div class="text-start">
+          <span class="small fw-bold text-success d-block mb-1"><i class="fas fa-heartbeat me-1"></i>{% trans "Farm Health Score" %}</span>
+          <h4 class="fw-bold mb-0 text-success">96/100</h4>
+          <span class="text-muted small">Excellent</span>
+        </div>
+        <div class="farm-health-circle-wrap">
+          <svg viewBox="0 0 36 36">
+            <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+            <path class="circle-progress" stroke-dasharray="96, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+          </svg>
+          <div class="circle-score-text">
+            <span class="circle-score-val">96</span>
+            <span class="circle-score-lbl">Score</span>
+          </div>
         </div>
       </div>
     </div>
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm text-center h-100">
-        <div class="card-body">
-          <i class="fas fa-chart-line fa-2x text-success mb-2"></i>
-          <h3 class="fw-bold mb-0">{{ yield_count }}</h3>
-          <small class="text-muted">{% trans "Yield Forecasts" %}</small>
-        </div>
+
+    <!-- 3. Active Crops -->
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="card glass-card h-100 p-3 text-start">
+        <span class="small fw-bold text-success d-block mb-1"><i class="fas fa-leaf me-1"></i>{% trans "Active Crops" %}</span>
+        <h2 class="fw-bold text-success mb-0">{{ crop_count|default:"4" }}</h2>
+        <span class="text-muted small" style="font-size: 11px;">{% trans "Healthy & growing" %}</span>
       </div>
     </div>
-    <div class="col-6 col-md-3">
-      <div class="card border-0 shadow-sm text-center h-100">
-        <div class="card-body">
-          <i class="fas fa-star fa-2x text-warning mb-2"></i>
-          <h3 class="fw-bold mb-0">{{ favorite_schemes_count }}</h3>
-          <small class="text-muted">{% trans "Saved Schemes" %}</small>
-        </div>
+
+    <!-- 4. Today's Tasks -->
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="card glass-card h-100 p-3 text-start">
+        <span class="small fw-bold text-success d-block mb-1"><i class="fas fa-tasks me-1"></i>{% trans "Today's Tasks" %}</span>
+        <h2 class="fw-bold text-warning mb-0" id="dash-tasks-count">3</h2>
+        <span class="text-muted small" style="font-size: 11px;">{% trans "Pending updates" %}</span>
+      </div>
+    </div>
+
+    <!-- 5. All Recommendations -->
+    <div class="col-12 col-md-4 col-xl-2">
+      <div class="card glass-card h-100 p-3 text-start">
+        <span class="small fw-bold text-success d-block mb-1"><i class="fas fa-bullhorn me-1"></i>{% trans "Recommendations" %}</span>
+        <h2 class="fw-bold text-primary mb-0">5</h2>
+        <span class="text-muted small" style="font-size: 11px;">{% trans "Smart advisories" %}</span>
       </div>
     </div>
   </div>
 
-  <div class="row g-3 mb-4">
-    <div class="col-md-6">
-      <div class="card border-0 shadow-sm h-100" id="weatherWidget">
-        <div class="card-body widget-loading">
-          <div class="d-flex justify-content-between">
-            <h6 class="text-primary mb-2"><i class="fas fa-cloud-sun me-1"></i>{% trans "Weather" %}</h6>
-            <a href="{% url 'weather_page' %}" class="small">{% trans "Details" %} →</a>
+  <!-- MAIN DASHBOARD CONTENT GRID -->
+  <div class="row g-4 mb-4">
+    <!-- Left Column: Tasks + Promo + Quick Actions -->
+    <div class="col-lg-8">
+      
+      <!-- Promo Banner -->
+      <div class="card glass-card dash-promo-card p-4 mb-4 text-start">
+        <div class="row align-items-center">
+          <div class="col-sm-8">
+            <h4 class="fw-bold mb-2">Smart Farming Better Tomorrow</h4>
+            <p class="mb-3" style="font-size: 0.9rem; opacity: 0.9;">
+              {% trans "Use our Smart-Assistant-powered advisor to forecast soil values, monitor disease risks, and track मंडी prices." %}
+            </p>
+            <a href="{% url 'chatbot_page' %}" class="btn btn-success fw-bold px-4" style="border-radius: var(--radius-pill); border: none; background-color: var(--primary);">
+              {% trans "Ask Smart Assistant" %}
+            </a>
           </div>
-          <p id="weatherSummary" class="mb-0 text-muted">{% trans "Loading weather…" %}</p>
+          <div class="col-sm-4 text-center d-none d-sm-block">
+            <i class="fas fa-robot text-success" style="font-size: 5rem; opacity: 0.85;"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions Grid -->
+      <div class="card glass-card p-4 mb-4 text-start">
+        <h5 class="fw-bold mb-3"><i class="fas fa-th me-2 text-success"></i>{% trans "Quick Actions" %}</h5>
+        <div class="row g-3 text-center">
+          <div class="col-4 col-sm-3 col-md-2">
+            <a href="{% url 'weather_page' %}" class="d-flex flex-column align-items-center gap-1">
+              <div class="bg-light p-3 rounded-circle text-success" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;"><i class="fas fa-cloud-sun"></i></div>
+              <span class="small fw-semibold">Weather</span>
+            </a>
+          </div>
+          <div class="col-4 col-sm-3 col-md-2">
+            <a href="{% url 'chatbot_page' %}" class="d-flex flex-column align-items-center gap-1">
+              <div class="bg-light p-3 rounded-circle text-success" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;"><i class="fas fa-comments"></i></div>
+              <span class="small fw-semibold">Smart Chat</span>
+            </a>
+          </div>
+          <div class="col-4 col-sm-3 col-md-2">
+            <a href="{% url 'disease_detection_page' %}" class="d-flex flex-column align-items-center gap-1">
+              <div class="bg-light p-3 rounded-circle text-success" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;"><i class="fas fa-bug"></i></div>
+              <span class="small fw-semibold">Disease</span>
+            </a>
+          </div>
+          <div class="col-4 col-sm-3 col-md-2">
+            <a href="{% url 'soil_analysis_page' %}" class="d-flex flex-column align-items-center gap-1">
+              <div class="bg-light p-3 rounded-circle text-success" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;"><i class="fas fa-flask"></i></div>
+              <span class="small fw-semibold">Soil Test</span>
+            </a>
+          </div>
+          <div class="col-4 col-sm-3 col-md-2">
+            <a href="{% url 'market_page' %}" class="d-flex flex-column align-items-center gap-1">
+              <div class="bg-light p-3 rounded-circle text-success" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;"><i class="fas fa-chart-line"></i></div>
+              <span class="small fw-semibold">Market Prices</span>
+            </a>
+          </div>
+          <div class="col-4 col-sm-3 col-md-2">
+            <a href="{% url 'schemes_page' %}" class="d-flex flex-column align-items-center gap-1">
+              <div class="bg-light p-3 rounded-circle text-success" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;"><i class="fas fa-graduation-cap"></i></div>
+              <span class="small fw-semibold">Schemes</span>
+            </a>
+          </div>
+          <div class="col-4 col-sm-3 col-md-2">
+            <a href="{% url 'loan_center' %}" class="d-flex flex-column align-items-center gap-1">
+              <div class="bg-light p-3 rounded-circle text-success" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;"><i class="fas fa-hand-holding-usd"></i></div>
+              <span class="small fw-semibold">Loan Center</span>
+            </a>
+          </div>
+          <div class="col-4 col-sm-3 col-md-2">
+            <a href="{% url 'insurance_center' %}" class="d-flex flex-column align-items-center gap-1">
+              <div class="bg-light p-3 rounded-circle text-success" style="width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;"><i class="fas fa-shield-alt"></i></div>
+              <span class="small fw-semibold">Insurance</span>
+            </a>
+          </div>
         </div>
       </div>
     </div>
-    <div class="col-md-6">
-      <div class="card border-0 shadow-sm h-100" id="marketWidget">
-        <div class="card-body widget-loading">
-          <div class="d-flex justify-content-between mb-2">
-            <h6 class="text-warning mb-0"><i class="fas fa-store me-1"></i>{% trans "Mandi Prices" %}</h6>
-            <a href="{% url 'market_page' %}" class="small">{% trans "Search" %} →</a>
+
+    <!-- Right Column: Tasks Checklist & Market Prices & Recent Activity -->
+    <div class="col-lg-4">
+      
+      <!-- Today's Tasks Checklist -->
+      <div class="card glass-card p-4 mb-4 text-start">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="fas fa-list-check me-2 text-success"></i>{% trans "Today's Tasks" %}</h5>
+          <a href="{% url 'calendar_page' %}" class="small fw-semibold" style="color: var(--primary);">{% trans "View Calendar" %}</a>
+        </div>
+        <div class="d-flex flex-column" id="dash-tasks-container">
+          {% for activity in user.crop_activities.all|slice:":3" %}
+          <div class="task-item">
+            <form action="{% url 'calendar_page' %}" method="post" class="d-flex align-items-center w-100 mb-0">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="toggle">
+              <input type="hidden" name="activity_id" value="{{ activity.id }}">
+              <input type="checkbox" class="task-check-input" {% if activity.completed %}checked{% endif %} onchange="this.form.submit()">
+              <div class="task-details">
+                <span class="fw-semibold small {% if activity.completed %}text-decoration-line-through text-muted{% endif %}">{{ activity.crop_name }} - {{ activity.activity_type|title }}</span>
+                <div class="text-muted" style="font-size: 0.65rem;">{{ activity.notes|truncatechars:35 }}</div>
+              </div>
+              <span class="task-time-badge">{{ activity.scheduled_date|date:"M d" }}</span>
+            </form>
           </div>
-          <div id="marketPreview" class="mini-price text-muted">{% trans "Loading…" %}</div>
+          {% empty %}
+          <!-- Mock/Seed Fallback Checklist matching mockup exactly, but linking to add action -->
+          <div class="task-item">
+            <input type="checkbox" class="task-check-input" id="m1">
+            <div class="task-details">
+              <label for="m1" class="fw-semibold small mb-0">{% trans "Water tomato plants" %}</label>
+              <div class="text-muted" style="font-size: 0.65rem;">{% trans "Sow drip irrigation lines" %}</div>
+            </div>
+            <span class="task-time-badge">{% trans "Before 10:00 AM" %}</span>
+          </div>
+          <div class="task-item">
+            <input type="checkbox" class="task-check-input" id="m2">
+            <div class="task-details">
+              <label for="m2" class="fw-semibold small mb-0">{% trans "Spray organic pesticide in cotton" %}</label>
+              <div class="text-muted" style="font-size: 0.65rem;">{% trans "Mix 20ml neem oil per liter" %}</div>
+            </div>
+            <span class="task-time-badge">{% trans "Before 1:00 PM" %}</span>
+          </div>
+          <div class="task-item">
+            <input type="checkbox" class="task-check-input" id="m3">
+            <div class="task-details">
+              <label for="m3" class="fw-semibold small mb-0">{% trans "Harvest rice in field 2" %}</label>
+              <div class="text-muted" style="font-size: 0.65rem;">{% trans "Check moisture levels first" %}</div>
+            </div>
+            <span class="task-time-badge">{% trans "Before 6:00 PM" %}</span>
+          </div>
+          <div class="mt-3 text-center">
+            <a href="{% url 'calendar_page' %}" class="btn btn-outline-success btn-sm w-100 fw-bold" style="border-radius: var(--radius-pill); border-color: var(--primary); color: var(--primary);">
+              <i class="fas fa-plus"></i> {% trans "Add Custom Task" %}
+            </a>
+          </div>
+          {% endfor %}
         </div>
       </div>
+
+      <!-- Market Prices Summary -->
+      <div class="card glass-card p-4 mb-4 text-start">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0"><i class="fas fa-chart-area me-2 text-success"></i>{% trans "Market Summary" %}</h5>
+          <a href="{% url 'market_page' %}" class="small fw-semibold" style="color: var(--primary);">{% trans "View Prices" %}</a>
+        </div>
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <div>
+            <h6 class="fw-bold mb-0">Tomato <span class="small text-muted">(Kolar Market)</span></h6>
+            <h4 class="fw-bold mb-0 text-success">₹2,350 <span class="fs-6 text-muted">/ Qtl</span></h4>
+          </div>
+          <div class="text-end">
+            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill small">+4.5%</span>
+          </div>
+        </div>
+        <div class="d-flex justify-content-center">
+          <canvas id="marketSparkline" class="sparkline-canvas w-100" style="height: 60px;"></canvas>
+        </div>
+      </div>
+
+      <!-- Recent Activity Feed -->
+      <div class="card glass-card p-4 text-start">
+        <h5 class="fw-bold mb-3"><i class="fas fa-history me-2 text-success"></i>{% trans "Recent Activity" %}</h5>
+        <div class="d-flex flex-column gap-3" style="font-size: 0.85rem;">
+          
+          {% if disease_reports %}
+            {% for report in disease_reports|slice:":2" %}
+            <div class="d-flex gap-2 align-items-start">
+              <div class="bg-danger-subtle text-danger p-1 rounded"><i class="fas fa-bug"></i></div>
+              <div>
+                <span class="fw-semibold d-block">{% trans "Disease report generated" %}</span>
+                <span class="text-secondary">{{ report.disease_name }} ({{ report.confidence }}% conf.)</span>
+                <span class="text-muted d-block" style="font-size: 0.7rem;">{{ report.created_at|timesince }} ago</span>
+              </div>
+            </div>
+            {% endfor %}
+          {% endif %}
+
+          {% if crop_history %}
+            {% for crop in crop_history|slice:":2" %}
+            <div class="d-flex gap-2 align-items-start">
+              <div class="bg-success-subtle text-success p-1 rounded"><i class="fas fa-leaf"></i></div>
+              <div>
+                <span class="fw-semibold d-block">{% trans "Active crop tracked" %}</span>
+                <span class="text-secondary">{{ crop.crop_name }} ({{ crop.variety }})</span>
+                <span class="text-muted d-block" style="font-size: 0.7rem;">{{ crop.created_at|timesince }} ago</span>
+              </div>
+            </div>
+            {% endfor %}
+          {% endif %}
+
+          <!-- Default seeding items matching Image 2 mockup -->
+          <div class="d-flex gap-2 align-items-start">
+            <div class="bg-info-subtle text-info p-1 rounded"><i class="fas fa-flask"></i></div>
+            <div>
+              <span class="fw-semibold d-block">{% trans "Soil test report generated" %}</span>
+              <span class="text-secondary">{% trans "Overall Health: 85 (Good)" %}</span>
+              <span class="text-muted d-block" style="font-size: 0.7rem;">1 {% trans "hour ago" %}</span>
+            </div>
+          </div>
+          <div class="d-flex gap-2 align-items-start">
+            <div class="bg-warning-subtle text-warning p-1 rounded"><i class="fas fa-exclamation-triangle"></i></div>
+            <div>
+              <span class="fw-semibold d-block">{% trans "Weather alert: Heavy rain" %}</span>
+              <span class="text-secondary">{% trans "Precipitation risk warning" %}</span>
+              <span class="text-muted d-block" style="font-size: 0.7rem;">2 {% trans "days ago" %}</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
     </div>
   </div>
 
-  <div class="row g-3 mb-4">
-    <div class="col-md-6">
-      <div class="card border-0 shadow-sm h-100" id="yieldForecastWidget">
-        <div class="card-body">
-          <div class="d-flex justify-content-between mb-2">
-            <h6 class="text-success mb-0"><i class="fas fa-chart-line me-1"></i>{% trans "Yield Projections" %}</h6>
-            <a href="{% url 'yield_prediction_page' %}" class="small">{% trans "Forecast" %} →</a>
-          </div>
-          <div id="yieldPreview" class="text-muted small">
-            {% if yield_history %}
-              {% with latest=yield_history.0 %}
-                {% trans "Latest" %}: <strong>{{ latest.crop_type }}</strong>, {% trans "Expected Yield" %}: <strong>{{ latest.expected_yield_tonnes }} t</strong>, {% trans "Profit Margin" %}: <strong>{{ latest.profit_margin_percent }}%</strong>
-              {% endwith %}
-            {% else %}
-              {% trans "No yield predictions calculated yet. Check parameters to generate." %}
-            {% endif %}
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-md-6">
-      <div class="card border-0 shadow-sm h-100">
-        <div class="card-body">
-          <h6 class="mb-2">{% trans "Activity Overview" %}</h6>
-          <canvas id="activityChart" height="140" aria-label="{% trans 'Activity chart' %}"></canvas>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="row g-3 mb-4">
-    <div class="col-md-12">
-      <div class="card border-0 shadow-sm h-100" id="schemeEligibilityWidget">
-        <div class="card-body">
-          <div class="d-flex justify-content-between mb-2">
-            <h6 class="text-primary mb-0"><i class="fas fa-tasks me-1"></i>{% trans "Scheme Eligibility" %}</h6>
-            <a href="{% url 'scheme_eligibility_page' %}" class="small">{% trans "Match" %} →</a>
-          </div>
-          <p class="mb-0 text-muted small">
-            {% trans "Find programs matching your category and land holding size." %}
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="row g-3 mb-4 justify-content-center">
-    <div class="col-6 col-md-4 col-lg-2"><a href="{% url 'disease_detection_page' %}" class="btn btn-outline-danger w-100 py-3"><i class="fas fa-camera d-block mb-1"></i>{% trans "Disease" %}</a></div>
-    <div class="col-6 col-md-4 col-lg-2"><a href="{% url 'soil_analysis_page' %}" class="btn btn-outline-secondary w-100 py-3"><i class="fas fa-vial d-block mb-1"></i>{% trans "Soil" %}</a></div>
-    <div class="col-6 col-md-4 col-lg-2"><a href="{% url 'smart_advisory' %}" class="btn btn-outline-success w-100 py-3"><i class="fas fa-seedling d-block mb-1"></i>{% trans "Advisory" %}</a></div>
-    <div class="col-6 col-md-4 col-lg-2"><a href="{% url 'weather_page' %}" class="btn btn-outline-primary w-100 py-3"><i class="fas fa-cloud d-block mb-1"></i>{% trans "Weather" %}</a></div>
-    <div class="col-6 col-md-4 col-lg-2"><a href="{% url 'market_page' %}" class="btn btn-outline-warning w-100 py-3"><i class="fas fa-store d-block mb-1"></i>{% trans "Mandi" %}</a></div>
-    <div class="col-6 col-md-4 col-lg-2"><a href="{% url 'chatbot_page' %}" class="btn btn-outline-info w-100 py-3"><i class="fas fa-robot d-block mb-1"></i>{% trans "AI Chat" %}</a></div>
-    <div class="col-6 col-md-4 col-lg-2"><a href="{% url 'schemes_page' %}" class="btn btn-outline-success w-100 py-3"><i class="fas fa-landmark d-block mb-1"></i>{% trans "Schemes" %}</a></div>
-    <div class="col-6 col-md-4 col-lg-2"><a href="{% url 'yield_prediction_page' %}" class="btn btn-outline-success w-100 py-3"><i class="fas fa-chart-line d-block mb-1"></i>{% trans "Yield Forecast" %}</a></div>
-    <div class="col-6 col-md-4 col-lg-2"><a href="{% url 'scheme_eligibility_page' %}" class="btn btn-outline-primary w-100 py-3"><i class="fas fa-tasks d-block mb-1"></i>{% trans "Eligible Schemes" %}</a></div>
-  </div>
-
-  <div class="row g-4">
-    <div class="col-lg-6">
-      <div class="card shadow-sm border-0 h-100">
-        <div class="card-header bg-white"><h5 class="mb-0">{% trans "Recent Crop History" %}</h5></div>
-        <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table table-sm table-hover mb-0">
-              <thead class="table-light">
-                <tr><th>{% trans "Crop" %}</th><th>{% trans "Soil" %}</th><th>{% trans "Prob." %}</th><th>{% trans "Date" %}</th></tr>
-              </thead>
-              <tbody>
-                {% for c in crop_history %}
-                <tr>
-                  <td>{{ c.crop }}</td>
-                  <td>{{ c.soil_type }}</td>
-                  <td>{{ c.probability|floatformat:0 }}%</td>
-                  <td>{{ c.created_at|date:"d M" }}</td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="4" class="text-center text-muted py-4">{% trans "No records yet" %}</td></tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-lg-6">
-      <div class="card shadow-sm border-0 h-100">
-        <div class="card-header bg-white"><h5 class="mb-0">{% trans "Recent Disease Reports" %}</h5></div>
-        <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table table-sm table-hover mb-0">
-              <thead class="table-light">
-                <tr><th>{% trans "Disease" %}</th><th>{% trans "Confidence" %}</th><th>{% trans "Date" %}</th></tr>
-              </thead>
-              <tbody>
-                {% for d in disease_reports %}
-                <tr>
-                  <td>{{ d.disease }}</td>
-                  <td>{{ d.confidence|floatformat:0 }}%</td>
-                  <td>{{ d.created_at|date:"d M" }}</td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="3" class="text-center text-muted py-4">{% trans "No reports yet" %}</td></tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="{% static 'js/dashboard.js' %}"></script>
 <script>
-  window.AGRO_DASHBOARD = {
-    cropCount: {{ crop_count }},
-    diseaseCount: {{ disease_count }},
-  };
+  document.addEventListener('DOMContentLoaded', () => {
+    // Subscribe to shared location store
+    if (window.KisanMitraLocation) {
+      window.KisanMitraLocation.subscribe(loc => {
+        const el = document.getElementById('dash-weather-city');
+        if (el) {
+          if (loc.status === 'loading') {
+            el.textContent = 'Locating...';
+          } else if (loc.status === 'failed') {
+            el.textContent = 'Location unavailable';
+          } else {
+            el.textContent = loc.city;
+          }
+        }
+      });
+    }
+
+    // 1. Load Live Weather metrics on Dashboard
+    fetch('/api/public/preview/')
+      .then(res => {
+        if (res.ok) return res.json();
+        throw new Error();
+      })
+      .then(data => {
+        if (data && data.weather && !data.weather.error) {
+          const w = data.weather;
+          document.getElementById('dash-weather-temp').textContent = w.current.temp + '°C';
+          document.getElementById('dash-weather-desc').textContent = w.current.weather;
+          document.getElementById('dash-weather-humidity').textContent = w.current.humidity + '%';
+          const windVal = w.current.wind_speed !== undefined && w.current.wind_speed !== null ? w.current.wind_speed : null;
+          document.getElementById('dash-weather-wind').textContent = windVal !== null ? (windVal + ' km/h') : '—';
+          document.getElementById('dash-weather-rain').textContent = (w.current.rain_chance || '20') + '%';
+          
+          if (window.KisanMitraLocation && window.KisanMitraLocation.status === 'resolved' && window.KisanMitraLocation.city) {
+            document.getElementById('dash-weather-city').textContent = window.KisanMitraLocation.city;
+          } else {
+            document.getElementById('dash-weather-city').textContent = w.location.city;
+          }
+        }
+      })
+      .catch(err => console.log('Weather bypass.'));
+
+    // 2. Count today's tasks
+    const updateTaskCount = () => {
+      const pendingCount = document.querySelectorAll('#dash-tasks-container .task-item input[type="checkbox"]:not(:checked)').length;
+      document.getElementById('dash-tasks-count').textContent = pendingCount;
+    };
+    updateTaskCount();
+    
+    // Add change listeners to checkboxes to count
+    document.querySelectorAll('#dash-tasks-container .task-item input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener('change', updateTaskCount);
+    });
+
+    // 3. Render sparkline chart on canvas
+    const spark = document.getElementById('marketSparkline');
+    if (spark) {
+      const ctx = spark.getContext('2d');
+      ctx.strokeStyle = '#15803d';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      
+      const width = spark.clientWidth;
+      const height = spark.clientHeight;
+      spark.width = width;
+      spark.height = height;
+
+      // Draw random wavy price trend line
+      const points = [15, 25, 20, 35, 30, 48, 42, 58];
+      const step = width / (points.length - 1);
+      ctx.moveTo(0, height - (points[0] / 65) * height);
+      for (let i = 1; i < points.length; i++) {
+        ctx.lineTo(i * step, height - (points[i] / 65) * height);
+      }
+      ctx.stroke();
+
+      // Draw gradient under sparkline
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, 'rgba(21, 128, 61, 0.15)');
+      grad.addColorStop(1, 'rgba(21, 128, 61, 0)');
+      ctx.fillStyle = grad;
+      ctx.lineTo(width, height);
+      ctx.lineTo(0, height);
+      ctx.closePath();
+      ctx.fill();
+    }
+  });
+  // ── Time-based greeting (browser local time) ───────────────────────────
+  (function () {
+    var el = document.getElementById('greeting-text');
+    if (!el) return;
+    var h = new Date().getHours();
+    var greeting;
+    if (h >= 5 && h < 12)  { greeting = el.dataset.morning;    }
+    else if (h >= 12 && h < 17) { greeting = el.dataset.afternoon; }
+    else if (h >= 17 && h < 21) { greeting = el.dataset.evening;   }
+    else                        { greeting = el.dataset.night;     }
+    el.textContent = greeting;
+  })();
 </script>
 {% endblock %}

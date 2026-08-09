@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% load i18n static %}
+{% block title %}{% trans "Terms of Service" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-start" style="max-width: 800px;">
+  <span class="hero-tagline">{% trans "Legal" %}</span>
+  <h2 class="fw-bold display-6 mb-4">{% trans "Terms of Service" %}</h2>
+  <p class="text-secondary small">{% trans "Last updated: July 30, 2026" %}</p>
+  
+  <hr style="border-color: var(--border-color); margin: 2rem 0;">
+
+  <div class="d-flex flex-column gap-3 text-secondary" style="font-size: 0.95rem;">
+    <h5 class="fw-bold text-dark mt-3">1. {% trans "Acceptance of Terms" %}</h5>
+    <p>{% trans "By accessing and registering an account on KisanMitra, you agree to comply with and be bound by these Terms of Service. If you disagree, you must not use our services." %}</p>
+
+    <h5 class="fw-bold text-dark mt-3">2. {% trans "Use of Service" %}</h5>
+    <p>{% trans "You represent that all details you submit during account creation are truthful and accurate. You agree to use KisanMitra only for legitimate agricultural purposes." %}</p>
+
+    <h5 class="fw-bold text-dark mt-3">3. {% trans "Limitation of Liability" %}</h5>
+    <p>{% trans "KisanMitra acts as an agricultural support assistant. We make every effort to ensure accuracy in weather alerts and price projections, but we do not guarantee specific crop yields or market returns." %}</p>
+  </div>
+</div>
+{% endblock %}

@@ -41,7 +41,7 @@ def generate_tts(text: str, language_code: str) -> Optional[bytes]:
 
     # Clean text to avoid markdown or extra markers in voice
     cleaned_text = text.replace('**', '').replace('*', '').replace('—', '-').strip()
-    # Remove final AI signatures if any
+    # Remove final signatures if any
     if "—" in cleaned_text:
          cleaned_text = cleaned_text.split("—")[0].strip()
 

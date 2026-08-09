@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "My Marketplace Listings" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0 text-start" style="max-width: 1100px;">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fas fa-list text-success me-2"></i>{% trans "My Listings" %}</h2>
+            <p class="text-secondary mb-0">{% trans "Manage your active crop, seed, and tool listings" %}</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'marketplace_create' %}" class="btn btn-success rounded-pill px-4 btn-sm fw-bold shadow-sm" style="background-color: var(--primary); border: none; height: 38px; display: inline-flex; align-items: center;">
+                <i class="fas fa-plus-circle me-1"></i>{% trans "Create Listing" %}
+            </a>
+            <a href="{% url 'marketplace_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="fas fa-store me-1"></i>{% trans "Marketplace" %}
+            </a>
+        </div>
+    </div>
+
+    <!-- Seller Dashboard Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card glass-card p-3 border-0 shadow-sm text-center">
+                <h5 class="fw-bold text-dark mb-0">{{ total_listings }}</h5>
+                <p class="text-secondary small mb-0">Total Listings</p>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card glass-card p-3 border-0 shadow-sm text-center">
+                <h5 class="fw-bold text-success mb-0">{{ active_listings }}</h5>
+                <p class="text-secondary small mb-0">Active Listings</p>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card glass-card p-3 border-0 shadow-sm text-center">
+                <h5 class="fw-bold text-primary mb-0">{{ products_sold }}</h5>
+                <p class="text-secondary small mb-0">Products Sold</p>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card glass-card p-3 border-0 shadow-sm text-center">
+                <h5 class="fw-bold text-info mb-0">{{ total_orders }}</h5>
+                <p class="text-secondary small mb-0">Total Orders</p>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card glass-card p-3 border-0 shadow-sm text-center">
+                <h5 class="fw-bold text-warning mb-0">₹{{ total_revenue }}</h5>
+                <p class="text-secondary small mb-0">Revenue</p>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="card glass-card p-3 border-0 shadow-sm text-center">
+                <h5 class="fw-bold text-dark mb-0">
+                    {% if avg_rating == "No ratings" %}—{% else %}{{ avg_rating }}<span style="font-size: 0.7rem;" class="text-muted">/5</span>{% endif %}
+                </h5>
+                <p class="text-secondary small mb-0">Avg Rating</p>
+            </div>
+        </div>
+    </div>
+
+    {% if listings %}
+    <div class="row g-4">
+        {% for listing in listings %}
+        <div class="col-12 col-md-6 col-lg-4">
+            <div class="card glass-card h-100 p-0 overflow-hidden d-flex flex-column justify-content-between">
+                <div style="height: 180px; overflow: hidden; background: var(--bg-primary); display: flex; align-items: center; justify-content: center;">
+                    {% if listing.images.first %}
+                    <img src="{{ listing.images.first.image.url }}" alt="{{ listing.crop_name }}" style="width: 100%; height: 100%; object-fit: cover;">
+                    {% else %}
+                    <div class="text-center text-muted">
+                        <i class="fas fa-box fa-3x text-success opacity-50 mb-2"></i>
+                        <div class="small">No Image</div>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="p-3 text-start flex-grow-1 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold text-dark mb-0">{{ listing.crop_name }}</h6>
+                            <span class="badge {% if listing.status == 'Available' %}bg-success{% else %}bg-secondary{% endif %} rounded-pill px-2 py-0.5" style="font-size: 0.7rem;">{{ listing.status }}</span>
+                        </div>
+                        <h5 class="text-success fw-bold mb-2">₹{{ listing.price }} <span class="fs-6 text-muted fw-normal">/ {{ listing.quantity }}</span></h5>
+                        <p class="text-muted small mb-2"><i class="fas fa-cubes me-1"></i> <strong>Stock:</strong> {{ listing.stock }} units</p>
+                        <p class="text-muted small mb-2"><i class="fas fa-map-marker-alt me-1"></i> {{ listing.location }}</p>
+                        <p class="text-muted small text-truncate mb-0">{{ listing.description }}</p>
+                    </div>
+                    <div class="d-flex gap-1 flex-wrap border-top pt-3 mt-3">
+                        <a href="{% url 'marketplace_detail' listing.pk %}" class="btn btn-outline-success btn-sm rounded-pill px-2 fw-bold flex-grow-1" style="font-size: 0.75rem;">Details</a>
+                        <a href="{% url 'marketplace_edit' listing.pk %}" class="btn btn-warning btn-sm rounded-pill px-2 fw-bold" title="Edit" style="font-size: 0.75rem;"><i class="fas fa-edit"></i></a>
+                        
+                        {% if listing.status == 'Available' %}
+                            <form action="{% url 'marketplace_deactivate' listing.pk %}" method="post" class="d-inline mb-0">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-secondary btn-sm rounded-pill px-2 fw-bold" title="Deactivate" style="font-size: 0.75rem;"><i class="fas fa-eye-slash"></i></button>
+                            </form>
+                            {% if listing.stock > 0 %}
+                                <form action="{% url 'marketplace_out_of_stock' listing.pk %}" method="post" class="d-inline mb-0">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-2 fw-bold" title="Out of Stock" style="font-size: 0.75rem;"><i class="fas fa-ban"></i></button>
+                                </form>
+                            {% endif %}
+                        {% else %}
+                            <form action="{% url 'marketplace_activate' listing.pk %}" method="post" class="d-inline mb-0">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-info btn-sm text-white rounded-pill px-2 fw-bold" title="Activate" style="font-size: 0.75rem;"><i class="fas fa-eye"></i></button>
+                            </form>
+                        {% endif %}
+                        
+                        <a href="{% url 'marketplace_delete' listing.pk %}" class="btn btn-danger btn-sm rounded-pill px-2 fw-bold" onclick="return confirm('Are you sure you want to delete this listing?')" title="Delete" style="font-size: 0.75rem;"><i class="fas fa-trash"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card glass-card border-0 py-5 text-center">
+        <i class="fas fa-box-open fa-4x text-muted mb-3" style="opacity: 0.5;"></i>
+        <h5 class="fw-bold">{% trans "You have no active listings" %}</h5>
+        <p class="text-secondary small">{% trans "List your harvest or products to start selling to other farmers." %}</p>
+        <a href="{% url 'marketplace_create' %}" class="btn btn-success rounded-pill px-4 mt-2 fw-bold" style="background-color: var(--primary); border: none;">{% trans "Create a Listing" %}</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

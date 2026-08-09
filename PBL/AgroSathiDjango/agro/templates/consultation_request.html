@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% load i18n static %}
+{% block title %}{% trans "Request Consultation" %} — KisanMitra{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* Form Element Style Overrides */
+  #id_crop_type, #id_title, #id_description, #id_priority, #id_consultation_type, #id_preferred_date, #id_preferred_time_slot {
+    display: block;
+    width: 100%;
+    padding: 0.65rem 1rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+    background-color: var(--bg-card);
+    color: var(--text-primary);
+    transition: all 0.3s ease;
+  }
+  #id_crop_type:focus, #id_title:focus, #id_description:focus, #id_priority:focus, #id_consultation_type:focus, #id_preferred_date:focus, #id_preferred_time_slot:focus {
+    border-color: var(--primary);
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0 text-start" style="max-width: 1100px;">
+  
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="fas fa-comment-medical text-success me-2"></i>{% trans "Expert Consultation" %}</h2>
+      <p class="text-secondary mb-0">{% trans "Receive professional guidance from certified agronomists and agri-advisors" %}</p>
+    </div>
+    <div class="d-flex gap-2 mt-2 mt-md-0">
+      <a href="{% url 'consultation_history' %}" class="btn btn-outline-success btn-sm rounded-pill px-3" style="border-color: var(--primary); color: var(--primary);">
+        <i class="fas fa-history me-1"></i>{% trans "View History" %}
+      </a>
+      <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+        <i class="fas fa-arrow-left me-1"></i>{% trans "Dashboard" %}
+      </a>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Left Column: Booking Form & Available Experts -->
+    <div class="col-lg-8">
+      
+      <!-- Ticket Request Form -->
+      <div class="card glass-card p-4 mb-4">
+        <h5 class="fw-bold text-success mb-3">{% trans "Ask Krishi Expert" %}</h5>
+        <form method="post" enctype="multipart/form-data" id="consultationForm">
+          {% csrf_token %}
+          {{ form.expert_id }}
+
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label for="{{ form.crop_type.id_for_label }}" class="form-label fw-bold small text-secondary">{% trans "Crop Type" %}</label>
+              {{ form.crop_type }}
+            </div>
+
+            <div class="col-md-4">
+              <label for="{{ form.priority.id_for_label }}" class="form-label fw-bold small text-secondary">{% trans "Priority Level" %}</label>
+              {{ form.priority }}
+            </div>
+            
+            <div class="col-md-4">
+              <label for="{{ form.consultation_type.id_for_label }}" class="form-label fw-bold small text-secondary">{% trans "Consultation Type" %}</label>
+              {{ form.consultation_type }}
+            </div>
+            
+            <div class="col-md-6">
+              <label for="{{ form.preferred_date.id_for_label }}" class="form-label fw-bold small text-secondary">{% trans "Preferred Date" %}</label>
+              {{ form.preferred_date }}
+            </div>
+            
+            <div class="col-md-6">
+              <label for="{{ form.preferred_time_slot.id_for_label }}" class="form-label fw-bold small text-secondary">{% trans "Preferred Time Slot" %}</label>
+              {{ form.preferred_time_slot }}
+            </div>
+
+            <div class="col-12">
+              <label for="{{ form.title.id_for_label }}" class="form-label fw-bold small text-secondary">{% trans "Issue Title" %}</label>
+              {{ form.title }}
+            </div>
+
+            <div class="col-12">
+              <label for="{{ form.description.id_for_label }}" class="form-label fw-bold small text-secondary">{% trans "Problem Description" %}</label>
+              {{ form.description }}
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-bold small text-secondary">{% trans "Upload Crop Images" %}</label>
+              <input type="file" name="images" class="form-control" accept="image/*" multiple style="border-radius: var(--radius-md); height: 42px;">
+            </div>
+
+            <div class="col-12 mt-4 d-flex gap-2">
+              <button type="submit" class="btn btn-success px-4 fw-bold" style="border-radius: var(--radius-pill); background-color: var(--primary); border: none;" id="submitBtn">
+                {% trans "Submit Request" %}
+              </button>
+              <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary px-4 fw-bold" style="border-radius: var(--radius-pill);">
+                {% trans "Cancel" %}
+              </a>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Available Experts -->
+      <div class="card glass-card p-4">
+        <h5 class="fw-bold text-success mb-3">{% trans "Available Experts" %}</h5>
+        <p class="text-secondary small mb-4">{% trans "Click an expert below to select them for your advisory request" %}</p>
+        
+        <div class="row g-3">
+          {% for exp in experts %}
+          <div class="col-md-6">
+            <div class="card p-3 expert-card border" data-expert-id="{{ exp.user.id }}" style="cursor: pointer; border-radius: var(--radius-md); transition: all 0.2s ease;">
+              <div class="d-flex align-items-center gap-3">
+                <img src="{% if exp.photo %}{{ exp.photo.url }}{% else %}https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&h=80&fit=crop{% endif %}" onerror="this.style.display='none'; this.nextElementSibling.insertAdjacentHTML('afterbegin', '<div class=\'bg-success text-white d-flex align-items-center justify-content-center fw-bold me-2\' style=\'width:56px; height:56px; border-radius:50%;\'>{{ exp.user.first_name|slice:":1" }}{{ exp.user.last_name|slice:":1" }}</div>');" class="rounded-circle border" alt="Dr. {{ exp.user.get_full_name }}" style="width: 56px; height: 56px; object-fit: cover;">
+                <div class="flex-grow-1 min-width-0">
+                  <h6 class="fw-bold text-dark mb-0">Dr. {{ exp.user.get_full_name }}</h6>
+                  <span class="text-muted small d-block">{{ exp.specialization }}</span>
+                  <span class="text-warning small"><i class="fas fa-star me-1"></i>{{ exp.rating }}</span>
+                </div>
+                <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 select-expert-btn">Select</button>
+              </div>
+            </div>
+          </div>
+          {% empty %}
+          <div class="col-12 text-muted small py-3">No experts currently available.</div>
+          {% endfor %}
+        </div>
+      </div>
+      
+    </div>
+
+    <!-- Right Column: Info & GPS -->
+    <div class="col-lg-4">
+      <!-- Info tips -->
+      <div class="card glass-card p-4 mb-4">
+        <h5 class="fw-bold text-success mb-3"><i class="fas fa-info-circle me-1"></i>{% trans "Booking Guide" %}</h5>
+        <ul class="ps-3 text-secondary small mb-0 d-flex flex-column gap-2">
+          <li>{% trans "Response from experts is typically received within 12-24 hours." %}</li>
+          <li>{% trans "Attaching clear photos of crop damage or soil issues yields high accuracy answers." %}</li>
+          <li>{% trans "High priority tasks are routed to immediate shift duty specialists." %}</li>
+        </ul>
+      </div>
+
+      <!-- GPS Coordinates -->
+      <div class="card glass-card p-4">
+        <h5 class="fw-bold text-success mb-3"><i class="fas fa-location-arrow me-1"></i>{% trans "Farm Location" %}</h5>
+        {% if user.farm_location %}
+          <p class="small text-secondary mb-3">
+            {% trans "Coordinates" %}: <strong>{{ user.farm_location.latitude }}, {{ user.farm_location.longitude }}</strong><br>
+            {% trans "Address" %}: <span>{{ user.farm_location.address|default:"Farm area" }}</span>
+          </p>
+          <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill small fw-bold d-inline-block"><i class="fas fa-check-circle me-1"></i>{% trans "GPS Coordinates Shared" %}</span>
+        {% else %}
+          <p class="small text-warning mb-3">
+            <i class="fas fa-exclamation-circle me-1"></i> {% trans "No farm GPS coordinates saved yet." %}
+          </p>
+          <a href="{% url 'profile' %}" class="btn btn-sm btn-success w-100 fw-bold" style="border-radius: var(--radius-pill); background-color: var(--primary); border: none;">
+            <i class="fas fa-location-arrow me-1"></i> {% trans "Save Farm Location" %}
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+      const expertCards = document.querySelectorAll('.expert-card');
+      const expertInput = document.getElementById('id_expert_id');
+      const submitBtn = document.getElementById('submitBtn');
+      
+      expertCards.forEach(card => {
+          card.addEventListener('click', function() {
+              // Deselect all
+              expertCards.forEach(c => {
+                  c.style.borderColor = 'var(--border-color)';
+                  c.style.backgroundColor = 'var(--bg-card)';
+                  const btn = c.querySelector('.select-expert-btn');
+                  if (btn) {
+                    btn.textContent = 'Select';
+                    btn.className = 'btn btn-sm btn-outline-success rounded-pill px-3 select-expert-btn';
+                  }
+              });
+              
+              // Select this one
+              this.style.borderColor = 'var(--primary)';
+              this.style.backgroundColor = 'rgba(22, 163, 74, 0.05)';
+              const activeBtn = this.querySelector('.select-expert-btn');
+              if (activeBtn) {
+                activeBtn.textContent = 'Selected';
+                activeBtn.className = 'btn btn-sm btn-success rounded-pill px-3 select-expert-btn text-white';
+              }
+              
+              if (expertInput) {
+                expertInput.value = this.dataset.expertId;
+              }
+          });
+      });
+      
+      const form = document.getElementById('consultationForm');
+      if (form) {
+        form.addEventListener('submit', function(e) {
+            if (expertInput && !expertInput.value) {
+                e.preventDefault();
+                alert('Please select an expert for the consultation.');
+            }
+        });
+      }
+  });
+</script>
+{% endblock %}

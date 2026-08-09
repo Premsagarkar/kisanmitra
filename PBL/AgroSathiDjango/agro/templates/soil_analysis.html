@@ -1,93 +1,197 @@
 {% extends 'base.html' %}
-{% load static i18n %}
-
-{% block title %}{% trans "Soil Analysis" %} — AgroSathi{% endblock %}
+{% load i18n static %}
+{% block title %}{% trans "Soil Analysis" %} — KisanMitra{% endblock %}
 
 {% block content %}
-<div class="container" style="max-width: 960px;">
-  <div class="agro-page-header d-flex flex-wrap justify-content-between align-items-center">
-    <h1 class="mb-0"><i class="fas fa-vial text-success me-2"></i>{% trans "Soil Analysis" %}</h1>
-    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">{% trans "Dashboard" %}</a>
+<div class="container-fluid p-0 text-start" style="max-width: 1100px;">
+  
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="fas fa-flask text-success me-2"></i>{% trans "Soil Analysis" %}</h2>
+      <p class="text-secondary mb-0">{% trans "Analyze soil health and calculate optimal fertilizer requirements" %}</p>
+    </div>
+    <div class="d-flex gap-2 mt-2 mt-md-0">
+      <button class="btn btn-outline-success btn-sm rounded-pill px-3" onclick="window.print()"><i class="fas fa-download me-1"></i>{% trans "Download Report" %}</button>
+      <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+        <i class="fas fa-arrow-left me-1"></i>{% trans "Dashboard" %}
+      </a>
+    </div>
   </div>
 
-  <div class="card agro-page-card">
-    <div class="card-body">
-      {% csrf_token %}
-      <p class="text-muted">{% trans "Enter N, P, K, pH and optional moisture for fertility analysis." %}</p>
-      <form id="soilForm" class="row g-3">
-        <div class="col-md-3">
-          <label class="form-label" for="n">{% trans "Nitrogen" %} (N)</label>
-          <input type="number" step="any" id="n" class="form-control" value="35" required>
-        </div>
-        <div class="col-md-3">
-          <label class="form-label" for="p">{% trans "Phosphorus" %} (P)</label>
-          <input type="number" step="any" id="p" class="form-control" value="12" required>
-        </div>
-        <div class="col-md-3">
-          <label class="form-label" for="k">{% trans "Potassium" %} (K)</label>
-          <input type="number" step="any" id="k" class="form-control" value="90" required>
-        </div>
-        <div class="col-md-3">
-          <label class="form-label" for="ph">pH</label>
-          <input type="number" step="0.1" id="ph" class="form-control" value="6.5" required>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label" for="soilType">{% trans "Soil Type" %}</label>
-          <select id="soilType" class="form-select" required>
-            <option value="loamy">{% trans "Loamy" %}</option>
-            <option value="clayey">{% trans "Clayey" %}</option>
-            <option value="sandy">{% trans "Sandy" %}</option>
-            <option value="black">{% trans "Black" %}</option>
-            <option value="red">{% trans "Red" %}</option>
-          </select>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label" for="cropType">{% trans "Crop" %}</label>
-          <select id="cropType" class="form-select" required>
-            <option value="wheat">Wheat</option>
-            <option value="rice">Rice</option>
-            <option value="cotton">Cotton</option>
-            <option value="sugarcane">Sugarcane</option>
-            <option value="maize">Maize</option>
-            <option value="soybean">Soybean</option>
-            <option value="onion">Onion</option>
-            <option value="tomato">Tomato</option>
-          </select>
-        </div>
-        <div class="col-md-4">
-          <label class="form-label" for="moisture">{% trans "Moisture" %} (%)</label>
-          <input type="number" id="moisture" class="form-control" value="30">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label" for="area">{% trans "Area" %} (ha)</label>
-          <input type="number" id="area" class="form-control" value="1" min="0.1" step="0.1">
-        </div>
-        <div class="col-md-4">
-          <label class="form-label" for="units">{% trans "Units" %}</label>
-          <select id="units" class="form-select">
-            <option value="ppm">ppm</option>
-            <option value="kg/ha">kg/ha</option>
-          </select>
-        </div>
-        <div class="col-12 d-flex flex-wrap gap-2 align-items-center">
-          <button type="button" class="btn btn-success btn-lg" id="analyzeBtn">
-            <i class="fas fa-flask me-1"></i>{% trans "Analyze Soil" %}
-          </button>
-          <button type="reset" class="btn btn-outline-secondary" id="resetBtn">{% trans "Reset" %}</button>
-          <span id="soilStatus" class="text-muted small ms-auto"></span>
-        </div>
-      </form>
+  <!-- Navigation Tabs -->
+  <ul class="nav nav-tabs mb-4 border-0" id="soilTabs" style="border-bottom: 2px solid var(--border-color) !important;">
+    <li class="nav-item">
+      <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overviewPane" type="button">{% trans "Analyze Soil" %}</button>
+    </li>
+  </ul>
 
-      <div id="results" class="mt-4 pt-3 border-top" style="display:none;">
-        <h5 class="text-success fw-bold">{% trans "Results" %}</h5>
-        <div id="healthCard" class="alert alert-light border mb-3"></div>
-        <p><strong>{% trans "Fertility" %}:</strong> <span id="resClass" class="fw-semibold">—</span></p>
-        <p class="small text-muted" id="resOptimal"></p>
-        <h6 class="fw-semibold">{% trans "Probabilities" %}</h6>
-        <ul id="resProbs" class="mb-3"></ul>
-        <h6 class="fw-semibold">{% trans "Fertilizer suggestions" %}</h6>
-        <ul id="resSuggestions" class="mb-2"></ul>
-        <p id="resPhAdvice" class="text-muted small mb-0"></p>
+  <!-- Tab Content -->
+  <div class="tab-content" id="soilTabContent">
+    <div class="tab-pane fade show active" id="overviewPane" role="tabpanel">
+      <div class="row g-4">
+        
+        <!-- Left: Input Form -->
+        <div class="col-lg-5">
+          <div class="card glass-card p-4">
+            <h5 class="fw-bold mb-3 text-success">{% trans "Soil Parameters" %}</h5>
+            <form id="soilForm">
+              {% csrf_token %}
+              <div class="row g-3">
+                <div class="col-6">
+                  <label for="n" class="form-label fw-bold small text-secondary">{% trans "Nitrogen (N)" %}</label>
+                  <input type="number" step="any" id="n" class="form-control" value="35" required style="border-radius: var(--radius-md); height: 42px;">
+                </div>
+                <div class="col-6">
+                  <label for="p" class="form-label fw-bold small text-secondary">{% trans "Phosphorus (P)" %}</label>
+                  <input type="number" step="any" id="p" class="form-control" value="12" required style="border-radius: var(--radius-md); height: 42px;">
+                </div>
+                <div class="col-6">
+                  <label for="k" class="form-label fw-bold small text-secondary">{% trans "Potassium (K)" %}</label>
+                  <input type="number" step="any" id="k" class="form-control" value="90" required style="border-radius: var(--radius-md); height: 42px;">
+                </div>
+                <div class="col-6">
+                  <label for="ph" class="form-label fw-bold small text-secondary">{% trans "pH Value" %}</label>
+                  <input type="number" step="0.1" id="ph" class="form-control" value="6.5" required style="border-radius: var(--radius-md); height: 42px;">
+                </div>
+                
+                <div class="col-md-6">
+                  <label for="soilType" class="form-label fw-bold small text-secondary">{% trans "Soil Type" %}</label>
+                  <select id="soilType" class="form-select" style="border-radius: var(--radius-md); height: 42px;">
+                    <option value="loamy" selected>{% trans "Loamy" %}</option>
+                    <option value="clayey">{% trans "Clayey" %}</option>
+                    <option value="sandy">{% trans "Sandy" %}</option>
+                    <option value="black">{% trans "Black" %}</option>
+                    <option value="red">{% trans "Red" %}</option>
+                  </select>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="cropType" class="form-label fw-bold small text-secondary">{% trans "Target Crop" %}</label>
+                  <select id="cropType" class="form-select" style="border-radius: var(--radius-md); height: 42px;">
+                    <option value="tomato" selected>{% trans "Tomato" %}</option>
+                    <option value="wheat">{% trans "Wheat" %}</option>
+                    <option value="rice">{% trans "Rice" %}</option>
+                    <option value="cotton">{% trans "Cotton" %}</option>
+                    <option value="maize">{% trans "Maize" %}</option>
+                  </select>
+                </div>
+
+                <div class="col-12">
+                  <label for="area" class="form-label fw-bold small text-secondary">{% trans "Farm Area (Acres)" %}</label>
+                  <input type="number" step="any" id="area" class="form-control" value="2.5" required style="border-radius: var(--radius-md); height: 42px;">
+                </div>
+              </div>
+              
+              <button type="submit" class="btn btn-success w-100 fw-bold mt-4" style="border-radius: var(--radius-pill); height: 44px; background-color: var(--primary); border: none;">
+                <i class="fas fa-calculator me-1"></i> {% trans "Analyze Soil" %}
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right: Diagnostic Output Report -->
+        <div class="col-lg-7">
+          <div id="soilResults" class="d-none">
+            <div class="card glass-card p-4 text-start">
+              
+              <!-- Health gauge circle header -->
+              <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                  <h5 class="fw-bold mb-0 text-success"><i class="fas fa-receipt me-2"></i>{% trans "Soil Health Report" %}</h5>
+                  <span class="text-muted small">Generated on {% now "jS F Y" %}</span>
+                </div>
+                <div class="text-end">
+                  <div class="soil-gauge-circle" style="border-color: var(--primary);">85</div>
+                  <span class="small text-muted d-block mt-1">Health Score</span>
+                </div>
+              </div>
+
+              <!-- Overall rating info -->
+              <div class="mb-4 text-center">
+                <span class="text-muted small d-block">Overall Soil Fertility</span>
+                <span id="healthClassLbl" class="fw-bold fs-4 text-success">High Fertility</span>
+              </div>
+
+              <!-- Nutrients level meters -->
+              <div class="mb-4">
+                <h6 class="fw-bold mb-3">Nutrient Composition:</h6>
+                
+                <!-- Nitrogen -->
+                <div class="soil-meter-wrap">
+                  <div class="d-flex justify-content-between text-secondary small mb-1">
+                    <span>Nitrogen (N)</span>
+                    <span id="nValue" class="fw-bold text-dark">35 / 50 ppm (70%)</span>
+                  </div>
+                  <div class="soil-meter-bar-outer">
+                    <div id="nProgressBar" class="soil-meter-bar-inner bg-success" style="width: 70%;"></div>
+                  </div>
+                </div>
+
+                <!-- Phosphorus -->
+                <div class="soil-meter-wrap">
+                  <div class="d-flex justify-content-between text-secondary small mb-1">
+                    <span>Phosphorus (P)</span>
+                    <span id="pValue" class="fw-bold text-dark">12 / 30 ppm (40%)</span>
+                  </div>
+                  <div class="soil-meter-bar-outer">
+                    <div id="pProgressBar" class="soil-meter-bar-inner bg-warning" style="width: 40%;"></div>
+                  </div>
+                </div>
+
+                <!-- Potassium -->
+                <div class="soil-meter-wrap">
+                  <div class="d-flex justify-content-between text-secondary small mb-1">
+                    <span>Potassium (K)</span>
+                    <span id="kValue" class="fw-bold text-dark">90 / 80 ppm (100%)</span>
+                  </div>
+                  <div class="soil-meter-bar-outer">
+                    <div id="kProgressBar" class="soil-meter-bar-inner bg-success" style="width: 100%;"></div>
+                  </div>
+                </div>
+
+                <!-- pH -->
+                <div class="soil-meter-wrap">
+                  <div class="d-flex justify-content-between text-secondary small mb-1">
+                    <span>pH Balance</span>
+                    <span id="phValue" class="fw-bold text-dark">6.5 / 14 (Good)</span>
+                  </div>
+                  <div class="soil-meter-bar-outer">
+                    <div id="phProgressBar" class="soil-meter-bar-inner bg-success" style="width: 46%;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Recommendation advisories -->
+              <div class="mb-4">
+                <h6 class="fw-bold mb-2">Deficit Soil Correction Plan:</h6>
+                <div id="soilSuggestionsList" class="small">
+                  <!-- Suggestions injected dynamically by soil.js -->
+                </div>
+              </div>
+
+              <!-- Print/Action buttons -->
+              <div class="d-flex gap-2">
+                <button class="btn btn-success flex-grow-1 rounded-pill fw-bold" onclick="window.print()" style="background-color: var(--primary); border: none;">
+                  <i class="fas fa-download me-1"></i> Download PDF
+                </button>
+                <button class="btn btn-outline-secondary rounded-pill px-4" onclick="location.reload()">
+                  New Scan
+                </button>
+              </div>
+
+            </div>
+          </div>
+
+          <div id="soilPlaceholder" class="card glass-card p-5 h-100 d-flex flex-column align-items-center justify-content-center text-center">
+            <i class="fas fa-flask fa-4x text-success-subtle mb-3" style="font-size: 4.5rem; opacity: 0.5;"></i>
+            <h5 class="fw-bold">{% trans "Overall Soil Health" %}</h5>
+            <p class="text-secondary small" style="max-width: 320px;">
+              {% trans "Input your soil measurements on the left and click Analyze. We will load the fertility meters, NPK ratios, and recommended soil supplements here." %}
+            </p>
+          </div>
+        </div>
+
       </div>
     </div>
   </div>

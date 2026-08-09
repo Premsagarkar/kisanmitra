@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% load i18n static %}
+{% block title %}{% trans "Save Farm Location" %} — KisanMitra{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet Maps CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<style>
+  #map {
+    height: 480px;
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--card-shadow);
+    border: 1px solid var(--border-color);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="contner py-2" style="max-width: 1200px; padding: 0;">
+  
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div class="p-3 rounded-circle bg-success text-white" style="width: 54px; height: 54px; display: flex; align-items: center; justify-content: center;">
+        <i class="fas fa-map-marked-alt fs-4"></i>
+      </div>
+      <div>
+        <h2 class="fw-extrabold text-success mb-0">{% trans "Farm Coordinates Locator" %}</h2>
+        <small class="text-muted">{% trans "Define exact physical parameters of your farm on the interactive map" %}</small>
+      </div>
+    </div>
+    <a href="{% url 'dashboard' %}" class="btn btn-outline-success btn-enterprise">
+      <i class="fas fa-arrow-left me-1"></i>{% trans "Dashboard" %}
+    </a>
+  </div>
+
+  <div class="row g-4">
+    <!-- Map Canvas column -->
+    <div class="col-lg-8">
+      <div class="enterprise-card p-0 overflow-hidden">
+        <div id="map"></div>
+      </div>
+    </div>
+
+    <!-- Detls and Action column -->
+    <div class="col-lg-4">
+      <div class="enterprise-card h-100 d-flex flex-column justify-content-between">
+        <div>
+          <h5 class="fw-bold mb-3 text-success"><i class="fas fa-info-circle me-2"></i>{% trans "Farm Coordinates Detls" %}</h5>
+          <p class="text-muted small mb-4">{% trans "Click anywhere on the interactive map canvas or drag the marker pin to set your exact farm GPS coordinates." %}</p>
+          
+          <form id="locationForm" class="enterprise-form">
+            {% csrf_token %}
+            <div class="form-group mb-3">
+              <label for="id_latitude">{% trans "Latitude" %}</label>
+              <input type="number" step="any" id="id_latitude" class="form-control" readonly value="{{ location.latitude|default:default_latitude }}">
+            </div>
+            
+            <div class="form-group mb-3">
+              <label for="id_longitude">{% trans "Longitude" %}</label>
+              <input type="number" step="any" id="id_longitude" class="form-control" readonly value="{{ location.longitude|default:default_longitude }}">
+            </div>
+
+            <div class="form-group mb-4">
+              <label for="id_address">{% trans "Farm Address / Description" %}</label>
+              <input type="text" id="id_address" class="form-control" placeholder="{% trans 'e.g. Nashik district, Maharashtra' %}" value="{{ location.address|default:'' }}">
+            </div>
+          </form>
+
+          <div class="alert alert-info small mb-4" style="border-radius: var(--border-radius-md); border-color: var(--border-color) !important; background-color: var(--secondary-light); color: var(--secondary);">
+            <i class="fas fa-info-circle me-1"></i> {% trans "Your weather widgets and market listings on dashboard will automatically synchronize with forecasts generated for this location!" %}
+          </div>
+        </div>
+
+        <button type="button" id="saveLocationBtn" class="btn btn-success btn-enterprise w-100 py-3 fw-bold fs-6">
+          <i class="fas fa-save me-2"></i> {% trans "SAVE FARM LOCATION" %}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet Map JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  (function() {
+    const latInput = document.getElementById('id_latitude');
+    const lonInput = document.getElementById('id_longitude');
+    const addressInput = document.getElementById('id_address');
+    const saveBtn = document.getElementById('saveLocationBtn');
+    
+    let initialLat = parseFloat(latInput.value) || parseFloat("{{ default_latitude|default:'21.1458' }}");
+    let initialLon = parseFloat(lonInput.value) || parseFloat("{{ default_longitude|default:'79.0882' }}");
+    
+    const map = L.map('map').setView([initialLat, initialLon], 10);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    
+    const marker = L.marker([initialLat, initialLon], {
+      draggable: true
+    }).addTo(map);
+    
+    {% if not location %}
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(position => {
+        const userLat = position.coords.latitude;
+        const userLon = position.coords.longitude;
+        map.setView([userLat, userLon], 13);
+        marker.setLatLng([userLat, userLon]);
+        latInput.value = userLat.toFixed(6);
+        lonInput.value = userLon.toFixed(6);
+      });
+    }
+    {% endif %}
+    
+    map.on('click', function(e) {
+      marker.setLatLng(e.latlng);
+      latInput.value = e.latlng.lat.toFixed(6);
+      lonInput.value = e.latlng.lng.toFixed(6);
+    });
+    
+    marker.on('dragend', function(e) {
+      const latlng = marker.getLatLng();
+      latInput.value = latlng.lat.toFixed(6);
+      lonInput.value = latlng.lng.toFixed(6);
+    });
+    
+    saveBtn.addEventListener('click', function() {
+      const lat = parseFloat(latInput.value);
+      const lon = parseFloat(lonInput.value);
+      const address = addressInput.value.trim();
+      
+      const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+      
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Saving...';
+      
+      fetch('/api/save-location/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': csrf
+        },
+        body: JSON.stringify({
+          latitude: lat,
+          longitude: lon,
+          address: address
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<i class="fas fa-save me-2"></i> SAVE FARM LOCATION';
+        
+        if (data.error) {
+          alert("Error: " + data.error);
+        } else {
+          localStorage.setItem('kisanmitra_location', JSON.stringify({
+            city: data.city || address.split(',')[0].trim(),
+            state: data.state || (address.split(',')[1] ? address.split(',')[1].trim() : ''),
+            lat: lat,
+            lon: lon
+          }));
+          alert("Farm coordinates saved successfully!");
+          window.location.reload();
+        }
+      })
+      .catch(err => {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '<i class="fas fa-save me-2"></i> SAVE FARM LOCATION';
+        alert("Server communication error: " + err);
+      });
+    });
+  })();
+</script>
+{% endblock %}

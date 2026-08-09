@@ -1,0 +1,456 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Marketplace" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0 text-start" style="max-width: 1100px;">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fas fa-store text-success me-2"></i>{% trans "AgroMarketplace" %}</h2>
+            <p class="text-secondary mb-0">{% trans "Buy or sell fresh produce, certified seeds, fertilizers, and tools directly" %}</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap mt-2 mt-sm-0">
+            <a href="{% url 'marketplace_cart' %}"
+                class="btn btn-outline-success rounded-pill px-3 btn-sm fw-bold position-relative"
+                style="border-color: var(--primary); color: var(--primary); height: 38px; display: inline-flex; align-items: center;">
+                <i class="fas fa-shopping-cart me-1"></i>{% trans "Cart" %}
+                {% if cart_count > 0 %}
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                    style="font-size: 0.7rem;">
+                    {{ cart_count }}
+                </span>
+                {% endif %}
+            </a>
+            <a href="{% url 'marketplace_my_listings' %}"
+                class="btn btn-outline-success rounded-pill px-3 btn-sm fw-bold"
+                style="border-color: var(--primary); color: var(--primary); height: 38px; display: inline-flex; align-items: center;">
+                <i class="fas fa-list me-1"></i>{% trans "My Listings" %}
+            </a>
+            <a href="{% url 'marketplace_my_orders' %}" class="btn btn-outline-success rounded-pill px-3 btn-sm fw-bold"
+                style="border-color: var(--primary); color: var(--primary); height: 38px; display: inline-flex; align-items: center;">
+                <i class="fas fa-receipt me-1"></i>{% trans "My Orders" %}
+            </a>
+            <a href="{% url 'marketplace_create' %}" class="btn btn-success rounded-pill px-4 btn-sm fw-bold shadow-sm"
+                style="background-color: var(--primary); border: none; height: 38px; display: inline-flex; align-items: center;">
+                <i class="fas fa-plus-circle me-1"></i>{% trans "Create Listing" %}
+            </a>
+        </div>
+    </div>
+
+    <!-- Marketplace Stats Section -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+            <div class="card glass-card h-100 p-3 border-0 shadow-sm text-center"
+                style="border-radius: var(--radius-md);">
+                <div class="d-flex align-items-center justify-content-center bg-success-subtle text-success rounded-circle mx-auto mb-2"
+                    style="width: 48px; height: 48px;">
+                    <i class="fas fa-boxes fs-5"></i>
+                </div>
+                <h4 class="fw-bold text-dark mb-0">{{ total_listings_count }}</h4>
+                <p class="text-secondary small mb-0">Total Listings</p>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card glass-card h-100 p-3 border-0 shadow-sm text-center"
+                style="border-radius: var(--radius-md);">
+                <div class="d-flex align-items-center justify-content-center bg-primary-subtle text-primary rounded-circle mx-auto mb-2"
+                    style="width: 48px; height: 48px;">
+                    <i class="fas fa-users fs-5"></i>
+                </div>
+                <h4 class="fw-bold text-dark mb-0">{{ active_farmers_count }}</h4>
+                <p class="text-secondary small mb-0">Active Farmers</p>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card glass-card h-100 p-3 border-0 shadow-sm text-center"
+                style="border-radius: var(--radius-md);">
+                <div class="d-flex align-items-center justify-content-center bg-info-subtle text-info rounded-circle mx-auto mb-2"
+                    style="width: 48px; height: 48px;">
+                    <i class="fas fa-check-circle fs-5"></i>
+                </div>
+                <h4 class="fw-bold text-dark mb-0">{{ orders_completed_count }}</h4>
+                <p class="text-secondary small mb-0">Orders Completed</p>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card glass-card h-100 p-3 border-0 shadow-sm text-center"
+                style="border-radius: var(--radius-md);">
+                <div class="d-flex align-items-center justify-content-center bg-warning-subtle text-warning rounded-circle mx-auto mb-2"
+                    style="width: 48px; height: 48px;">
+                    <i class="fas fa-star fs-5"></i>
+                </div>
+                <h4 class="fw-bold text-dark mb-0">
+                    {% if average_rating == "No ratings yet" %}
+                    —
+                    {% else %}
+                    {{ average_rating }}<span style="font-size: 0.8rem;" class="text-muted">/5</span>
+                    {% endif %}
+                </h4>
+                <p class="text-secondary small mb-0">Average Rating</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category selector chips bar -->
+    <div class="d-flex gap-2 overflow-x-auto pb-3 mb-4" style="scrollbar-width: thin;">
+        <a href="#" onclick="selectCategory(''); return false;"
+            class="marketplace-cat-chip {% if not category %}active{% endif %}">
+            <i class="fas fa-border-all"></i><span>All</span>
+        </a>
+        <a href="#" onclick="selectCategory('Seeds'); return false;"
+            class="marketplace-cat-chip {% if category == 'Seeds' %}active{% endif %}">
+            <i class="fas fa-seedling text-success"></i><span>Seeds</span>
+        </a>
+        <a href="#" onclick="selectCategory('Fertilizers'); return false;"
+            class="marketplace-cat-chip {% if category == 'Fertilizers' %}active{% endif %}">
+            <i class="fas fa-leaf text-success"></i><span>Fertilizers</span>
+        </a>
+        <a href="#" onclick="selectCategory('Pesticides'); return false;"
+            class="marketplace-cat-chip {% if category == 'Pesticides' %}active{% endif %}">
+            <i class="fas fa-bug text-danger"></i><span>Pesticides</span>
+        </a>
+        <a href="#" onclick="selectCategory('Grains'); return false;"
+            class="marketplace-cat-chip {% if category == 'Grains' %}active{% endif %}">
+            <i class="fas fa-wheat-awn text-warning"></i><span>Grains</span>
+        </a>
+        <a href="#" onclick="selectCategory('Vegetables'); return false;"
+            class="marketplace-cat-chip {% if category == 'Vegetables' %}active{% endif %}">
+            <i class="fas fa-carrot text-warning"></i><span>Vegetables</span>
+        </a>
+        <a href="#" onclick="selectCategory('Fruits'); return false;"
+            class="marketplace-cat-chip {% if category == 'Fruits' %}active{% endif %}">
+            <i class="fas fa-apple-whole text-danger"></i><span>Fruits</span>
+        </a>
+    </div>
+
+    <!-- Featured Products Section -->
+    {% if featured_listings %}
+    <div class="mb-4 text-start">
+        <h5 class="fw-bold text-success mb-3"><i class="fas fa-star text-warning me-2"></i>{% trans "Featured Products"
+            %}</h5>
+        <div class="row g-3">
+            {% for item in featured_listings %}
+            <div class="col-12 col-sm-6 col-md-4">
+                <div class="card glass-card h-100 p-0 overflow-hidden d-flex flex-row"
+                    style="border-radius: var(--radius-md); border-left: 4px solid var(--warning) !important;">
+                    <div
+                        style="width: 100px; height: 100%; overflow: hidden; background: var(--bg-primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                        {% if item.images.first %}
+                        <img src="{{ item.images.first.image.url }}" alt="{{ item.crop_name }}"
+                            style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                        <i class="fas fa-box fa-2x text-success opacity-50"></i>
+                        {% endif %}
+                    </div>
+                    <div class="p-3 d-flex flex-column justify-content-between flex-grow-1 min-width-0">
+                        <div>
+                            <h6 class="fw-bold text-dark mb-1 text-truncate">{{ item.crop_name }}</h6>
+                            <h6 class="text-success fw-bold mb-1">₹{{ item.price }} / {{ item.quantity }}</h6>
+                            <p class="text-muted small mb-0 text-truncate"><i
+                                    class="fas fa-map-marker-alt text-danger me-1"></i>{{ item.location }}</p>
+                        </div>
+                        <a href="{% url 'marketplace_detail' item.pk %}"
+                            class="btn btn-sm btn-outline-success rounded-pill fw-bold py-0 mt-2 align-self-start"
+                            style="font-size: 0.75rem;">View Details</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% else %}
+    <div class="mb-4 text-start">
+        <h5 class="fw-bold text-success mb-2"><i class="fas fa-star text-warning me-2"></i>{% trans "Featured Products"
+            %}</h5>
+        <div class="card glass-card p-3 text-center border-0 shadow-sm" style="border-radius: var(--radius-md);">
+            <p class="text-muted small mb-0">No featured products yet.</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Search & Filter bar -->
+    <div class="card glass-card border-0 mb-4">
+        <div class="card-body p-3">
+            <form method="get" id="marketplace-filter-form" class="row g-3 align-items-end">
+                <div class="col-md-3 col-sm-6">
+                    <label class="form-label small fw-bold text-secondary">{% trans "Search" %}</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0"
+                            style="border-radius: var(--radius-pill) 0 0 var(--radius-pill);"><i
+                                class="fas fa-search text-muted"></i></span>
+                        <input type="text" name="q" class="form-control bg-light border-start-0"
+                            placeholder="{% trans 'Search crops, seeds...' %}" value="{{ query }}"
+                            style="border-radius: 0 var(--radius-pill) var(--radius-pill) 0; height: 42px;">
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-3 col-6">
+                    <label class="form-label small fw-bold text-secondary">{% trans "Category" %}</label>
+                    <select name="category" id="category-select" class="form-select"
+                        style="border-radius: var(--radius-md); height: 42px;">
+                        <option value="">{% trans "All Categories" %}</option>
+                        {% for cat in db_categories %}
+                        <option value="{{ cat }}" {% if category == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 col-sm-3 col-6">
+                    <label class="form-label small fw-bold text-secondary">{% trans "Location" %}</label>
+                    <select name="location" class="form-select" style="border-radius: var(--radius-md); height: 42px;">
+                        <option value="">{% trans "All Locations" %}</option>
+                        {% for loc in db_locations %}
+                        <option value="{{ loc }}" {% if location == loc %}selected{% endif %}>{{ loc }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-1.5 col-sm-3 col-6">
+                    <label class="form-label small fw-bold text-secondary">{% trans "Min Price (₹)" %}</label>
+                    <input type="number" name="min_price" class="form-control" value="{{ min_price }}" placeholder="Min"
+                        style="border-radius: var(--radius-md); height: 42px;">
+                </div>
+                <div class="col-md-1.5 col-sm-3 col-6">
+                    <label class="form-label small fw-bold text-secondary">{% trans "Max Price (₹)" %}</label>
+                    <input type="number" name="max_price" class="form-control" value="{{ max_price }}" placeholder="Max"
+                        style="border-radius: var(--radius-md); height: 42px;">
+                </div>
+                <div class="col-md-2 col-sm-3 col-6">
+                    <label class="form-label small fw-bold text-secondary">{% trans "Organic" %}</label>
+                    <select name="organic" class="form-select" style="border-radius: var(--radius-md); height: 42px;">
+                        <option value="">{% trans "Any" %}</option>
+                        <option value="yes" {% if organic == 'yes' %}selected{% endif %}>{% trans "Organic Only" %}
+                        </option>
+                    </select>
+                </div>
+                <div class="col-md-2 col-sm-3 col-6">
+                    <label class="form-label small fw-bold text-secondary">{% trans "Verified Seller" %}</label>
+                    <select name="verified" class="form-select" style="border-radius: var(--radius-md); height: 42px;">
+                        <option value="">{% trans "Any" %}</option>
+                        <option value="yes" {% if verified_only %}selected{% endif %}>{% trans "Verified Only" %}
+                        </option>
+                    </select>
+                </div>
+                <div class="col-md-2 col-sm-3 col-6">
+                    <label class="form-label small fw-bold text-secondary">{% trans "Sort By" %}</label>
+                    <select name="sort_by" class="form-select" style="border-radius: var(--radius-md); height: 42px;">
+                        <option value="">{% trans "Default" %}</option>
+                        <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>{% trans "Newest" %}
+                        </option>
+                        <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>{% trans "Lowest Price" %}</option>
+                        <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>{% trans "Highest Price" %}</option>
+                        <option value="best_rated" {% if sort_by == 'best_rated' %}selected{% endif %}>{% trans "Best Rated" %}</option>
+                    </select>
+                </div>
+                <div class="col-md-3 col-sm-6 col-12 ms-auto d-flex gap-2">
+                    <button type="submit" class="btn btn-success flex-grow-1 fw-bold shadow-sm"
+                        style="border-radius: var(--radius-pill); height: 42px; background-color: var(--primary); border: none;">
+                        <i class="fas fa-filter me-1"></i>{% trans "Apply" %}
+                    </button>
+                    <a href="{% url 'marketplace_list' %}" class="btn btn-outline-secondary fw-bold"
+                        style="border-radius: var(--radius-pill); height: 42px; display: inline-flex; align-items: center; justify-content: center; width: 100px;">
+                        {% trans "Reset" %}
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Listings Grid -->
+    <div class="row g-4">
+        {% for listing in page_obj %}
+        <div class="col-12 col-md-6 col-lg-4">
+            <div
+                class="card glass-card h-100 marketplace-card p-0 d-flex flex-column justify-content-between overflow-hidden">
+                <div class="marketplace-img-wrapper"
+                    style="height: 180px; overflow: hidden; background: var(--bg-primary); display: flex; align-items: center; justify-content: center;">
+                    {% if listing.images.first %}
+                    <img src="{{ listing.images.first.image.url }}" alt="{{ listing.crop_name }}"
+                        style="width: 100%; height: 100%; object-fit: cover;">
+                    {% else %}
+                    <div class="text-center text-muted">
+                        <i class="fas fa-box fa-3x text-success opacity-50 mb-2"></i>
+                        <div class="small">No Image Available</div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="p-3 d-flex flex-column justify-content-between flex-grow-1 text-start">
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <h6 class="fw-bold text-dark mb-0 text-truncate" style="font-size: 1.05rem;"
+                                title="{{ listing.crop_name }}">{{ listing.crop_name }}</h6>
+                            {% if listing.is_organic %}
+                            <span
+                                class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 rounded-pill"
+                                style="font-size: 0.65rem;">Organic</span>
+                            {% endif %}
+                        </div>
+
+                        <!-- Rating display -->
+                        <div class="d-flex align-items-center mb-2">
+                            {% if listing.average_rating %}
+                            <span class="text-warning small me-1">
+                                <i class="fas fa-star"></i>
+                            </span>
+                            <span class="small fw-bold text-dark">{{ listing.average_rating|floatformat:1 }}</span>
+                            <span class="small text-muted ms-1">({{ listing.reviews.count }})</span>
+                            {% else %}
+                            <span class="text-muted small" style="font-size: 0.75rem;">No ratings yet</span>
+                            {% endif %}
+                        </div>
+
+                        <h5 class="text-success fw-bold mb-2">₹{{ listing.price|floatformat:2 }} <span
+                                class="fs-6 text-muted fw-normal">/ {{ listing.quantity }}</span></h5>
+
+                        <p class="text-muted small mb-2"><i class="fas fa-map-marker-alt text-danger me-1"></i> {{
+                            listing.location }}</p>
+                        <p class="text-muted small text-truncate mb-0" style="max-height: 40px;">{{ listing.description
+                            }}</p>
+                    </div>
+
+                    <div class="border-top pt-3 mt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2" style="font-size: 0.8rem;">
+                            <span class="text-secondary"><i class="fas fa-user-circle me-1"></i>{{
+                                listing.seller.username }}</span>
+                            <span class="text-secondary"><i class="fas fa-cubes me-1"></i>Stock: {{ listing.stock
+                                }}</span>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'marketplace_detail' listing.pk %}"
+                                class="btn btn-outline-secondary btn-sm rounded-pill fw-bold"
+                                style="font-size: 0.75rem; flex: 1; text-align: center;">Details</a>
+                            {% if listing.seller != request.user %}
+                            <form action="{% url 'cart_add' listing.pk %}" method="post"
+                                style="margin: 0; display: inline; flex: 1.5;">
+                                {% csrf_token %}
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit" class="btn btn-outline-success btn-sm w-100 rounded-pill fw-bold"
+                                    style="font-size: 0.75rem; border-color: var(--primary); color: var(--primary);">
+                                    <i class="fas fa-cart-plus me-1"></i>Cart
+                                </button>
+                            </form>
+                            <a href="{% url 'marketplace_checkout' %}?buy_now=1&listing_id={{ listing.pk }}&quantity=1"
+                                class="btn btn-success btn-sm rounded-pill fw-bold text-center"
+                                style="font-size: 0.75rem; flex: 1.5; background-color: var(--primary); border: none; display: inline-flex; align-items: center; justify-content: center;">
+                                <i class="fas fa-bolt me-1"></i>Buy Now
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="card glass-card py-5 text-center border-0 shadow-sm"
+                style="border-radius: var(--radius-lg); background-color: var(--bg-card);">
+                <svg class="mx-auto mb-4 text-success opacity-50" width="80" height="80" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path
+                        d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+                    <path d="m3.3 7 8.7 5 8.7-5" />
+                    <path d="M12 22V12" />
+                </svg>
+                <h4 class="fw-bold text-dark mb-2">{% trans "No Listings Match Your Filters" %}</h4>
+                <p class="text-secondary small mx-auto mb-4" style="max-width: 400px;">
+                    {% trans "We couldn't find any products matching your current search parameters. Try expanding your
+                    search or clearing active filters." %}
+                </p>
+                <div class="d-flex justify-content-center gap-2">
+                    <a href="{% url 'marketplace_list' %}" class="btn btn-outline-success rounded-pill px-4 fw-bold"
+                        style="border-color: var(--primary); color: var(--primary);">
+                        <i class="fas fa-undo me-1"></i>{% trans "Reset Filters" %}
+                    </a>
+                    <a href="{% url 'marketplace_create' %}" class="btn btn-success rounded-pill px-4 fw-bold"
+                        style="background-color: var(--primary); border: none;">
+                        <i class="fas fa-plus-circle me-1"></i>{% trans "Create Listing" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link rounded-pill px-3 me-2 border-0 bg-light text-success fw-bold"
+                    href="?page=1{% if query %}&q={{ query }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if organic %}&organic={{ organic }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}">&laquo;
+                    First</a></li>
+            <li class="page-item"><a class="page-link rounded-pill px-3 me-2 border-0 bg-light text-success fw-bold"
+                    href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if organic %}&organic={{ organic }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}">Previous</a>
+            </li>
+            {% endif %}
+
+            <li class="page-item disabled"><span
+                    class="page-link rounded-pill px-3 me-2 border-0 bg-success text-white fw-bold">Page {{
+                    page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+
+            {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link rounded-pill px-3 me-2 border-0 bg-light text-success fw-bold"
+                    href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if organic %}&organic={{ organic }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}">Next</a>
+            </li>
+            <li class="page-item"><a class="page-link rounded-pill px-3 me-2 border-0 bg-light text-success fw-bold"
+                    href="?page={{ page_obj.paginator.num_pages }}{% if query %}&q={{ query }}{% endif %}{% if category %}&category={{ category }}{% endif %}{% if organic %}&organic={{ organic }}{% endif %}{% if min_price %}&min_price={{ min_price }}{% endif %}{% if max_price %}&max_price={{ max_price }}{% endif %}">Last
+                    &raquo;</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+    <!-- Trending Categories -->
+    <div class="mt-5 mb-4 text-start">
+        <h4 class="fw-bold text-dark mb-1"><i class="fas fa-fire text-danger me-2"></i>{% trans "Trending Categories" %}
+        </h4>
+        <p class="text-secondary small mb-4">{% trans "Explore what other farmers are buying and selling right now" %}
+        </p>
+
+        <div class="row g-3">
+            {% for cat in trending_categories %}
+            <div class="col-6 col-sm-4 col-md-2">
+                <a href="?category={{ cat.name }}" class="text-decoration-none">
+                    <div class="card glass-card h-100 p-3 border-0 shadow-sm text-center card-hover-lift"
+                        style="border-radius: var(--radius-md); transition: transform 0.2s ease, box-shadow 0.2s ease;">
+                        <div class="d-flex align-items-center justify-content-center mx-auto mb-2 text-success rounded-circle"
+                            style="width: 48px; height: 48px; background-color: var(--primary-subtle);">
+                            {% if cat.name == 'Seeds' %}
+                            <i class="fas fa-seedling fs-5"></i>
+                            {% elif cat.name == 'Fertilizers' %}
+                            <i class="fas fa-leaf fs-5"></i>
+                            {% elif cat.name == 'Pesticides' %}
+                            <i class="fas fa-bug fs-5"></i>
+                            {% elif cat.name == 'Grains' %}
+                            <i class="fas fa-wheat-awn fs-5"></i>
+                            {% elif cat.name == 'Vegetables' %}
+                            <i class="fas fa-carrot fs-5"></i>
+                            {% elif cat.name == 'Fruits' %}
+                            <i class="fas fa-apple-whole fs-5"></i>
+                            {% else %}
+                            <i class="fas fa-box fs-5"></i>
+                            {% endif %}
+                        </div>
+                        <h6 class="fw-bold text-dark mb-1" style="font-size: 0.9rem;">{{ cat.name }}</h6>
+                        <span class="badge bg-secondary-subtle text-secondary rounded-pill px-2 py-0.5"
+                            style="font-size: 0.7rem;">{{ cat.count }} {% trans "items" %}</span>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+    function selectCategory(catName) {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (catName) {
+            urlParams.set('category', catName);
+        } else {
+            urlParams.delete('category');
+        }
+        urlParams.delete('page');
+        const queryStr = urlParams.toString();
+        window.location.href = queryStr ? `${window.location.pathname}?${queryStr}` : window.location.pathname;
+    }
+</script>
+{% endblock %}

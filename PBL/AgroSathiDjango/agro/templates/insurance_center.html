@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Insurance Center" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0 text-start" style="max-width: 1100px;">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fas fa-shield-alt text-success me-2"></i>{% trans "Insurance Center" %}</h2>
+            <p class="text-secondary mb-0">{% trans "Protect your crops against natural calamities and manage active insurance policies" %}</p>
+        </div>
+        <div class="d-flex gap-2 mt-2 mt-sm-0">
+            <button type="button" class="btn btn-danger rounded-pill px-4 btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#claimModal">
+                <i class="fas fa-exclamation-triangle me-1"></i>{% trans "File Damage Claim" %}
+            </button>
+            <a href="{% url 'unified_orders' %}#insurance" class="btn btn-outline-success rounded-pill px-4 btn-sm fw-bold" style="border-color: var(--primary); color: var(--primary);">
+                <i class="fas fa-history me-1"></i>{% trans "Track Claims" %}
+            </a>
+        </div>
+    </div>
+
+    <!-- Category Tabs -->
+    <ul class="nav nav-tabs mb-4 border-0" id="insTabs" style="border-bottom: 2px solid var(--border-color) !important;">
+      <li class="nav-item">
+        <button class="nav-link {% if tab == 'crop' or not tab %}active{% endif %}" id="crop-tab" data-bs-toggle="tab" data-bs-target="#cropPane" type="button">{% trans "Crop Insurance" %}</button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link {% if tab == 'calculator' %}active{% endif %}" id="calculator-tab" data-bs-toggle="tab" data-bs-target="#calcPane" type="button">{% trans "Premium Calculator" %}</button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link {% if tab == 'other' %}active{% endif %}" id="other-tab" data-bs-toggle="tab" data-bs-target="#otherPane" type="button">{% trans "Other Plans" %}</button>
+      </li>
+    </ul>
+
+    <div class="tab-content" id="insTabsContent">
+        <!-- 1. Crop Insurance Tab -->
+        <div class="tab-pane fade {% if tab == 'crop' or not tab %}show active{% endif %}" id="cropPane" role="tabpanel">
+            <div class="row g-4">
+                {% for plan in plans %}
+                <div class="col-md-6">
+                    <div class="card glass-card h-100 p-4 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h5 class="fw-bold text-dark mb-1">{{ plan.name }}</h5>
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill small">{{ plan.provider }}</span>
+                                </div>
+                                <div class="text-end">
+                                    <span class="d-block text-muted small">{% trans "Premium Rate" %}</span>
+                                    <span class="fs-4 fw-bold text-success">{{ plan.premium_rate }}%</span>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3 border-top pt-2 small text-muted text-start">
+                                <p class="mb-1"><strong>Coverage:</strong> {{ plan.coverage }}</p>
+                                <p class="mb-1"><strong>Benefits:</strong> {{ plan.benefits }}</p>
+                                <p class="mb-0"><strong>Eligibility:</strong> {{ plan.eligibility }}</p>
+                            </div>
+                        </div>
+                        
+                        <form method="post" class="mt-3">
+                            {% csrf_token %}
+                            <input type="hidden" name="plan_id" value="{{ plan.id }}">
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-success w-100 rounded-pill fw-bold" style="background-color: var(--primary); border: none;" onclick="return confirm('Confirm applying for this policy?')">{% trans "Apply Now" %}</button>
+                                <button type="button" class="btn btn-outline-secondary rounded-pill px-3" onclick="alert('Claim process details:\n\n' + '{{ plan.claim_process }}')">{% trans "Details" %}</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12">
+                    <div class="card glass-card border-0 py-5 text-center">
+                        <i class="fas fa-shield-halved fa-4x text-muted mb-3" style="opacity: 0.5;"></i>
+                        <h5 class="fw-bold">{% trans "No Insurance Plans Listed" %}</h5>
+                        <p class="text-secondary small">{% trans "Standard government crop insurance options will update soon." %}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 2. Premium Calculator Tab -->
+        <div class="tab-pane fade {% if tab == 'calculator' %}show active{% endif %}" id="calcPane" role="tabpanel">
+            <div class="card glass-card p-4 mx-auto text-start" style="max-width: 600px;">
+                <h5 class="fw-bold text-success mb-3"><i class="fas fa-calculator me-2"></i>{% trans "PMFBY Premium Estimator" %}</h5>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="insuredValue" class="form-label fw-bold small text-secondary">Sum Insured Value (₹ per hectare)</label>
+                        <input type="number" id="insuredValue" class="form-control" value="100000" style="border-radius: var(--radius-md); height: 42px;">
+                    </div>
+                    <div class="col-12">
+                        <label for="cropCategory" class="form-label fw-bold small text-secondary">Crop Category & Season</label>
+                        <select id="cropCategory" class="form-select" style="border-radius: var(--radius-md); height: 42px;">
+                            <option value="2.0">Kharif Crops (Food grains & oilseeds) — 2.0%</option>
+                            <option value="1.5">Rabi Crops (Wheat, Barley, Gram) — 1.5%</option>
+                            <option value="5.0">Commercial / Horticultural Crops (Sugarcane, Fruits) — 5.0%</option>
+                        </select>
+                    </div>
+                    <div class="col-12 mt-4">
+                        <button type="button" class="btn btn-success w-100 fw-bold" style="border-radius: var(--radius-pill); height: 42px; background-color: var(--primary); border: none;" onclick="calculatePremium()">
+                            Calculate Premium Breakup
+                        </button>
+                    </div>
+                </div>
+
+                <div class="row mt-4 text-start border-top pt-3 g-3" id="premiumResult" style="display: none;">
+                    <div class="col-6">
+                        <span class="text-muted small d-block mb-0.5">Total Actuarial Premium</span>
+                        <h5 class="fw-bold text-dark" id="totalPremium">₹0.00</h5>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted small d-block mb-0.5">Farmer Share (Payable)</span>
+                        <h5 class="fw-bold text-success" id="farmerShare">₹0.00</h5>
+                    </div>
+                    <div class="col-12 bg-light p-3 rounded-3 mt-3">
+                        <span class="text-muted small d-block mb-0.5">Government Subsidy (Central + State Share)</span>
+                        <h4 class="fw-bold text-primary mb-0" id="govSubsidy">₹0.00</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Other Plans Tab -->
+        <div class="tab-pane fade {% if tab == 'other' %}show active{% endif %}" id="otherPane" role="tabpanel">
+            <form method="get" action="{% url 'insurance_center' %}" class="row g-2 mb-4 align-items-end text-start">
+                <input type="hidden" name="tab" value="other">
+                <div class="col-md-5">
+                    <label class="form-label small fw-bold text-secondary">Search Plans</label>
+                    <input type="text" name="other_search" class="form-control" value="{{ other_search }}" placeholder="Search by name, provider, or coverage..." style="border-radius: var(--radius-md); height: 42px;">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-bold text-secondary">Category</label>
+                    <select name="other_category" class="form-select" style="border-radius: var(--radius-md); height: 42px;">
+                        <option value="all" {% if other_category == 'all' or not other_category %}selected{% endif %}>All Categories</option>
+                        <option value="weather" {% if other_category == 'weather' %}selected{% endif %}>Weather-Based</option>
+                        <option value="horticultural" {% if other_category == 'horticultural' %}selected{% endif %}>Horticultural</option>
+                        <option value="livestock" {% if other_category == 'livestock' %}selected{% endif %}>Livestock/Animal</option>
+                        <option value="other" {% if other_category == 'other' %}selected{% endif %}>Other Plans</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-success w-100 fw-bold" style="border-radius: var(--radius-pill); height: 42px; background-color: var(--primary); border: none;">
+                        <i class="fas fa-search me-1"></i> Search
+                    </button>
+                </div>
+            </form>
+
+            <div class="row g-4 text-start">
+                {% for plan in other_plans %}
+                <div class="col-md-6">
+                    <div class="card glass-card h-100 p-4 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <div>
+                                    <h5 class="fw-bold text-dark mb-1">{{ plan.name }}</h5>
+                                    <div class="d-flex gap-2 align-items-center flex-wrap">
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 rounded-pill small">{{ plan.provider }}</span>
+                                        <span class="badge bg-secondary-subtle text-secondary px-2 py-0.5 rounded-pill small">{{ plan.get_category_display }}</span>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <span class="d-block text-muted small">{% trans "Premium Rate" %}</span>
+                                    <span class="fs-4 fw-bold text-success">{{ plan.premium_rate }}%</span>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3 border-top pt-2 small text-muted">
+                                <p class="mb-1"><strong>Coverage:</strong> {{ plan.coverage|truncatechars:100 }}</p>
+                                <p class="mb-1"><strong>Benefits:</strong> {{ plan.benefits|truncatechars:100 }}</p>
+                            </div>
+                        </div>
+                        
+                        <form method="post" class="mt-3">
+                            {% csrf_token %}
+                            <input type="hidden" name="plan_id" value="{{ plan.id }}">
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-success w-100 rounded-pill fw-bold" style="background-color: var(--primary); border: none;" onclick="return confirm('Confirm applying for this policy?')">{% trans "Apply Now" %}</button>
+                                <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#detailModal{{ plan.id }}">{% trans "Details" %}</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Detail Modal for other plans -->
+                <div class="modal fade" id="detailModal{{ plan.id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content glass-card p-4 border" style="border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(20px);">
+                            <div class="modal-header border-0 pb-0">
+                                <h5 class="modal-title fw-bold text-success"><i class="fas fa-shield-alt me-2"></i>{{ plan.name }}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body text-start mt-3">
+                                <p><strong>Provider:</strong> {{ plan.provider }}</p>
+                                <p><strong>Premium Rate:</strong> {{ plan.premium_rate }}%</p>
+                                <p><strong>Category:</strong> {{ plan.get_category_display }}</p>
+                                <p><strong>Coverage:</strong> {{ plan.coverage }}</p>
+                                <p><strong>Benefits:</strong> {{ plan.benefits }}</p>
+                                <p><strong>Eligibility:</strong> {{ plan.eligibility }}</p>
+                                <p><strong>Claim Process:</strong> {{ plan.claim_process }}</p>
+                            </div>
+                            <div class="modal-footer border-0">
+                                <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-bold" data-bs-dismiss="modal">Close</button>
+                                <form method="post" class="d-inline">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="plan_id" value="{{ plan.id }}">
+                                    <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold" style="background-color: var(--primary); border: none;" onclick="return confirm('Confirm applying for this policy?')">{% trans "Apply Now" %}</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12 text-center py-5">
+                    <i class="fas fa-search fa-4x text-muted mb-3" style="opacity: 0.5;"></i>
+                    <h5 class="fw-bold">{% trans "No matching plans found" %}</h5>
+                    <p class="text-secondary small">{% trans "Try adjusting your search query or category filter." %}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Crop Damage Claim Submission Modal -->
+<div class="modal fade" id="claimModal" tabindex="-1" aria-labelledby="claimModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card p-4 border" style="border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(20px);">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-danger" id="claimModalLabel"><i class="fas fa-exclamation-triangle me-2"></i>{% trans "File Crop Damage Claim" %}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            
+            <form action="{% url 'file_insurance_claim' %}" method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body text-start">
+                    
+                    <div class="mb-3">
+                        <label for="policySelect" class="form-label small fw-bold">Select Active Insurance Policy</label>
+                        <select name="policy_id" id="policySelect" class="form-select" required style="border-radius: var(--radius-md); height: 42px;">
+                            <option value="" disabled selected>-- Select Policy --</option>
+                            {% for policy in active_policies %}
+                            <option value="{{ policy.id }}">{{ policy.plan.name }} (ID: {{ policy.tracking_id }})</option>
+                            {% endfor %}
+                        </select>
+                        {% if not active_policies %}
+                        <div class="text-danger small mt-1"><i class="fas fa-info-circle me-1"></i>You do not have any approved active policies. Register a policy first and wait for approval.</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="dateOfDamage" class="form-label small fw-bold">Date of Damage / Loss Event</label>
+                        <input type="date" name="date_of_damage" id="dateOfDamage" class="form-control" required style="border-radius: var(--radius-md); height: 42px;">
+                    </div>
+                    
+                    <div class="row g-2 mb-3">
+                        <label class="form-label small fw-bold d-block mb-0">GPS Location Capture (Real Coordinates)</label>
+                        <div class="col-6">
+                            <input type="text" name="latitude" id="claimLat" class="form-control" placeholder="Latitude" readonly required style="border-radius: var(--radius-md); height: 42px;">
+                        </div>
+                        <div class="col-6">
+                            <input type="text" name="longitude" id="claimLon" class="form-control" placeholder="Longitude" readonly required style="border-radius: var(--radius-md); height: 42px;">
+                        </div>
+                        <div class="col-12">
+                            <button type="button" class="btn btn-outline-danger btn-sm w-100 fw-bold mt-1" onclick="detectGPS()">
+                                <i class="fas fa-location-crosshairs me-1"></i>Detect GPS Coordinates via Browser
+                            </button>
+                            <span class="text-success small mt-1 d-none" id="gpsSuccess"><i class="fas fa-check-circle me-1"></i>Location fetched successfully!</span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="claimDesc" class="form-label small fw-bold">Description of Damage / Cause of Loss</label>
+                        <textarea name="description" id="claimDesc" rows="3" class="form-control" placeholder="Explain how the damage occurred (e.g., Heavy Rainfall, Locust attack)" required style="border-radius: var(--radius-md);"></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="claimImages" class="form-label small fw-bold">Upload Farm Damage Images (Multiple uploads allowed)</label>
+                        <input type="file" name="claim_images" id="claimImages" class="form-control" multiple required style="border-radius: var(--radius-md);">
+                        <span class="text-muted small">Please upload clear photos showing crop loss.</span>
+                    </div>
+
+                    <div class="text-end">
+                        <button type="button" class="btn btn-outline-secondary rounded-pill px-4 fw-bold me-2" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger rounded-pill px-4 fw-bold" {% if not active_policies %}disabled{% endif %}>Submit Claim</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Tab switching controls
+    const triggerEl = document.querySelectorAll('#insTabs button');
+    triggerEl.forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        const tab = new bootstrap.Tab(el);
+        tab.show();
+      });
+    });
+  });
+
+  function calculatePremium() {
+    const sumInsured = parseFloat(document.getElementById('insuredValue').value);
+    const rate = parseFloat(document.getElementById('cropCategory').value);
+
+    if (sumInsured && rate) {
+        const total = (sumInsured * rate) / 100;
+        
+        // Farmer pays 2% for Kharif, 1.5% for Rabi, or 5% commercial.
+        // PMFBY rules dictate that the premium is heavily subsidized.
+        // Let's assume the farmer's share is the calculated total premium if it falls under PMFBY rate caps, 
+        // or a fixed fraction (e.g. 20% of premium, with govt paying 80% subsidy).
+        // Let's model a standard 75% subsidy:
+        const farmerShare = total * 0.25;
+        const subsidy = total * 0.75;
+
+        document.getElementById('totalPremium').textContent = '₹' + total.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        document.getElementById('farmerShare').textContent = '₹' + farmerShare.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        document.getElementById('govSubsidy').textContent = '₹' + subsidy.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        document.getElementById('premiumResult').style.display = 'flex';
+    }
+  }
+
+  function detectGPS() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(position => {
+            document.getElementById('claimLat').value = position.coords.latitude.toFixed(6);
+            document.getElementById('claimLon').value = position.coords.longitude.toFixed(6);
+            document.getElementById('gpsSuccess').classList.remove('d-none');
+        }, err => {
+            alert('Unable to capture GPS coordinates. Please grant location permissions to your browser.');
+        });
+    } else {
+        alert('Geolocation is not supported by your browser.');
+    }
+  }
+</script>
+{% endblock %}

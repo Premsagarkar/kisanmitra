@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'equipment_list' %}">Equipment Rental</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ equipment.name }}</li>
+        </ol>
+    </nav>
+
+    {% if messages %}
+    <div class="row">
+        <div class="col-12">
+            {% for msg in messages %}
+            <div class="alert alert-{{ msg.tags }} alert-dismissible fade show" role="alert">
+                {{ msg }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <!-- Machinery Gallery -->
+        <div class="col-md-6 mb-4">
+            <div id="equipmentCarousel" class="carousel slide shadow-sm rounded-4 overflow-hidden" data-bs-ride="carousel">
+                <div class="carousel-inner">
+                    {% for img in equipment.images.all %}
+                    <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                        <img src="{{ img.image.url }}" class="d-block w-100" alt="..." style="height: 400px; object-fit: cover;">
+                    </div>
+                    {% empty %}
+                    <div class="carousel-item active bg-light text-center" style="height: 400px; line-height: 400px;">
+                        <i class="fas fa-tractor fa-4x text-muted opacity-50 mt-5"></i>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if equipment.images.count > 1 %}
+                <button class="carousel-control-prev" type="button" data-bs-target="#equipmentCarousel" data-bs-slide="prev">
+                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#equipmentCarousel" data-bs-slide="next">
+                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                </button>
+                {% endif %}
+            </div>
+
+            <!-- Booking Calendar Info Card -->
+            <div class="card border-0 shadow-sm glassmorphism rounded-4 mt-4">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold mb-3"><i class="fas fa-calendar-alt text-primary me-2"></i>Currently Booked Dates</h5>
+                    {% if bookings %}
+                    <ul class="list-group list-group-flush bg-transparent">
+                        {% for b in bookings %}
+                        <li class="list-group-item bg-transparent px-0 text-muted">
+                            <i class="fas fa-circle text-danger me-2" style="font-size: 0.7rem;"></i>{{ b.start_date|date:"M d, Y" }} to {{ b.end_date|date:"M d, Y" }}
+                            <span class="badge bg-secondary-subtle text-secondary float-end rounded-pill">{{ b.status }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p class="text-muted mb-0">No bookings exist. Available immediately!</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Rent Form and Specifications -->
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 glassmorphism h-100 rounded-4">
+                <div class="card-body p-4">
+                    <h2 class="card-title text-warning fw-bold mb-2">{{ equipment.name }}</h2>
+                    <h3 class="fw-bold text-dark mb-4">₹{{ equipment.daily_rate }} <span class="fs-5 text-muted fw-normal">/ day</span></h3>
+
+                    <div class="mb-4">
+                        <h5 class="fw-bold">Specifications</h5>
+                        <p class="text-muted">{{ equipment.description }}</p>
+                    </div>
+
+                    <ul class="list-group list-group-flush mb-4 bg-transparent">
+                        <li class="list-group-item bg-transparent px-0"><i class="fas fa-tags text-warning me-2"></i> <strong>Category:</strong> {{ equipment.category }}</li>
+                        <li class="list-group-item bg-transparent px-0"><i class="fas fa-map-marker-alt text-danger me-2"></i> <strong>Location:</strong> {{ equipment.location }}</li>
+                        <li class="list-group-item bg-transparent px-0"><i class="fas fa-shield-alt text-success me-2"></i> <strong>Security Deposit:</strong> ₹{{ equipment.security_deposit }} (Refundable)</li>
+                        <li class="list-group-item bg-transparent px-0"><i class="fas fa-user text-primary me-2"></i> <strong>Owner:</strong> {{ equipment.owner.username }}</li>
+                    </ul>
+
+                    {% if equipment.owner != request.user %}
+                    <div class="card border-0 bg-warning-subtle text-warning-emphasis p-3 mb-4 rounded-3">
+                        <div class="d-flex">
+                            <i class="fas fa-wallet fs-4 me-3 mt-1"></i>
+                            <div>
+                                <h6 class="fw-bold mb-1">Wallet Payment</h6>
+                                <p class="small mb-0">Renting deductions are made directly from your virtual wallet. Rent cost + security deposit will be locked upon requesting.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form method="post" class="p-3 bg-light rounded-3 border">
+                        {% csrf_token %}
+                        <h5 class="fw-bold mb-3">Book this Equipment</h5>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold">Start Date</label>
+                                <input type="date" name="start_date" class="form-control" required>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold">End Date</label>
+                                <input type="date" name="end_date" class="form-control" required>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-warning w-100 rounded-pill text-dark fw-bold">
+                            <i class="fas fa-calendar-check me-2"></i>Request Booking
+                        </button>
+                    </form>
+                    {% else %}
+                    <div class="alert alert-info rounded-3 mb-0">
+                        <i class="fas fa-info-circle me-2"></i>You are the owner of this rental listing.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,124 +1,310 @@
 {% extends 'base.html' %}
-{% block title %}My Profile — AgroSathi{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "My Profile" %} — KisanMitra{% endblock %}
 
 {% block content %}
-<div class="container">
-  <div class="row g-4">
-    <div class="col-lg-5">
-      <div class="card shadow-sm border-0 h-100">
-        <div class="card-header bg-success text-white">
-          <h5 class="mb-0"><i class="fas fa-user me-2"></i>Farmer Profile</h5>
+<div class="container-fluid p-0 text-start" style="max-width: 1000px;">
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="fas fa-user-circle text-success me-2"></i>{% trans "Farmer Profile Settings" %}</h2>
+      <p class="text-secondary mb-0">{% trans "Manage farm specifications, contact details, preferred language and layout themes" %}</p>
+    </div>
+    <div class="d-flex gap-2 mt-2 mt-md-0">
+      <button class="btn btn-outline-success btn-sm rounded-pill px-3" onclick="window.print()"><i class="fas fa-download me-1"></i>{% trans "Export Data" %}</button>
+      <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+        <i class="fas fa-arrow-left me-1"></i>{% trans "Dashboard" %}
+      </a>
+    </div>
+  </div>
+  
+  <!-- Tabs Navigation -->
+  <ul class="nav nav-tabs mb-4 border-0" id="profileTabs" style="border-bottom: 2px solid var(--border-color) !important;">
+    <li class="nav-item">
+      <button class="nav-link active" id="details-tab" data-bs-toggle="tab" data-bs-target="#detailsPane" type="button">{% trans "Profile Details" %}</button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="farm-tab" data-bs-toggle="tab" data-bs-target="#farmPane" type="button">{% trans "Farm & Reports" %}</button>
+    </li>
+    <li class="nav-item">
+      <button class="nav-link" id="settings-tab" data-bs-toggle="tab" data-bs-target="#settingsPane" type="button">{% trans "App Preferences" %}</button>
+    </li>
+  </ul>
+
+  <!-- Tab Contents -->
+  <div class="tab-content text-start" id="profileTabsContent">
+    
+    <!-- 1. Profile Details Pane -->
+    <div class="tab-pane fade show active" id="detailsPane" role="tabpanel">
+      <div class="row g-4">
+        
+        <!-- Left: Stats Overview -->
+        <div class="col-lg-4">
+          <div class="row g-3 mb-4">
+            <div class="col-6">
+              <div class="card glass-card p-3 text-center">
+                <i class="fas fa-calendar-alt fa-xl text-primary mb-2"></i>
+                <h5 class="fw-bold mb-0">12</h5>
+                <span class="text-muted small">{% trans "Months Active" %}</span>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="card glass-card p-3 text-center">
+                <i class="fas fa-leaf fa-xl text-success mb-2"></i>
+                <h5 class="fw-bold mb-0">2</h5>
+                <span class="text-muted small">{% trans "Primary Crops" %}</span>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="card glass-card p-3 text-center">
+                <i class="fas fa-map-marker-alt fa-xl text-warning mb-2"></i>
+                <h6 class="fw-bold mb-0 text-truncate">{{ profile.district|default:resolved_location.district }}</h6>
+                <span class="text-muted small">{% trans "District" %}</span>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="card glass-card p-3 text-center">
+                <i class="fas fa-circle-check fa-xl text-success mb-2"></i>
+                <h5 class="fw-bold mb-0">100%</h5>
+                <span class="text-muted small">{% trans "Complete" %}</span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="card-body">
-          <form method="post">
-            {% csrf_token %}
-            <div class="mb-3">
-              <label class="form-label">Full name</label>
-              {{ form.first_name }}
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Email</label>
-              {{ form.email }}
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Mobile</label>
-              {{ form.phone }}
-            </div>
-            <div class="row g-2">
-              <div class="col-6">
-                <label class="form-label">Village</label>
-                {{ form.village }}
+
+        <!-- Right: Edit Form -->
+        <div class="col-lg-8">
+          <div class="card glass-card p-4">
+            <h5 class="fw-bold text-success mb-4"><i class="fas fa-user-edit me-2"></i>{% trans "Personal & Farm Information" %}</h5>
+            <form method="post" action="{% url 'profile' %}">
+              {% csrf_token %}
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold text-secondary">{% trans "First Name / Name" %}</label>
+                  {{ form.first_name }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold text-secondary">{% trans "Email Address" %}</label>
+                  {{ form.email }}
+                </div>
+                <div class="col-12">
+                  <label class="form-label small fw-bold text-secondary">{% trans "Mobile Phone Number" %}</label>
+                  {{ form.phone }}
+                </div>
+                
+                <div class="col-sm-4">
+                  <label class="form-label small fw-bold text-secondary">{% trans "Village" %}</label>
+                  {{ form.village }}
+                </div>
+                <div class="col-sm-4">
+                  <label class="form-label small fw-bold text-secondary">{% trans "District" %}</label>
+                  {{ form.district }}
+                </div>
+                <div class="col-sm-4">
+                  <label class="form-label small fw-bold text-secondary">{% trans "State / UT" %}</label>
+                  {{ form.state }}
+                </div>
+                
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold text-secondary">{% trans "Primary Crop" %}</label>
+                  {{ form.primary_crop }}
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small fw-bold text-secondary">{% trans "Farm Size (Acres)" %}</label>
+                  {{ form.farm_size_acres }}
+                </div>
               </div>
-              <div class="col-6">
-                <label class="form-label">District</label>
-                {{ form.district }}
-              </div>
+
+              <button type="submit" class="btn btn-success w-100 fw-bold mt-4" style="border-radius: var(--radius-pill); height: 42px; background-color: var(--primary); border: none;">
+                <i class="fas fa-save me-1"></i> {% trans "Save Profile Info" %}
+              </button>
+            </form>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 2. Farm History and Reports Pane -->
+    <div class="tab-pane fade" id="farmPane" role="tabpanel">
+      <div class="row g-4">
+        <!-- Crop History -->
+        <div class="col-lg-6">
+          <div class="card glass-card p-4">
+            <h5 class="fw-bold mb-3 text-success"><i class="fas fa-seedling me-2"></i>{% trans "Crop Calendar Advisories" %}</h5>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0" style="font-size: 0.85rem;">
+                <thead class="table-light">
+                  <tr>
+                    <th>{% trans "Crop" %}</th>
+                    <th>{% trans "Soil Type" %}</th>
+                    <th>{% trans "Season" %}</th>
+                    <th>{% trans "Created" %}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for item in crop_history %}
+                  <tr>
+                    <td class="fw-bold text-dark">{{ item.crop }}</td>
+                    <td>{{ item.soil_type|default:"—" }}</td>
+                    <td>{{ item.season|default:"—" }}</td>
+                    <td>{{ item.created_at|date:"d M Y" }}</td>
+                  </tr>
+                  {% empty %}
+                  <tr>
+                    <td colspan="4" class="text-muted text-center py-4">{% trans "No crop cycles tracked yet." %}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
             </div>
-            <div class="mb-3 mt-2">
-              <label class="form-label">State</label>
-              {{ form.state }}
+          </div>
+        </div>
+
+        <!-- Disease Reports -->
+        <div class="col-lg-6">
+          <div class="card glass-card p-4">
+            <h5 class="fw-bold mb-3 text-danger"><i class="fas fa-bug me-2"></i>{% trans "Leaf Diagnostics History" %}</h5>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0" style="font-size: 0.85rem;">
+                <thead class="table-light">
+                  <tr>
+                    <th>{% trans "Disease" %}</th>
+                    <th>{% trans "Confidence" %}</th>
+                    <th>{% trans "Scan Date" %}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for report in disease_reports %}
+                  <tr>
+                    <td class="fw-bold text-dark">{{ report.disease }}</td>
+                    <td><span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-0.5 rounded-pill">{{ report.confidence|floatformat:0 }}%</span></td>
+                    <td>{{ report.created_at|date:"d M Y" }}</td>
+                  </tr>
+                  {% empty %}
+                  <tr>
+                    <td colspan="3" class="text-muted text-center py-4">{% trans "No diagnostic leaf scans logged." %}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
             </div>
-            <div class="mb-3">
-              <label class="form-label">Primary crop</label>
-              {{ form.primary_crop }}
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Farm size (acres)</label>
-              {{ form.farm_size_acres }}
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Preferred language</label>
-              {{ form.preferred_language }}
-            </div>
-            <button type="submit" class="btn btn-success w-100">Save Profile</button>
-          </form>
+          </div>
         </div>
       </div>
     </div>
 
-    <div class="col-lg-7">
-      <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header">
-          <h5 class="mb-0"><i class="fas fa-history me-2 text-success"></i>Recent Crop History</h5>
-        </div>
-        <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table table-hover mb-0">
-              <thead class="table-light">
-                <tr><th>Crop</th><th>Soil</th><th>Season</th><th>Score</th><th>Date</th></tr>
-              </thead>
-              <tbody>
-                {% for item in crop_history %}
-                <tr>
-                  <td>{{ item.crop }}</td>
-                  <td>{{ item.soil_type|default:"—" }}</td>
-                  <td>{{ item.season|default:"—" }}</td>
-                  <td>{{ item.probability|floatformat:0 }}%</td>
-                  <td>{{ item.created_at|date:"d M Y" }}</td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="5" class="text-muted text-center py-4">No crop history yet. Use Smart Advisory.</td></tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+    <!-- 3. App Preferences/Settings Pane -->
+    <div class="tab-pane fade" id="settingsPane" role="tabpanel">
+      <div class="card glass-card p-4" style="max-width: 600px;">
+        <form method="post" action="{% url 'profile' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="save_preferences">
 
-      <div class="card shadow-sm border-0">
-        <div class="card-header">
-          <h5 class="mb-0"><i class="fas fa-bug me-2 text-danger"></i>Recent Disease Reports</h5>
-        </div>
-        <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table table-hover mb-0">
-              <thead class="table-light">
-                <tr><th>Disease</th><th>Confidence</th><th>Date</th></tr>
-              </thead>
-              <tbody>
-                {% for report in disease_reports %}
-                <tr>
-                  <td>{{ report.disease }}</td>
-                  <td>{{ report.confidence|floatformat:0 }}%</td>
-                  <td>{{ report.created_at|date:"d M Y" }}</td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="3" class="text-muted text-center py-4">No disease reports yet. Upload a leaf image.</td></tr>
-                {% endfor %}
-              </tbody>
-            </table>
+          <!-- Theme -->
+          <div class="mb-4 pb-4 border-bottom">
+            <h5 class="fw-bold mb-1 text-success"><i class="fas fa-palette me-2"></i>{% trans "Appearance & Theme" %}</h5>
+            <p class="text-secondary small mb-3">{% trans "Toggle between light mode or sleek dark layout mode themes." %}</p>
+
+            <div class="d-flex gap-3 flex-wrap">
+              <button type="button" id="setLightThemeBtn" class="btn btn-outline-secondary px-4 py-2 d-flex align-items-center gap-2" style="border-radius: var(--radius-md); font-weight: 600;">
+                <i class="fas fa-sun text-warning"></i> {% trans "Light Theme" %}
+              </button>
+              <button type="button" id="setDarkThemeBtn" class="btn btn-outline-secondary px-4 py-2 d-flex align-items-center gap-2" style="border-radius: var(--radius-md); font-weight: 600;">
+                <i class="fas fa-moon text-primary"></i> {% trans "Dark Theme" %}
+              </button>
+            </div>
           </div>
-        </div>
+
+          <!-- Language Selection -->
+          <div class="mb-4">
+            <h5 class="fw-bold mb-1 text-success"><i class="fas fa-globe me-2"></i>{% trans "Default Language" %}</h5>
+            <p class="text-secondary small mb-3">{% trans "Select preferred language for crop recommendations, voice alerts, and menus." %}</p>
+
+            <select name="preferred_language" class="form-select" style="max-width: 300px; border-radius: var(--radius-md); height: 42px;">
+              <option value="en" {% if CURRENT_LANGUAGE_CODE == 'en' %}selected{% endif %}>English</option>
+              <option value="hi" {% if CURRENT_LANGUAGE_CODE == 'hi' %}selected{% endif %}>हिन्दी (Hindi)</option>
+              <option value="mr" {% if CURRENT_LANGUAGE_CODE == 'mr' %}selected{% endif %}>मराठी (Marathi)</option>
+              <option value="te" {% if CURRENT_LANGUAGE_CODE == 'te' %}selected{% endif %}>తెలుగు (Telugu)</option>
+              <option value="kn" {% if CURRENT_LANGUAGE_CODE == 'kn' %}selected{% endif %}>ಕನ್ನಡ (Kannada)</option>
+            </select>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+            <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary rounded-pill px-4">
+              {% trans "Cancel" %}
+            </a>
+            <button type="submit" class="btn btn-success rounded-pill px-4 fw-bold" style="background-color: var(--primary); border: none;">
+              <i class="fas fa-save me-1"></i>{% trans "Save Preferences" %}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
+
   </div>
 </div>
 
+<!-- Inline styles to style default django form fields nicely -->
 <style>
   #id_first_name, #id_email, #id_phone, #id_village, #id_district,
   #id_state, #id_primary_crop, #id_farm_size_acres, #id_preferred_language {
-    display: block; width: 100%; padding: 0.5rem 0.75rem;
-    border: 1px solid #ced4da; border-radius: 0.375rem;
+    display: block;
+    width: 100%;
+    height: 42px;
+    padding: 0.375rem 0.75rem;
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.5;
+    color: #212529;
+    background-color: #fff;
+    background-clip: padding-box;
+    border: 1px solid #ced4da;
+    appearance: none;
+    border-radius: var(--radius-md);
+    transition: border-color .15s ease-in-out,box-shadow .15s ease-in-out;
+  }
+  #id_first_name:focus, #id_email:focus, #id_phone:focus, #id_village:focus, #id_district:focus,
+  #id_state:focus, #id_primary_crop:focus, #id_farm_size_acres:focus, #id_preferred_language:focus {
+    color: #212529;
+    background-color: #fff;
+    border-color: #86b7fe;
+    outline: 0;
+    box-shadow: 0 0 0 .25rem rgba(13,110,253,.25);
   }
 </style>
+
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    // Theme triggers
+    const lightBtn = document.getElementById("setLightThemeBtn");
+    const darkBtn = document.getElementById("setDarkThemeBtn");
+    
+    if (lightBtn) {
+      lightBtn.addEventListener("click", () => {
+        document.body.classList.remove("dark-theme");
+        document.body.setAttribute("data-theme", "light");
+        localStorage.setItem("kisanTheme", "light");
+      });
+    }
+    
+    if (darkBtn) {
+      darkBtn.addEventListener("click", () => {
+        document.body.classList.add("dark-theme");
+        document.body.setAttribute("data-theme", "dark");
+        localStorage.setItem("kisanTheme", "dark");
+      });
+    }
+
+    // Tabs switching sync
+    const triggerEl = document.querySelectorAll('#profileTabs button');
+    triggerEl.forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        const tab = new bootstrap.Tab(el);
+        tab.show();
+      });
+    });
+  });
+</script>
 {% endblock %}

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Shopping Cart" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0 text-start" style="max-width: 1100px;">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fas fa-shopping-cart text-success me-2"></i>{% trans "Shopping Cart" %}
+            </h2>
+            <p class="text-secondary mb-0">{% trans "Review your items and complete checkout using your digital wallet" %}</p>
+        </div>
+        <a href="{% url 'marketplace_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="fas fa-arrow-left me-1"></i>{% trans "Back to Marketplace" %}
+        </a>
+    </div>
+
+    {% if cart_items %}
+    <div class="row g-4">
+        <!-- Cart Items List -->
+        <div class="col-lg-8">
+            <div class="card glass-card p-4 mb-4">
+                <h5 class="fw-bold text-success mb-3">{% trans "Items in Cart" %} ({{ cart_items.count }})</h5>
+                <div class="table-responsive">
+                    <table class="table align-middle">
+                        <thead>
+                            <tr class="text-secondary small">
+                                <th>{% trans "Product" %}</th>
+                                <th>{% trans "Price" %}</th>
+                                <th>{% trans "Quantity" %}</th>
+                                <th>{% trans "Total" %}</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in cart_items %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div
+                                            style="width: 60px; height: 60px; overflow: hidden; background: var(--bg-primary); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center;">
+                                            {% if item.listing.images.first %}
+                                            <img src="{{ item.listing.images.first.image.url }}"
+                                                alt="{{ item.listing.crop_name }}"
+                                                style="width: 100%; height: 100%; object-fit: cover;">
+                                            {% else %}
+                                            <i class="fas fa-box text-success opacity-50"></i>
+                                            {% endif %}
+                                        </div>
+                                        <div>
+                                            <h6 class="fw-bold text-dark mb-0"><a
+                                                    href="{% url 'marketplace_detail' item.listing.pk %}"
+                                                    class="text-decoration-none text-dark">{{ item.listing.crop_name
+                                                    }}</a></h6>
+                                            <small class="text-muted"><i class="fas fa-user me-1"></i>{{
+                                                item.listing.seller.username }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="fw-bold text-dark">₹{{ item.listing.price }}</span>
+                                    <small class="text-muted d-block">/ {{ item.listing.quantity }}</small>
+                                </td>
+                                <td>
+                                    <form action="{% url 'cart_update' item.pk %}" method="post"
+                                        class="d-flex align-items-center gap-1" style="max-width: 120px;">
+                                        {% csrf_token %}
+                                        <input type="number" name="quantity"
+                                            class="form-control form-control-sm text-center" value="{{ item.quantity }}"
+                                            min="1" max="{{ item.listing.stock }}"
+                                            style="border-radius: var(--radius-md);">
+                                        <button type="submit" class="btn btn-sm btn-outline-success border-0"
+                                            title="{% trans 'Update quantity' %}"><i class="fas fa-sync"></i></button>
+                                    </form>
+                                    <small class="text-muted small">Stock: {{ item.listing.stock }}</small>
+                                </td>
+                                <td>
+                                    <span class="fw-bold text-success">₹{{ item.total_price }}</span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'cart_remove' item.pk %}" class="text-danger"
+                                        title="{% trans 'Remove item' %}"><i class="fas fa-trash-alt"></i></a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Checkout Summary -->
+        <div class="col-lg-4">
+            <div class="card glass-card p-4">
+                <h5 class="fw-bold text-success mb-4">{% trans "Order Summary" %}</h5>
+
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">{% trans "Subtotal" %}</span>
+                    <span class="fw-bold text-dark">₹{{ subtotal }}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-3 pb-3 border-bottom">
+                    <span class="text-muted">{% trans "Delivery/Taxes" %}</span>
+                    <span class="text-success small fw-bold">{% trans "Free" %}</span>
+                </div>
+                <div class="d-flex justify-content-between mb-4">
+                    <span class="fw-bold fs-5">{% trans "Total" %}</span>
+                    <span class="fw-bold fs-5 text-success">₹{{ total }}</span>
+                </div>
+
+                <!-- Wallet info -->
+                <div class="card bg-light border-0 mb-4 p-3 text-start" style="border-radius: var(--radius-md);">
+                    <h6 class="fw-bold text-dark mb-2"><i class="fas fa-wallet me-1 text-success"></i> {% trans "Your
+                        Digital Wallet" %}</h6>
+                    <p class="mb-1 small text-secondary"><strong>{% trans "Available Balance" %}:</strong> ₹{{
+                        wallet.virtual_balance }}</p>
+                    {% if wallet.virtual_balance < total %}
+                    <div class="text-warning small mt-2"><i
+                            class="fas fa-exclamation-circle me-1"></i>{% trans "Wallet balance is lower than total. Cash on Delivery is also available at checkout." %}</div>
+                    <a href="{% url 'wallet_dashboard' %}"
+                        class="btn btn-sm btn-outline-warning w-100 mt-2 fw-bold rounded-pill">{% trans "Add Funds to Wallet" %}</a>
+                    {% else %}
+                    <div class="text-success small mt-2"><i class="fas fa-check-circle me-1"></i>{% trans "Sufficient wallet balance for instant payment." %}</div>
+                    {% endif %}
+                </div>
+
+                <!-- Proceed to Checkout -->
+                <a href="{% url 'marketplace_checkout' %}" class="btn btn-success w-100 rounded-pill fw-bold"
+                    style="background-color: var(--primary); border: none; height: 42px; display: inline-flex; align-items: center; justify-content: center;">
+                    <i class="fas fa-lock me-1"></i>{% trans "Proceed to Checkout" %}
+                </a>
+            </div>
+    </div>
+</div>
+{% else %}
+<div class="card glass-card border-0 py-5 text-center">
+    <i class="fas fa-shopping-cart fa-4x text-muted mb-3" style="opacity: 0.5;"></i>
+    <h5 class="fw-bold">{% trans "Your Cart is Empty" %}</h5>
+    <p class="text-secondary small">{% trans "Browse the marketplace to find fresh crops, seeds, and tools!" %}</p>
+    <a href="{% url 'marketplace_list' %}" class="btn btn-success rounded-pill px-4 mt-2 fw-bold"
+        style="background-color: var(--primary); border: none;">{% trans "Shop Now" %}</a>
+</div>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,43 +1,60 @@
 {% extends 'base.html' %}
 {% load static i18n %}
-
-{% block title %}{% trans "Government Schemes" %} — AgroSathi{% endblock %}
+{% block title %}{% trans "Government Schemes" %} — KisanMitra{% endblock %}
 
 {% block content %}
-<div class="container" style="max-width: 1100px;">
-  <div class="agro-page-header d-flex flex-wrap justify-content-between align-items-center">
-    <h1 class="mb-0"><i class="fas fa-landmark text-success me-2"></i>{% trans "Government Schemes" %}</h1>
-    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">{% trans "Dashboard" %}</a>
+<div class="container-fluid p-0 text-start" style="max-width: 1100px;">
+  {% csrf_token %}
+  
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-1"><i class="fas fa-landmark text-success me-2"></i>{% trans "Government Schemes" %}</h2>
+      <p class="text-secondary mb-0">{% trans "Explore central and state government agricultural schemes, subsidies and benefits" %}</p>
+    </div>
+    <div class="d-flex gap-2 mt-2 mt-md-0">
+      <a href="{% url 'scheme_eligibility_page' %}" class="btn btn-success btn-sm rounded-pill px-4 fw-bold" style="background-color: var(--primary); border: none; height: 38px; display: inline-flex; align-items: center;">
+        <i class="fas fa-check-double me-1"></i>{% trans "Check Eligibility" %}
+      </a>
+      <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+        <i class="fas fa-arrow-left me-1"></i>{% trans "Dashboard" %}
+      </a>
+    </div>
   </div>
 
-  <div class="card agro-page-card">
-    <div class="card-body">
-      <p class="text-muted">{% trans "National and state farmer schemes with eligibility and application steps." %}</p>
-      <div class="row g-2 mb-3">
+  <!-- Filter Controls -->
+  <div class="card glass-card border-0 mb-4">
+    <div class="card-body p-3">
+      <div class="row g-2 align-items-center">
         <div class="col-md-3">
-          <input id="filterState" class="form-control" placeholder="{% trans 'State e.g. Maharashtra' %}">
+          <input type="text" id="filterState" class="form-control" placeholder="{% trans 'State e.g. Karnataka' %}" style="border-radius: var(--radius-md); height: 42px;">
         </div>
         <div class="col-md-3">
-          <select id="filterCategory" class="form-select">
-            <option value="">{% trans "All categories" %}</option>
-            <option value="income_support">{% trans "Income support" %}</option>
+          <select id="filterCategory" class="form-select" style="border-radius: var(--radius-md); height: 42px;">
+            <option value="">{% trans "All Categories" %}</option>
+            <option value="income_support">{% trans "Income Support" %}</option>
             <option value="insurance">{% trans "Insurance" %}</option>
-            <option value="credit">{% trans "Credit" %}</option>
+            <option value="credit">{% trans "Credit / Loans" %}</option>
             <option value="irrigation">{% trans "Irrigation" %}</option>
-            <option value="soil">{% trans "Soil" %}</option>
-            <option value="subsidy">{% trans "Subsidy" %}</option>
-            <option value="state">{% trans "State schemes" %}</option>
+            <option value="soil">{% trans "Soil / Fertilizers" %}</option>
+            <option value="subsidy">{% trans "Equipment Subsidy" %}</option>
           </select>
         </div>
         <div class="col-md-4">
-          <input id="filterQ" class="form-control" placeholder="{% trans 'Search title or description' %}">
+          <input type="text" id="filterQ" class="form-control" placeholder="{% trans 'Search scheme name or key terms...' %}" style="border-radius: var(--radius-md); height: 42px;">
         </div>
-        <div class="col-md-2 d-flex gap-2">
-          <button id="btnFilter" type="button" class="btn btn-success w-100">{% trans "Filter" %}</button>
+        <div class="col-md-2">
+          <button id="btnFilter" type="button" class="btn btn-success w-100 fw-bold" style="border-radius: var(--radius-pill); height: 42px; background-color: var(--primary); border: none;">
+            <i class="fas fa-search me-1"></i>{% trans "Search" %}
+          </button>
         </div>
       </div>
-      <div id="schemesList"><div class="text-muted py-2">{% trans "Loading…" %}</div></div>
     </div>
+  </div>
+
+  <!-- Schemes Injected List Container -->
+  <div id="schemesList" class="d-flex flex-column gap-3">
+    <div class="text-center py-4 text-muted">{% trans "Loading government schemes catalog..." %}</div>
   </div>
 </div>
 {% endblock %}

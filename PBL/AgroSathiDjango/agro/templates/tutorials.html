@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block content %}
+<div class="agro-page-header">
+    <div class="container text-center">
+        <h1 class="display-4 fw-bold">{% trans "Farming Tutorials" %}</h1>
+        <p class="lead">{% trans "Learn new techniques and improve your yield." %}</p>
+    </div>
+</div>
+
+<div class="container my-5">
+    <!-- Filters -->
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-center flex-wrap gap-2">
+            <a href="{% url 'tutorials_page' %}" class="btn {% if not selected_category %}btn-success{% else %}btn-outline-success{% endif %}">
+                {% trans "All" %}
+            </a>
+            {% for cat in categories %}
+            <a href="{% url 'tutorials_page' %}?category={{ cat|urlencode }}" class="btn {% if selected_category == cat %}btn-success{% else %}btn-outline-success{% endif %}">
+                {{ cat }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Video Grid -->
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        {% for tut in tutorials %}
+        <div class="col">
+            <div class="card h-100 shadow-sm border-0 agro-card-hover">
+                {% if tut.thumbnail_url %}
+                <img src="{{ tut.thumbnail_url }}" class="card-img-top" alt="{{ tut.title }}" style="height: 200px; object-fit: cover;">
+                {% else %}
+                <div class="card-img-top bg-light d-flex align-items-center justify-content-center text-muted" style="height: 200px;">
+                    <i class="fas fa-video fa-3x"></i>
+                </div>
+                {% endif %}
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title text-success fw-bold">{{ tut.title }}</h5>
+                    <p class="card-text text-muted small mb-3">{{ tut.category }}</p>
+                    <p class="card-text flex-grow-1">{{ tut.description|truncatewords:20 }}</p>
+                    <a href="{% url 'tutorial_detail' tut.id %}" class="btn btn-outline-success mt-auto">
+                        <i class="fas fa-play-circle me-2"></i>{% trans "Watch Now" %}
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5">
+            <i class="fas fa-film fa-3x text-muted mb-3"></i>
+            <h5>{% trans "No tutorials found." %}</h5>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

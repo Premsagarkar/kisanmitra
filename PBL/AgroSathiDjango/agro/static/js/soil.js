@@ -1,94 +1,140 @@
-/**
- * Soil analysis page — /api/soil-analysis/
- */
-(function () {
-  const t = (k) => (window.AgroI18n && window.AgroI18n.t(k)) || k;
-  const btn = document.getElementById('analyzeBtn');
-  const results = document.getElementById('results');
-  const status = document.getElementById('soilStatus');
-  if (!btn) return;
+// KisanMitra Soil Health Analysis Client JS
 
-  btn.addEventListener('click', async () => {
-    if (status) {
-      status.innerHTML = `<span class="spinner-border spinner-border-sm text-success"></span> ${t('analyzing_soil')}`;
-    }
-    btn.disabled = true;
-    const payload = {
-      N: parseFloat(document.getElementById('n').value),
-      P: parseFloat(document.getElementById('p').value),
-      K: parseFloat(document.getElementById('k').value),
-      ph: parseFloat(document.getElementById('ph').value),
-      moisture: parseFloat(document.getElementById('moisture')?.value || 0),
-      area_ha: parseFloat(document.getElementById('area')?.value || 1),
-      units: document.getElementById('units')?.value || 'ppm',
-      soil_type: document.getElementById('soilType')?.value || 'loamy',
-      crop_type: document.getElementById('cropType')?.value || 'wheat',
-    };
-    try {
-      let resp, data;
-      if (window.AgroApi) {
-        ({ resp, data } = await window.AgroApi.postJson('/api/soil-analysis/', payload));
-      } else {
-        const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
-        resp = await fetch('/api/soil-analysis/', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(csrf ? { 'X-CSRFToken': csrf } : {}),
-          },
-          body: JSON.stringify(payload),
-          credentials: 'same-origin',
+document.addEventListener('DOMContentLoaded', () => {
+  const soilForm = document.getElementById('soilForm');
+  const resultsDiv = document.getElementById('soilResults');
+  const placeholder = document.getElementById('soilPlaceholder');
+
+  // Input elements
+  const nInput = document.getElementById('n');
+  const pInput = document.getElementById('p');
+  const kInput = document.getElementById('k');
+  const phInput = document.getElementById('ph');
+  const soilTypeSelect = document.getElementById('soilType');
+  const cropTypeSelect = document.getElementById('cropType');
+  const areaInput = document.getElementById('area');
+
+  // DOM Elements to update in result
+  const healthGaugeVal = document.getElementById('healthGaugeVal');
+  const healthClassLbl = document.getElementById('healthClassLbl');
+  const nBar = document.getElementById('nProgressBar');
+  const nVal = document.getElementById('nValue');
+  const pBar = document.getElementById('pProgressBar');
+  const pVal = document.getElementById('pValue');
+  const kBar = document.getElementById('kProgressBar');
+  const kVal = document.getElementById('kValue');
+  const phVal = document.getElementById('phValue');
+  const phBar = document.getElementById('phProgressBar');
+  const suggestionsList = document.getElementById('soilSuggestionsList');
+
+  const getCsrfToken = () => {
+    return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+  };
+
+  if (soilForm) {
+    soilForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const N = parseFloat(nInput.value) || 0;
+      const P = parseFloat(pInput.value) || 0;
+      const K = parseFloat(kInput.value) || 0;
+      const ph = parseFloat(phInput.value) || 7.0;
+      const soil_type = soilTypeSelect.value;
+      const crop_type = cropTypeSelect.value;
+      const area_ha = parseFloat(areaInput.value) || 1.0;
+
+      const payload = {
+        N, P, K, ph, soil_type, crop_type, area_ha,
+        units: 'ppm'
+      };
+
+      fetch('/api/soil-analysis/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': getCsrfToken()
+        },
+        body: JSON.stringify(payload)
+      })
+        .then(res => {
+          if (res.ok) return res.json();
+          throw new Error('Soil analysis failed');
+        })
+        .then(data => {
+          if (placeholder) placeholder.classList.add('d-none');
+          if (resultsDiv) resultsDiv.classList.remove('d-none');
+
+          // Render Score & Class
+          let score = 85;
+          let colorClass = 'text-success';
+          let borderClass = '#15803d';
+
+          if (data.predicted_class === 'Low Fertility') {
+            score = 35;
+            colorClass = 'text-danger';
+            borderClass = '#ef4444';
+          } else if (data.predicted_class === 'Medium Fertility') {
+            score = 65;
+            colorClass = 'text-warning';
+            borderClass = '#eab308';
+          }
+
+          if (healthGaugeVal) {
+            healthGaugeVal.textContent = score;
+            healthGaugeVal.parentElement.style.borderColor = borderClass;
+          }
+          if (healthClassLbl) {
+            healthClassLbl.textContent = data.predicted_class || 'Medium Fertility';
+            healthClassLbl.className = `fw-bold fs-4 ${colorClass}`;
+          }
+
+          // Optimal vs current percentages
+          const opt = data.optimal || { N: 50, P: 30, K: 80 };
+          const nPct = Math.min(100, (N / opt.N) * 100).toFixed(0);
+          const pPct = Math.min(100, (P / opt.P) * 100).toFixed(0);
+          const kPct = Math.min(100, (K / opt.K) * 100).toFixed(0);
+
+          if (nBar) nBar.style.width = `${nPct}%`;
+          if (nVal) nVal.textContent = `${N} / ${opt.N} ppm (${nPct}%)`;
+          if (pBar) pBar.style.width = `${pPct}%`;
+          if (pVal) pVal.textContent = `${P} / ${opt.P} ppm (${pPct}%)`;
+          if (kBar) kBar.style.width = `${kPct}%`;
+          if (kVal) kVal.textContent = `${K} / ${opt.K} ppm (${kPct}%)`;
+
+          // pH bar math (typical pH 0 to 14)
+          const phPct = Math.min(100, (ph / 14) * 100).toFixed(0);
+          if (phBar) phBar.style.width = `${phPct}%`;
+          if (phVal) phVal.textContent = `${ph} / 14 (${ph >= 6.0 && ph <= 7.5 ? 'Good' : 'Skewed'})`;
+
+          // Render Suggestions List
+          if (suggestionsList) {
+            suggestionsList.innerHTML = '';
+            const sug = data.suggestions || [];
+            
+            if (sug.length === 0) {
+              suggestionsList.innerHTML = `
+                <div class="alert alert-success d-flex align-items-center gap-2 mb-0">
+                  <i class="fas fa-check-circle fs-5"></i>
+                  <div><strong>Perfect Soil Balance!</strong> Your soil has adequate nutrients for this crop cycle. No fertilizer amendments are required.</div>
+                </div>
+              `;
+              return;
+            }
+
+            sug.forEach(s => {
+              const div = document.createElement('div');
+              div.className = 'border-start border-4 border-success ps-3 py-2 mb-3 bg-light rounded';
+              div.innerHTML = `
+                <h6 class="fw-bold mb-1 text-success">${s.nutrient} Deficit: ${s.suggest_apply_kg_per_ha} kg/ha</h6>
+                <p class="text-secondary small mb-0">Recommended total for your area: <strong>${s.suggest_apply_total_kg_for_area} kg</strong>. Note: ${s.note || 'Apply appropriate NPK'}.</p>
+              `;
+              suggestionsList.appendChild(div);
+            });
+          }
+        })
+        .catch(err => {
+          alert('Error performing soil analysis calculation: ' + err.message);
         });
-        data = await resp.json();
-      }
-      if (!resp.ok) throw new Error(data.error || resp.status);
-      document.getElementById('resClass').textContent = data.predicted_class || '—';
-
-      const health = document.getElementById('healthCard');
-      if (health && data.soil_health) {
-        const score = data.soil_health.score ?? 0;
-        const label = data.soil_health.label || '';
-        const alertClass =
-          score >= 75 ? 'alert-success' : score >= 50 ? 'alert-warning' : 'alert-danger';
-        health.className = `alert ${alertClass} border mb-3`;
-        health.innerHTML = `<strong>Soil health: ${label} (${score}%)</strong><br>${data.soil_health.summary || ''}`;
-      }
-
-      const opt = document.getElementById('resOptimal');
-      if (opt && data.optimal_npk) {
-        const o = data.optimal_npk;
-        opt.textContent = `Target NPK for ${data.crop_type || 'crop'} (${data.soil_type || 'soil'}): N ${o.N}, P ${o.P}, K ${o.K}`;
-      }
-
-      const probs = document.getElementById('resProbs');
-      probs.innerHTML = '';
-      for (const [k, v] of Object.entries(data.probabilities || {})) {
-        const li = document.createElement('li');
-        const pct = Number(v) <= 1 ? (v * 100).toFixed(1) : v;
-        li.textContent = `${k}: ${pct}%`;
-        probs.appendChild(li);
-      }
-      const sug = document.getElementById('resSuggestions');
-      sug.innerHTML = '';
-      (data.suggestions || []).forEach((s) => {
-        const li = document.createElement('li');
-        const dose = s.suggest_apply_kg_per_ha != null ? ` @ ${s.suggest_apply_kg_per_ha} kg/ha` : '';
-        li.textContent = `${s.nutrient}${dose}: ${s.note || ''}`;
-        sug.appendChild(li);
-      });
-      document.getElementById('resPhAdvice').textContent =
-        `${data.ph_advice?.status || ''} ${data.ph_advice?.advice || ''}`;
-      if (results) results.style.display = 'block';
-      if (status) status.textContent = '';
-    } catch (e) {
-      if (status) status.textContent = t('analysis_failed') + ': ' + e.message;
-    } finally {
-      btn.disabled = false;
-    }
-  });
-
-  document.getElementById('resetBtn')?.addEventListener('click', () => {
-    if (results) results.style.display = 'none';
-    if (status) status.textContent = '';
-  });
-})();
+    });
+  }
+});

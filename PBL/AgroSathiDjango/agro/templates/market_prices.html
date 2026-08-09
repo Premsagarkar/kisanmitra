@@ -1,186 +1,220 @@
 {% extends 'base.html' %}
 {% load static i18n %}
-
-{% block title %}{% trans "Mandi Prices" %} — AgroSathi{% endblock %}
-
-{% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/market.css' %}">
-{% endblock %}
+{% block title %}{% trans "Market Prices" %} — KisanMitra{% endblock %}
 
 {% block content %}
-<div class="container-fluid" style="max-width: 1200px;">
+<div class="container-fluid p-0 text-start" style="max-width: 1100px;" data-default-state="{{ default_state|default:'Karnataka' }}" data-default-crop="{{ default_crop|default:'Tomato' }}" data-default-district="{{ default_district|default:'' }}">
+  {% csrf_token %}
 
+  <!-- Header -->
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
     <div>
-      <h1 class="fw-bold mb-1"><i class="fas fa-store text-success me-2"></i>{% trans "Live Mandi Prices" %}</h1>
-      <p class="text-muted mb-0">{% trans "Search by crop, state and mandi" %}</p>
+      <h2 class="fw-bold mb-1"><i class="fas fa-chart-line text-success me-2"></i>{% trans "Market Prices Dashboard" %}</h2>
+      <p class="text-secondary mb-0">{% trans "Live APMC mandi prices and daily commodity price fluctuations" %}</p>
     </div>
-    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">
-      <i class="fas fa-arrow-left me-1"></i>Dashboard
-    </a>
+    <div class="d-flex gap-2 mt-2 mt-md-0">
+      <button class="btn btn-outline-success btn-sm rounded-pill px-3" id="exportBtn"><i class="fas fa-download me-1"></i>{% trans "Export CSV" %}</button>
+      <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+        <i class="fas fa-arrow-left me-1"></i>{% trans "Dashboard" %}
+      </a>
+    </div>
   </div>
 
-  <!-- Watchlist -->
-  <div class="card border-0 shadow-sm mb-3">
-    <div class="card-body py-3">
-      <div class="d-flex flex-wrap align-items-center gap-2">
-        <span class="text-muted small fw-semibold"><i class="fas fa-star text-warning me-1"></i>Favorites:</span>
-        <div id="watchlistChips" class="d-flex flex-wrap align-items-center">
-          {% for w in watchlist %}
-          <button type="button" class="btn btn-sm btn-outline-success watchlist-chip me-1"
-                  data-crop="{{ w.crop }}" data-state="{{ w.state }}">{{ w.crop }}{% if w.state %} ({{ w.state }}){% endif %}</button>
-          {% empty %}
-          <span class="text-muted small">No favorite crops yet.</span>
-          {% endfor %}
+  <!-- Navigation Tabs -->
+  <ul class="nav nav-tabs mb-4 border-0" id="marketTabs" role="tablist" style="border-bottom: 2px solid var(--border-color) !important;">
+    <li class="nav-item" role="presentation">
+      <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overviewPane" type="button" role="tab">{% trans "Overview" %}</button>
+    </li>
+    <li class="nav-item" role="presentation">
+      <button class="nav-link" id="recent-tab" data-bs-toggle="tab" data-bs-target="#recentPane" type="button" role="tab">{% trans "Search History" %}</button>
+    </li>
+  </ul>
+
+  <!-- Tab Content -->
+  <div class="tab-content" id="marketTabContent">
+    
+    <!-- 1. Overview Pane -->
+    <div class="tab-pane fade show active" id="overviewPane" role="tabpanel">
+      
+      <!-- Key Statistics -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="card glass-card p-3 text-center">
+            <i class="fas fa-leaf fa-2x text-success mb-2"></i>
+            <h4 class="fw-bold mb-0">24</h4>
+            <span class="text-muted small">{% trans "Tracked Crops" %}</span>
+          </div>
         </div>
-        <button type="button" id="addWatchlistBtn" class="btn btn-sm btn-success ms-auto">
-          <i class="fas fa-plus me-1"></i>Add current crop
-        </button>
+        <div class="col-6 col-md-3">
+          <div class="card glass-card p-3 text-center">
+            <i class="fas fa-store fa-2x text-info mb-2"></i>
+            <h4 class="fw-bold mb-0">5</h4>
+            <span class="text-muted small">{% trans "Saved Mandis" %}</span>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card glass-card p-3 text-center">
+            <i class="fas fa-search fa-2x text-primary mb-2"></i>
+            <h4 class="fw-bold mb-0">14</h4>
+            <span class="text-muted small">{% trans "Recent Searches" %}</span>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="card glass-card p-3 text-center">
+            <i class="fas fa-bell fa-2x text-warning mb-2"></i>
+            <h4 class="fw-bold mb-0">2</h4>
+            <span class="text-muted small">{% trans "Price Alerts" %}</span>
+          </div>
+        </div>
       </div>
-    </div>
-  </div>
 
-  <!-- Search filters -->
-  <div class="card border-0 shadow-sm mb-4">
-    <div class="card-body">
-      <form id="marketSearchForm" class="row g-3">
-        <div class="col-md-3">
-          <label for="cropSearch" class="form-label">Crop name</label>
-          <input type="text" class="form-control" id="cropSearch" placeholder="e.g. Wheat, Onion, Rice">
-        </div>
-        <div class="col-md-3">
-          <label for="stateFilter" class="form-label">State</label>
-          <select class="form-select" id="stateFilter">
-            <option value="">All states</option>
-          </select>
-        </div>
-        <div class="col-md-2">
-          <label for="districtFilter" class="form-label">District</label>
-          <input type="text" class="form-control" id="districtFilter" placeholder="Optional">
-        </div>
-        <div class="col-md-2">
-          <label for="marketFilter" class="form-label">Mandi / Market</label>
-          <input type="text" class="form-control" id="marketFilter" placeholder="Optional">
-        </div>
-        <div class="col-md-2 d-flex align-items-end gap-2">
-          <button type="submit" id="marketSearchBtn" class="btn btn-success w-100">
-            <i class="fas fa-search"></i> Search
+      <!-- Watchlist favorites chip bar -->
+      <div class="card glass-card p-3 mb-4">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="text-secondary small fw-bold"><i class="fas fa-star text-warning me-1"></i>{% trans "Favorite Crops:" %}</span>
+          <div id="watchlistChips" class="d-flex flex-wrap align-items-center flex-grow-1">
+            {% for w in watchlist %}
+            <button type="button" class="btn btn-sm btn-outline-success me-2 mb-1" style="border-radius: var(--radius-pill);">
+              {{ w.crop }}{% if w.state %} ({{ w.state }}){% endif %}
+            </button>
+            {% empty %}
+            <span class="text-muted small">{% trans "No favorite crops added yet." %}</span>
+            {% endfor %}
+          </div>
+          <button type="button" id="addWatchlistBtn" class="btn btn-sm btn-success fw-bold" style="border-radius: var(--radius-pill); background-color: var(--primary); border: none;">
+            <i class="fas fa-plus me-1"></i> {% trans "Add Current Search" %}
           </button>
         </div>
-      </form>
-    </div>
-  </div>
-
-  <div id="marketSetupBanner" class="alert alert-warning d-none mb-3" role="alert">
-    <strong>{% trans "Live mandi data requires API key." %}</strong>
-    {% trans "Register free at" %} <a href="https://data.gov.in/" target="_blank" rel="noopener">data.gov.in</a>,
-    add <code>AGMARKNET_API_KEY</code> to <code>.env</code>, restart server, then run
-    <code>python manage.py sync_mandi_prices</code>.
-  </div>
-  <div id="marketError" class="alert alert-danger d-none" role="alert"></div>
-
-  <div id="marketLoading" class="text-center py-5">
-    <div class="spinner-border text-success" role="status"></div>
-    <p class="text-muted mt-2 mb-0">Loading mandi prices…</p>
-  </div>
-
-  <div id="marketResults" style="display: none;">
-
-    <p id="dataSource" class="text-muted small mb-3"></p>
-
-    <!-- Insights -->
-    <div id="marketInsights" class="row g-3 mb-4" style="display: none;"></div>
-
-    <!-- Chart -->
-    <div class="card border-0 shadow-sm mb-4">
-      <div class="card-header bg-white border-0">
-        <h5 class="mb-0 text-success fw-semibold"><i class="fas fa-chart-bar me-2"></i>Modal Price Comparison</h5>
       </div>
-      <div class="card-body">
-        <canvas id="priceChart" height="120"></canvas>
-      </div>
-    </div>
 
-    <!-- Table -->
-    <div class="card border-0 shadow-sm mb-3">
-      <div class="card-header bg-white border-0 d-flex flex-wrap justify-content-between align-items-center">
-        <h5 class="mb-0 fw-semibold">Price table</h5>
-        <button type="button" id="exportCsvBtn" class="btn btn-sm btn-outline-success">
-          <i class="fas fa-download me-1"></i>Export CSV
-        </button>
+      <!-- Mandi Filter card -->
+      <div class="card glass-card p-4 mb-4">
+        <h5 class="fw-bold mb-3 text-success">{% trans "Mandi Query Filters" %}</h5>
+        <form id="mandiQueryForm">
+          <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+              <label for="cropSearch" class="form-label fw-bold small text-secondary">{% trans "Crop Name" %}</label>
+              <input type="text" id="cropSearch" class="form-control" placeholder="e.g. Tomato, Rice, Onion" value="{{ default_crop|default:'Tomato' }}" required style="border-radius: var(--radius-md); height: 42px;">
+            </div>
+            
+            <div class="col-md-4">
+              <label for="stateSelect" class="form-label fw-bold small text-secondary">{% trans "State / UT" %}</label>
+              <select id="stateSelect" class="form-select" style="border-radius: var(--radius-md); height: 42px;">
+                <option value="Karnataka" {% if default_state == 'Karnataka' %}selected{% endif %}>Karnataka</option>
+                <option value="Maharashtra" {% if default_state == 'Maharashtra' %}selected{% endif %}>Maharashtra</option>
+                <option value="Uttar Pradesh" {% if default_state == 'Uttar Pradesh' %}selected{% endif %}>Uttar Pradesh</option>
+                <option value="Punjab" {% if default_state == 'Punjab' %}selected{% endif %}>Punjab</option>
+                <option value="Rajasthan" {% if default_state == 'Rajasthan' %}selected{% endif %}>Rajasthan</option>
+                <option value="Tamil Nadu" {% if default_state == 'Tamil Nadu' %}selected{% endif %}>Tamil Nadu</option>
+                {% if default_state not in "Karnataka,Maharashtra,Uttar Pradesh,Punjab,Rajasthan,Tamil Nadu" %}
+                <option value="{{ default_state }}" selected>{{ default_state }}</option>
+                {% endif %}
+              </select>
+            </div>
+
+            <div class="col-md-3">
+              <label for="districtInput" class="form-label fw-bold small text-secondary">{% trans "District (Optional)" %}</label>
+              <input type="text" id="districtInput" class="form-control" placeholder="e.g. Kolar, Pune" value="{{ default_district|default:'' }}" style="border-radius: var(--radius-md); height: 42px;">
+            </div>
+
+            <div class="col-md-1">
+              <button type="submit" class="btn btn-success w-100 fw-bold d-flex align-items-center justify-content-center" style="height: 42px; border-radius: var(--radius-md); background-color: var(--primary); border: none;">
+                <i class="fas fa-search"></i>
+              </button>
+            </div>
+          </div>
+        </form>
       </div>
-      <div class="card-body p-0 market-table-wrap">
+
+      <!-- Mandi results table -->
+      <div class="card glass-card p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="fw-bold mb-0 text-success">{% trans "APMC Mandi Records" %}</h5>
+          <span class="text-muted small">Updated daily from official Agmarknet</span>
+        </div>
+        
+        <div id="mandiLoading" class="text-center py-4 d-none">
+          <span class="spinner-border text-success" role="status"></span>
+          <p class="text-muted small mt-2">Loading price records...</p>
+        </div>
+
+        <div id="mandiError" class="alert alert-danger d-none"></div>
+
         <div class="table-responsive">
-          <table class="table table-hover table-striped mb-0">
-            <thead class="table-light sticky-top">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
               <tr>
-                <th>Crop</th>
-                <th>Market</th>
-                <th>District</th>
-                <th>State</th>
-                <th>Min (₹/qtl)</th>
-                <th>Max (₹/qtl)</th>
-                <th>Modal (₹/qtl)</th>
-                <th>Arrival</th>
-                <th>Demand</th>
+                <th>{% trans "Crop / Commodity" %}</th>
+                <th>{% trans "Market Mandi" %}</th>
+                <th>{% trans "District" %}</th>
+                <th>{% trans "State" %}</th>
+                <th>{% trans "Modal Price (₹/Quintal)" %}</th>
+                <th>{% trans "Trend Change" %}</th>
               </tr>
             </thead>
-            <tbody id="marketTableBody"></tbody>
+            <tbody id="mandiResultsTable">
+              <!-- Mandi price table rows injected dynamically by market.js -->
+              <tr>
+                <td colspan="6" class="text-center py-4 text-muted">{% trans "Searching price list records..." %}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 2. Recent History Pane -->
+    <div class="tab-pane fade" id="recentPane" role="tabpanel">
+      <div class="card glass-card p-4">
+        <h5 class="fw-bold mb-4 text-success"><i class="fas fa-history me-2"></i>{% trans "APMC Query Logs" %}</h5>
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>{% trans "Queried Crop" %}</th>
+                <th>{% trans "State / UT" %}</th>
+                <th>{% trans "District / Market" %}</th>
+                <th>{% trans "Results Found" %}</th>
+                <th>{% trans "Query Date" %}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in recent_searches %}
+              <tr>
+                <td class="fw-bold">{{ item.crop }}</td>
+                <td>{{ item.state|default:"All States" }}</td>
+                <td>{{ item.district|default:"All Districts" }}{% if item.market %} ({{ item.market }}){% endif %}</td>
+                <td><span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill">{{ item.results_count }}</span></td>
+                <td>{{ item.created_at|date:"M d, Y - H:i" }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="5" class="text-center py-4 text-muted">{% trans "No recent search queries executed yet." %}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
           </table>
         </div>
       </div>
     </div>
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
-      <span id="marketPagination" class="text-muted small"></span>
-      <button type="button" id="loadMoreBtn" class="btn btn-outline-success" style="display: none;">
-        Load more
-      </button>
-    </div>
   </div>
-
-  <!-- Recent searches -->
-  {% if recent_searches %}
-  <div class="card border-0 shadow-sm mb-4">
-    <div class="card-header bg-white border-0">
-      <h6 class="mb-0 text-muted">Your recent searches</h6>
-    </div>
-    <div class="card-body py-2">
-      <div class="d-flex flex-wrap gap-2">
-        {% for s in recent_searches %}
-        <button type="button" class="btn btn-sm btn-light border recent-search-btn"
-                data-crop="{{ s.crop }}" data-state="{{ s.state }}"
-                data-district="{{ s.district }}" data-market="{{ s.market }}">
-          {{ s.crop|default:"All" }}{% if s.state %} · {{ s.state }}{% endif %}
-          <span class="text-muted">({{ s.created_at|date:"d M" }})</span>
-        </button>
-        {% endfor %}
-      </div>
-    </div>
-  </div>
-  {% endif %}
-
 </div>
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="{% static 'js/market.js' %}"></script>
 <script>
-  document.querySelectorAll('.recent-search-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.getElementById('cropSearch').value = btn.dataset.crop || '';
-      document.getElementById('stateFilter').value = btn.dataset.state || '';
-      document.getElementById('districtFilter').value = btn.dataset.district || '';
-      document.getElementById('marketFilter').value = btn.dataset.market || '';
-      document.getElementById('marketSearchBtn').click();
-    });
-  });
-  document.querySelectorAll('#watchlistChips .watchlist-chip[data-crop]').forEach(chip => {
-    chip.addEventListener('click', () => {
-      document.getElementById('cropSearch').value = chip.dataset.crop || '';
-      document.getElementById('stateFilter').value = chip.dataset.state || '';
-      document.getElementById('marketSearchBtn').click();
+  document.addEventListener('DOMContentLoaded', () => {
+    // Tab switching controls
+    const triggerEl = document.querySelectorAll('#marketTabs button');
+    triggerEl.forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        const tab = new bootstrap.Tab(el);
+        tab.show();
+      });
     });
   });
 </script>

@@ -4,249 +4,686 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="AI Crop Disease Detection — AI-powered smart farming for Indian farmers">
-  <title>{% block title %}AI Crop Disease Detection{% endblock %}</title>
+  <meta name="description" content="KisanMitra — {% trans 'Smart Farming Solutions' %}">
+  <title>{% block title %}KisanMitra — {% trans 'Smart Farming Solutions' %}{% endblock %}</title>
 
+  <!-- External Fonts & Icons -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&display=swap" rel="stylesheet">
-
-  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&display=swap" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'css/variables.css' %}">
-  <link rel="stylesheet" href="{% static 'css/i18n.css' %}">
-  <link rel="stylesheet" href="{% static 'css/navbar.css' %}">
+
+  <!-- Master Custom CSS -->
   <link rel="stylesheet" href="{% static 'style.css' %}">
+  
+  <script>
+    // Prevent Theme Flashing
+    (function() {
+      const savedTheme = localStorage.getItem('km-theme') || 'light';
+      document.documentElement.setAttribute('data-theme', savedTheme);
+      document.documentElement.setAttribute('data-bs-theme', savedTheme);
+      document.addEventListener('DOMContentLoaded', () => {
+        document.body.setAttribute('data-theme', savedTheme);
+        document.body.setAttribute('data-bs-theme', savedTheme);
+      });
+    })();
+  </script>
   {% block extra_css %}{% endblock %}
-
-  <style>
-    body.agro-app {
-      font-family: 'Plus Jakarta Sans','Noto Sans Devanagari','Noto Sans Telugu','Noto Sans Kannada',system-ui,sans-serif;
-    }
-    main.agro-main { min-height: calc(100vh - 180px); }
-  </style>
 </head>
+<body data-theme="light" data-bs-theme="light">
 
-<body class="agro-app" data-lang="{{ CURRENT_LANGUAGE_CODE|default:'en' }}">
-
-<!-- ════════════════════════ NAVBAR ════════════════════════ -->
-<nav class="navbar navbar-expand-xl navbar-dark sticky-top agro-navbar"
-     aria-label="{% trans 'Main navigation' %}">
-  <div class="container-fluid agro-nav-container">
-
-    <!-- Brand -->
-    <a class="navbar-brand" href="{% url 'home' %}">
-      <div class="agro-brand-icon-wrap">
-        <i class="fas fa-seedling" aria-hidden="true"></i>
-      </div>
-      <div class="agro-brand-text">
-        <span class="agro-brand-name">AI Crop Disease Detection</span>
-        <span class="agro-brand-sub">&amp; Smart Farming</span>
-      </div>
-    </a>
-
-    <!-- Mobile toggler -->
-    <button class="navbar-toggler" type="button"
-            data-bs-toggle="collapse" data-bs-target="#navMenu"
-            aria-controls="navMenu" aria-expanded="false"
-            aria-label="{% trans 'Toggle navigation' %}">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-
-    <!-- Collapsible content -->
-    <div class="collapse navbar-collapse" id="navMenu">
-
-      <ul class="navbar-nav agro-nav-links mb-2 mb-xl-0 mx-xl-auto">
-        <li class="nav-item">
-          <a class="nav-link{% if NAV_ACTIVE == 'home' %} active{% endif %}" href="{% url 'home' %}">
-            <i class="fas fa-home" aria-hidden="true"></i><span>{% trans "Home" %}</span>
+  {% block body_layout %}
+  <!-- Check layout type dynamically -->
+  {% if user.is_authenticated and request.resolver_match.url_name != 'home' and request.resolver_match.url_name != 'pricing' and request.resolver_match.url_name != 'privacy' and request.resolver_match.url_name != 'terms' and request.resolver_match.url_name != 'about' and request.resolver_match.url_name != 'contact_page' and request.resolver_match.url_name != 'login' and request.resolver_match.url_name != 'register' %}
+    
+    <!-- ════════════════════════ AUTHENTICATED DASHBOARD LAYOUT ════════════════════════ -->
+    <div class="dashboard-wrapper">
+      
+      <!-- Sidebar Pane -->
+      <aside class="dashboard-sidebar" id="appSidebar">
+        <div class="sidebar-brand">
+          <a class="d-flex align-items-center gap-2" href="{% url 'home' %}">
+            <div class="agro-brand-logo-wrap">
+              <i class="fas fa-seedling"></i>
+            </div>
+            <div class="agro-brand-text">
+              <span class="agro-brand-name">KisanMitra</span>
+              <span class="agro-brand-sub">{% trans "Smart Farming Solutions" %}</span>
+            </div>
           </a>
-        </li>
-        {% if user.is_authenticated %}
-        <li class="nav-item">
-          <a class="nav-link{% if NAV_ACTIVE == 'dashboard' %} active{% endif %}" href="{% url 'dashboard' %}">
-            <i class="fas fa-th-large" aria-hidden="true"></i><span>{% trans "Dashboard" %}</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link{% if NAV_ACTIVE == 'weather_page' %} active{% endif %}" href="{% url 'weather_page' %}">
-            <i class="fas fa-cloud-sun" aria-hidden="true"></i><span>{% trans "Weather" %}</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link{% if NAV_ACTIVE == 'market_page' %} active{% endif %}" href="{% url 'market_page' %}">
-            <i class="fas fa-store" aria-hidden="true"></i><span>{% trans "Mandi" %}</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link{% if NAV_ACTIVE == 'disease_detection_page' %} active{% endif %}" href="{% url 'disease_detection_page' %}">
-            <i class="fas fa-camera" aria-hidden="true"></i><span>{% trans "Disease" %}</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link{% if NAV_ACTIVE == 'soil_analysis_page' %} active{% endif %}" href="{% url 'soil_analysis_page' %}">
-            <i class="fas fa-vial" aria-hidden="true"></i><span>{% trans "Soil" %}</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link{% if NAV_ACTIVE == 'chatbot_page' %} active{% endif %}" href="{% url 'chatbot_page' %}">
-            <i class="fas fa-robot" aria-hidden="true"></i><span>{% trans "AI Chat" %}</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link{% if NAV_ACTIVE == 'smart_advisory' %} active{% endif %}" href="{% url 'smart_advisory' %}">
-            <i class="fas fa-seedling" aria-hidden="true"></i><span>{% trans "Advisory" %}</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link{% if NAV_ACTIVE == 'yield_prediction' %} active{% endif %}" href="{% url 'yield_prediction_page' %}">
-            <i class="fas fa-chart-line" aria-hidden="true"></i><span>{% trans "Yield" %}</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link{% if NAV_ACTIVE == 'schemes_page' %} active{% endif %}" href="{% url 'schemes_page' %}">
-            <i class="fas fa-landmark" aria-hidden="true"></i><span>{% trans "Schemes" %}</span>
-          </a>
-        </li>
-        <li class="nav-item">
-          <a class="nav-link{% if NAV_ACTIVE == 'scheme_eligibility' %} active{% endif %}" href="{% url 'scheme_eligibility_page' %}">
-            <i class="fas fa-tasks" aria-hidden="true"></i><span>{% trans "Eligibility" %}</span>
-          </a>
-        </li>
-        {% endif %}
-      </ul>
-
-      <!-- Right actions -->
-      <div class="agro-nav-actions d-flex flex-column flex-xl-row align-items-stretch align-items-xl-center gap-2 ms-xl-auto">
-
-        <!-- Language -->
-        <form action="{% url 'set_language' %}" method="post" class="language-form mb-0">
-          {% csrf_token %}
-          <input type="hidden" name="next" value="{{ request.get_full_path }}">
-          <label for="langSelect" class="visually-hidden">{% trans "Language" %}</label>
-          <select name="language" id="langSelect" class="form-select lang-select"
-                  onchange="this.form.submit()" aria-label="{% trans 'Language' %}">
-            <option value="en" {% if CURRENT_LANGUAGE_CODE == 'en' %}selected{% endif %}>🌐 English</option>
-            <option value="hi" {% if CURRENT_LANGUAGE_CODE == 'hi' %}selected{% endif %}>हिन्दी</option>
-            <option value="mr" {% if CURRENT_LANGUAGE_CODE == 'mr' %}selected{% endif %}>मराठी</option>
-            <option value="te" {% if CURRENT_LANGUAGE_CODE == 'te' %}selected{% endif %}>తెలుగు</option>
-            <option value="kn" {% if CURRENT_LANGUAGE_CODE == 'kn' %}selected{% endif %}>ಕನ್ನಡ</option>
-          </select>
-        </form>
-
-        {% if user.is_authenticated %}
-        <!-- Profile dropdown -->
-        <div class="dropdown">
-          <button class="btn agro-profile-btn dropdown-toggle" type="button"
-                  data-bs-toggle="dropdown" aria-expanded="false">
-            <span class="agro-avatar" aria-hidden="true">
-              {{ user.first_name|slice:":1"|upper|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}
-            </span>
-            <span>{{ user.first_name|default:user.username|truncatechars:14 }}</span>
-          </button>
-          <ul class="dropdown-menu dropdown-menu-end agro-profile-menu">
-            <li><a class="dropdown-item" href="{% url 'dashboard' %}">
-              <i class="fas fa-th-large text-success"></i>{% trans "Dashboard" %}
-            </a></li>
-            <li><a class="dropdown-item" href="{% url 'profile' %}">
-              <i class="fas fa-user-edit text-success"></i>{% trans "Profile" %}
-            </a></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item text-danger" href="{% url 'logout' %}">
-              <i class="fas fa-sign-out-alt"></i>{% trans "Logout" %}
-            </a></li>
+        </div>
+        
+        <div class="sidebar-nav-container">
+          <ul class="sidebar-menu">
+            <li>
+              <a href="{% url 'dashboard' %}" class="sidebar-item-link {% if NAV_ACTIVE == 'dashboard' or request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                <i class="fas fa-th-large"></i><span>{% trans "Dashboard" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'chatbot_page' %}" class="sidebar-item-link {% if request.resolver_match.url_name == 'chatbot_page' %}active{% endif %}">
+                <i class="fas fa-comments"></i><span>{% trans "Smart Assistant" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'weather_page' %}" class="sidebar-item-link {% if NAV_ACTIVE == 'weather' or request.resolver_match.url_name == 'weather_page' %}active{% endif %}">
+                <i class="fas fa-cloud-sun"></i><span>{% trans "Weather" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'market_page' %}" class="sidebar-item-link {% if request.resolver_match.url_name == 'market_page' %}active{% endif %}">
+                <i class="fas fa-chart-line"></i><span>{% trans "Market Prices" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'smart_advisory' %}" class="sidebar-item-link {% if request.resolver_match.url_name == 'smart_advisory' %}active{% endif %}">
+                <i class="fas fa-seedling"></i><span>{% trans "Crop Care" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'soil_analysis_page' %}" class="sidebar-item-link {% if request.resolver_match.url_name == 'soil_analysis_page' %}active{% endif %}">
+                <i class="fas fa-flask"></i><span>{% trans "Soil Analysis" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'disease_detection_page' %}" class="sidebar-item-link {% if request.resolver_match.url_name == 'disease_detection_page' %}active{% endif %}">
+                <i class="fas fa-bug"></i><span>{% trans "Disease Detection" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'yield_prediction_page' %}" class="sidebar-item-link {% if request.resolver_match.url_name == 'yield_prediction_page' %}active{% endif %}">
+                <i class="fas fa-calculator"></i><span>{% trans "Yield Prediction" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'schemes_page' %}" class="sidebar-item-link {% if NAV_ACTIVE == 'schemes' or request.resolver_match.url_name == 'schemes_page' %}active{% endif %}">
+                <i class="fas fa-graduation-cap"></i><span>{% trans "Schemes" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'loan_center' %}" class="sidebar-item-link {% if NAV_ACTIVE == 'loans' or request.resolver_match.url_name == 'loan_center' %}active{% endif %}">
+                <i class="fas fa-hand-holding-usd"></i><span>{% trans "Loans" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'insurance_center' %}" class="sidebar-item-link {% if NAV_ACTIVE == 'insurance' or request.resolver_match.url_name == 'insurance_center' %}active{% endif %}">
+                <i class="fas fa-shield-alt"></i><span>{% trans "Insurance" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'marketplace_list' %}" class="sidebar-item-link {% if NAV_ACTIVE == 'marketplace' or request.resolver_match.url_name == 'marketplace_list' %}active{% endif %}">
+                <i class="fas fa-shopping-basket"></i><span>{% trans "Marketplace" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'community_feed' %}" class="sidebar-item-link {% if request.resolver_match.url_name == 'community_feed' %}active{% endif %}">
+                <i class="fas fa-users"></i><span>{% trans "Community" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'consultation_history' %}" class="sidebar-item-link {% if request.resolver_match.url_name == 'consultation_history' %}active{% endif %}">
+                <i class="fas fa-user-md"></i><span>{% trans "Consultation" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'wallet_dashboard' %}" class="sidebar-item-link {% if NAV_ACTIVE == 'wallet' or request.resolver_match.url_name == 'wallet_dashboard' %}active{% endif %}">
+                <i class="fas fa-wallet"></i><span>{% trans "Wallet" %}</span>
+              </a>
+            </li>
+            <li class="border-top my-2 pt-2"></li>
+            <li>
+              <a href="{% url 'reports_page' %}" class="sidebar-item-link {% if request.resolver_match.url_name == 'reports_page' %}active{% endif %}">
+                <i class="fas fa-file-alt"></i><span>{% trans "Reports" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'notifications_page' %}" class="sidebar-item-link {% if request.resolver_match.url_name == 'notifications_page' %}active{% endif %}">
+                <i class="fas fa-bell"></i><span>{% trans "Notifications" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'settings_page' %}" class="sidebar-item-link {% if request.resolver_match.url_name == 'settings_page' %}active{% endif %}">
+                <i class="fas fa-cog"></i><span>{% trans "Settings" %}</span>
+              </a>
+            </li>
+            <li>
+              <a href="{% url 'logout' %}" class="sidebar-item-link text-danger">
+                <i class="fas fa-sign-out-alt"></i><span>{% trans "Logout" %}</span>
+              </a>
+            </li>
           </ul>
         </div>
-        {% else %}
-          <a href="{% url 'login' %}" class="btn btn-outline-light">
-            <i class="fas fa-sign-in-alt me-1"></i>{% trans "Login" %}
-          </a>
-          <a href="{% url 'register' %}" class="btn btn-light fw-bold">
-            <i class="fas fa-user-plus me-1"></i>{% trans "Register" %}
-          </a>
+      </aside>
+
+      <!-- Main Workspace -->
+      <div class="dashboard-main-container">
+        
+        <!-- Header / Topbar -->
+        <header class="dashboard-topbar">
+          <div class="d-flex align-items-center gap-3">
+            <!-- Sidebar Hamburger on Mobile -->
+            <button class="btn btn-light d-lg-none border shadow-none" type="button" onclick="document.getElementById('appSidebar').classList.toggle('show')">
+              <i class="fas fa-bars text-success"></i>
+            </button>
+            <div class="topbar-search-wrap d-none d-md-block">
+              <i class="fas fa-search"></i>
+              <input type="text" class="topbar-search-input" placeholder="{% trans 'Search anything...' %}">
+            </div>
+          </div>
+          
+          <div class="topbar-actions-wrap">
+            <!-- Location indicator -->
+            <div class="d-flex align-items-center gap-1 text-secondary small">
+              <i class="fas fa-map-marker-alt text-success"></i>
+              <a href="{% url 'farm_location' %}" class="fw-bold text-decoration-none text-secondary" id="topbar-location-link" title="{% trans 'Click to set your farm location' %}">
+                <span id="topbar-location-text">{% trans "Locating..." %}</span>
+              </a>
+            </div>
+            
+            <!-- Notifications Bell -->
+            <a href="{% url 'notifications_page' %}" class="position-relative text-secondary p-1" style="font-size: 1.15rem;" aria-label="Notifications">
+              <i class="fas fa-bell text-success"></i>
+              <span id="notification-badge" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" style="{% if not unread_notifications_count or unread_notifications_count == 0 %}display: none;{% endif %}"></span>
+            </a>
+            
+            <!-- Language Dropdown -->
+            <form action="{% url 'set_language' %}" method="post" class="language-form mb-0">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <div class="lang-select-wrapper py-1 px-2">
+                <i class="fas fa-globe small"></i>
+                <select name="language" class="form-select lang-select" onchange="this.form.submit()" aria-label="Language selector" style="font-size: 0.8rem;">
+                  <option value="en" {% if CURRENT_LANGUAGE_CODE == 'en' %}selected{% endif %}>EN</option>
+                  <option value="hi" {% if CURRENT_LANGUAGE_CODE == 'hi' %}selected{% endif %}>HI</option>
+                  <option value="mr" {% if CURRENT_LANGUAGE_CODE == 'mr' %}selected{% endif %}>MR</option>
+                  <option value="te" {% if CURRENT_LANGUAGE_CODE == 'te' %}selected{% endif %}>TE</option>
+                  <option value="kn" {% if CURRENT_LANGUAGE_CODE == 'kn' %}selected{% endif %}>KN</option>
+                </select>
+              </div>
+            </form>
+
+            <!-- Theme Toggler -->
+            <button class="theme-toggle-btn" id="theme-toggle" type="button" aria-label="Toggle theme" style="width: 32px; height: 32px;">
+              <i class="fas fa-moon text-success"></i>
+            </button>
+
+            <!-- Profile Dropdown -->
+            <div class="dropdown">
+              <button class="header-profile-dropdown dropdown-toggle d-flex align-items-center gap-2 border-0 bg-transparent p-0" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="cursor: pointer;">
+                <div class="header-avatar d-flex align-items-center justify-content-center bg-success text-white rounded-circle fw-bold" style="width: 36px; height: 36px;">
+                  {{ user.first_name|slice:":1"|upper|default:user.username|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}
+                </div>
+                <div class="profile-info text-start d-none d-sm-block">
+                  <div class="profile-name fw-bold" style="font-size: 0.8rem; color: var(--text-primary);">{{ user.first_name|default:user.username|truncatechars:12 }}</div>
+                  <div class="profile-role text-muted" style="font-size: 0.65rem;">{% trans "Farmer" %}</div>
+                </div>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
+                <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="fas fa-user-edit text-success me-2"></i>{% trans "Profile" %}</a></li>
+                <li><a class="dropdown-item" href="{% url 'settings_page' %}"><i class="fas fa-cog text-success me-2"></i>{% trans "Settings" %}</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item text-danger" href="{% url 'logout' %}"><i class="fas fa-sign-out-alt me-2"></i>{% trans "Logout" %}</a></li>
+              </ul>
+            </div>
+          </div>
+        </header>
+
+        <!-- Message Alerts -->
+        {% if messages %}
+        <div class="container-fluid px-4 mt-3">
+          {% for message in messages %}
+          <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show shadow-sm" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{% trans 'Close' %}"></button>
+          </div>
+          {% endfor %}
+        </div>
         {% endif %}
+
+        <!-- Content Area -->
+        <main class="dashboard-content-pane">
+  {% else %}
+    
+    <!-- ════════════════════════ PUBLIC SITE LAYOUT ════════════════════════ -->
+    <!-- Sticky Navbar -->
+    <nav class="navbar navbar-expand-xl sticky-top agro-navbar" aria-label="{% trans 'Main navigation' %}">
+      <div class="container-fluid container-xl">
+        <a class="navbar-brand d-flex align-items-center" href="{% url 'home' %}">
+          <div class="agro-brand-logo-wrap">
+            <i class="fas fa-seedling"></i>
+          </div>
+          <div class="agro-brand-text">
+            <span class="agro-brand-name">KisanMitra</span>
+            <span class="agro-brand-sub">{% trans "Smart Farming Solutions" %}</span>
+          </div>
+        </a>
+
+        <button class="navbar-toggler border-0 shadow-none text-dark" type="button" 
+                data-bs-toggle="collapse" data-bs-target="#navMenu"
+                aria-controls="navMenu" aria-expanded="false" 
+                aria-label="{% trans 'Toggle navigation' %}">
+          <i class="fas fa-bars fs-4 text-success"></i>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navMenu">
+          <ul class="navbar-nav agro-nav-links mx-auto">
+            <li class="nav-item">
+              <a class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'home' %}">
+                <span>{% trans "Home" %}</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'home' %}#features">
+                <span>{% trans "Features" %}</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'about' %}">
+                <span>{% trans "About Us" %}</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'how_it_works' %}">
+                <span>{% trans "How It Works" %}</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'schemes_page' %}">
+                <span>{% trans "Schemes" %}</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'pricing' %}">
+                <span>{% trans "Pricing" %}</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="{% url 'contact_page' %}">
+                <span>{% trans "Contact" %}</span>
+              </a>
+            </li>
+          </ul>
+
+          <div class="agro-nav-actions">
+            <!-- Language Select -->
+            <form action="{% url 'set_language' %}" method="post" class="language-form mb-0">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <div class="lang-select-wrapper">
+                <i class="fas fa-globe"></i>
+                <select name="language" class="form-select lang-select" onchange="this.form.submit()" aria-label="Language selector">
+                  <option value="en" {% if CURRENT_LANGUAGE_CODE == 'en' %}selected{% endif %}>English</option>
+                  <option value="hi" {% if CURRENT_LANGUAGE_CODE == 'hi' %}selected{% endif %}>हिन्दी</option>
+                  <option value="mr" {% if CURRENT_LANGUAGE_CODE == 'mr' %}selected{% endif %}>मराठी</option>
+                  <option value="te" {% if CURRENT_LANGUAGE_CODE == 'te' %}selected{% endif %}>తెలుగు</option>
+                  <option value="kn" {% if CURRENT_LANGUAGE_CODE == 'kn' %}selected{% endif %}>ಕನ್ನಡ</option>
+                </select>
+              </div>
+            </form>
+
+            <!-- Theme Toggle -->
+            <button class="theme-toggle-btn" id="theme-toggle" type="button" aria-label="Toggle theme">
+              <i class="fas fa-moon text-success"></i>
+            </button>
+
+            <!-- CTA / Auth Account Button -->
+            {% if user.is_authenticated %}
+              <a href="{% url 'dashboard' %}" class="btn-nav-cta">
+                {% trans "Go to Dashboard" %}
+              </a>
+            {% else %}
+              <a href="{% url 'login' %}" class="btn-nav-cta">
+                {% trans "Login / Sign Up" %}
+              </a>
+            {% endif %}
+          </div>
+        </div>
       </div>
+    </nav>
 
+    <!-- Message Alerts -->
+    {% if messages %}
+    <div class="container mt-3">
+      {% for message in messages %}
+      <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{% trans 'Close' %}"></button>
+      </div>
+      {% endfor %}
     </div>
-  </div>
-</nav>
+    {% endif %}
 
-<!-- ════════════════════════ FLASH MESSAGES ════════════════════════ -->
-{% if messages %}
-<div class="container mt-3">
-  {% for message in messages %}
-  <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
-    {{ message }}
-    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{% trans 'Close' %}"></button>
-  </div>
-  {% endfor %}
-</div>
-{% endif %}
+    <!-- Main Content -->
+    <main>
+  {% endif %}
 
-<!-- ════════════════════════ MAIN ════════════════════════ -->
-<main class="agro-main py-4">
   {% block content %}{% endblock %}
-</main>
 
-<!-- ════════════════════════ FOOTER ════════════════════════ -->
-<footer class="agro-footer bg-dark text-white py-5 mt-auto">
-  <div class="container">
-    <div class="row g-4">
-      <div class="col-md-4">
-        <h5 class="fw-bold text-success">
-          <i class="fas fa-seedling me-2"></i>AI Crop Disease Detection &amp; Smart Farming
-        </h5>
-        <p class="text-white-50 small mb-0">
-          {% trans "AI-powered agriculture platform for Indian farmers — weather, mandi, disease AI, soil, schemes." %}
-        </p>
+  </main>
+
+  {% if user.is_authenticated and request.resolver_match.url_name != 'home' and request.resolver_match.url_name != 'pricing' and request.resolver_match.url_name != 'privacy' and request.resolver_match.url_name != 'terms' and request.resolver_match.url_name != 'about' and request.resolver_match.url_name != 'contact_page' and request.resolver_match.url_name != 'login' and request.resolver_match.url_name != 'register' %}
       </div>
-      <div class="col-md-4">
-        <h6 class="fw-semibold">{% trans "Quick Links" %}</h6>
-        <ul class="list-unstyled small">
-          <li><a href="{% url 'home' %}" class="text-white-50 text-decoration-none">{% trans "Home" %}</a></li>
-          {% if user.is_authenticated %}
-          <li><a href="{% url 'weather_page' %}" class="text-white-50 text-decoration-none">{% trans "Weather" %}</a></li>
-          <li><a href="{% url 'market_page' %}" class="text-white-50 text-decoration-none">{% trans "Mandi Prices" %}</a></li>
-          <li><a href="{% url 'chatbot_page' %}" class="text-white-50 text-decoration-none">{% trans "AI Chat" %}</a></li>
-          {% else %}
-          <li><a href="{% url 'register' %}" class="text-white-50 text-decoration-none">{% trans "Register" %}</a></li>
-          {% endif %}
-        </ul>
-      </div>
-      <div class="col-md-4">
-        <h6 class="fw-semibold">{% trans "Contact" %}</h6>
-        <p class="text-white-50 small mb-0">
-          support@agrosathi.in<br>© 2026 AI Crop Disease Detection &amp; Smart Farming
-        </p>
-      </div>
+
+      <!-- Mobile Bottom Navigation (Responsive Layout Image 2) -->
+      <nav class="mobile-bottom-nav">
+        <a href="{% url 'dashboard' %}" class="mobile-nav-link {% if NAV_ACTIVE == 'dashboard' or request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+          <i class="fas fa-th-large"></i><span>{% trans "Home" %}</span>
+        </a>
+        <a href="{% url 'chatbot_page' %}" class="mobile-nav-link {% if request.resolver_match.url_name == 'chatbot_page' %}active{% endif %}">
+          <i class="fas fa-comments"></i><span>{% trans "Assistant" %}</span>
+        </a>
+        <a href="{% url 'disease_detection_page' %}" class="mobile-nav-link {% if request.resolver_match.url_name == 'disease_detection_page' %}active{% endif %}">
+          <i class="fas fa-bug"></i><span>{% trans "Disease" %}</span>
+        </a>
+        <a href="{% url 'marketplace_list' %}" class="mobile-nav-link {% if NAV_ACTIVE == 'marketplace' or request.resolver_match.url_name == 'marketplace_list' %}active{% endif %}">
+          <i class="fas fa-shopping-basket"></i><span>{% trans "Shop" %}</span>
+        </a>
+        <a href="#" class="mobile-nav-link" onclick="document.getElementById('appSidebar').classList.toggle('show'); return false;">
+          <i class="fas fa-bars"></i><span>{% trans "Menu" %}</span>
+        </a>
+      </nav>
     </div>
-  </div>
-</footer>
 
-<!-- ════════════════════════ SCRIPTS ════════════════════════ -->
-{{ js_translations|json_script:"agro-i18n-data" }}
-<script>
-  window.AGRO_I18N = JSON.parse(document.getElementById('agro-i18n-data').textContent);
-  window.AGRO_LANG = '{{ CURRENT_LANGUAGE_CODE|default:"en" }}';
-</script>
+  {% else %}
+    
+    <!-- Public Footer -->
+    <footer class="agro-footer">
+      <div class="container container-xl">
+        <div class="row g-4">
+          <!-- Column 1: Brand Info -->
+          <div class="col-lg-3 col-md-6">
+            <a href="{% url 'home' %}" class="d-flex align-items-center gap-2 mb-3 text-decoration-none text-white">
+              <div class="footer-brand-logo-wrap">
+                <i class="fas fa-seedling"></i>
+              </div>
+              <span class="footer-brand-title fw-bold fs-5">KisanMitra</span>
+            </a>
+            <p class="text-white-50 small mb-4">
+              {% trans "Empowering farmers with smart technology to build a sustainable and prosperous agricultural future." %}
+            </p>
+            <div class="d-flex gap-2">
+              <a href="#" class="footer-social-btn" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+              <a href="#" class="footer-social-btn" aria-label="Twitter"><i class="fab fa-twitter"></i></a>
+              <a href="#" class="footer-social-btn" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+              <a href="#" class="footer-social-btn" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+              <a href="#" class="footer-social-btn" aria-label="LinkedIn"><i class="fab fa-linkedin-in"></i></a>
+            </div>
+          </div>
+          
+          <!-- Column 2: Quick Links -->
+          <div class="col-lg-2 col-md-6 col-6">
+            <h6 class="footer-heading">{% trans "Quick Links" %}</h6>
+            <ul class="footer-links p-0">
+              <li><a href="{% url 'home' %}" class="footer-link">{% trans "Home" %}</a></li>
+              <li><a href="{% url 'about' %}" class="footer-link">{% trans "About Us" %}</a></li>
+              <li><a href="{% url 'home' %}#features" class="footer-link">{% trans "Features" %}</a></li>
+              <li><a href="{% url 'contact_page' %}" class="footer-link">{% trans "Contact Us" %}</a></li>
+            </ul>
+          </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="{% static 'js/api.js' %}"></script>
-<script src="{% static 'js/i18n.js' %}"></script>
-<script src="{% static 'js/navbar.js' %}"></script>
+          <!-- Column 3: Resources -->
+          <div class="col-lg-2 col-md-6 col-6">
+            <h6 class="footer-heading">{% trans "Resources" %}</h6>
+            <ul class="footer-links p-0">
+              <li><a href="#" class="footer-link">{% trans "Blog" %}</a></li>
+              <li><a href="#" class="footer-link">{% trans "Video Guides" %}</a></li>
+              <li><a href="{% url 'community_feed' %}" class="footer-link">{% trans "Farmer Community" %}</a></li>
+              <li><a href="#" class="footer-link">{% trans "Help Center" %}</a></li>
+            </ul>
+          </div>
 
-<!-- Scroll darken effect -->
-<script>
-  (function(){
-    var nav = document.querySelector('.agro-navbar');
-    if (!nav) return;
-    window.addEventListener('scroll', function(){
-      nav.classList.toggle('agro-scrolled', window.scrollY > 20);
-    }, { passive: true });
-  })();
-</script>
+          <!-- Column 4: Support -->
+          <div class="col-lg-2 col-md-6 col-6">
+            <h6 class="footer-heading">{% trans "Support" %}</h6>
+            <ul class="footer-links p-0">
+              <li><a href="{% url 'privacy' %}" class="footer-link">{% trans "Privacy Policy" %}</a></li>
+              <li><a href="{% url 'terms' %}" class="footer-link">{% trans "Terms of Service" %}</a></li>
+              <li><a href="#" class="footer-link">{% trans "Refund Policy" %}</a></li>
+              <li><a href="#" class="footer-link">{% trans "Disclaimer" %}</a></li>
+            </ul>
+          </div>
 
-{% block extra_js %}{% endblock %}
+          <!-- Column 5: Newsletter -->
+          <div class="col-lg-3 col-md-6">
+            <h6 class="footer-heading">{% trans "Newsletter" %}</h6>
+            <p class="text-white-50 small mb-3">{% trans "Get the latest updates, farming tips, and news delivered to your inbox." %}</p>
+            <form class="footer-newsletter-form" onsubmit="event.preventDefault(); alert('Subscribed!');">
+              <input type="email" class="footer-newsletter-input" placeholder="{% trans 'Enter your email' %}" required>
+              <button type="submit" class="footer-newsletter-btn" aria-label="Subscribe"><i class="fas fa-paper-plane"></i></button>
+            </form>
+          </div>
+        </div>
+        
+        <!-- Bottom Bar -->
+        <div class="footer-bottom-bar">
+          &copy; 2026 KisanMitra. All rights reserved.
+        </div>
+      </div>
+    </footer>
+
+  {% endif %}
+  {% endblock %}
+
+  <!-- Core Javascript dependencies -->
+  {{ js_translations|json_script:"agro-i18n-data" }}
+  <script>
+    window.AGRO_I18N = JSON.parse(document.getElementById('agro-i18n-data').textContent || '{}');
+    window.AGRO_LANG = '{{ CURRENT_LANGUAGE_CODE|default:"en" }}';
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  
+  <!-- Global theme and responsiveness script -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const themeToggle = document.getElementById('theme-toggle');
+      
+      const toggleTheme = () => {
+        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', newTheme);
+        document.documentElement.setAttribute('data-bs-theme', newTheme);
+        document.body.setAttribute('data-theme', newTheme);
+        document.body.setAttribute('data-bs-theme', newTheme);
+        localStorage.setItem('km-theme', newTheme);
+        
+        // Update toggle icons
+        const icons = document.querySelectorAll('#theme-toggle i');
+        icons.forEach(icon => {
+          if (newTheme === 'dark') {
+            icon.classList.remove('fa-moon');
+            icon.classList.add('fa-sun');
+          } else {
+            icon.classList.remove('fa-sun');
+            icon.classList.add('fa-moon');
+          }
+        });
+      };
+      
+      if (themeToggle) {
+        themeToggle.addEventListener('click', toggleTheme);
+        
+        // Init icon state
+        const icon = themeToggle.querySelector('i');
+        if (icon) {
+          const currentTheme = document.documentElement.getAttribute('data-theme');
+          if (currentTheme === 'dark') {
+            icon.classList.remove('fa-moon');
+            icon.classList.add('fa-sun');
+          }
+        }
+      }
+    });
+
+    // Unread Notifications Poller
+    function checkNotifications() {
+      fetch('{% url "api_unread_notifications" %}')
+        .then(response => {
+          if (response.ok) return response.json();
+          throw new Error('Network error');
+        })
+        .then(data => {
+          const badge = document.getElementById('notification-badge');
+          if (data && typeof data.unread_count !== 'undefined') {
+            if (badge) {
+              if (data.unread_count > 0) {
+                badge.style.display = 'inline-block';
+              } else {
+                badge.style.display = 'none';
+              }
+            }
+          }
+        })
+        .catch(err => console.log('Notification fetch bypassed or offline'));
+    }
+    
+    if ("{{ request.user.is_authenticated }}" === "True") {
+      checkNotifications();
+      setInterval(checkNotifications, 30000);
+    }
+
+    // Shared State/Context for Location
+    window.KisanMitraLocation = {
+      city: "{{ resolved_location.city|escapejs }}",
+      state: "{{ resolved_location.state|escapejs }}",
+      latitude: parseFloat("{{ resolved_location.latitude }}") || null,
+      longitude: parseFloat("{{ resolved_location.longitude }}") || null,
+      status: 'loading',
+      listeners: [],
+      subscribe(callback) {
+        this.listeners.push(callback);
+        callback(this);
+      },
+      update(city, state, lat, lon, status) {
+        console.log(`[KisanMitraLocation] State Update: city="${city}", state="${state}", lat=${lat}, lon=${lon}, status="${status}"`);
+        this.city = city;
+        this.state = state;
+        this.latitude = lat;
+        this.longitude = lon;
+        this.status = status;
+        this.listeners.forEach(cb => cb(this));
+      }
+    };
+
+    function syncWithBackend(lat, lon, address) {
+      console.log(`[syncWithBackend] Syncing with backend: lat=${lat}, lon=${lon}, address="${address}"`);
+      return fetch("{% url 'save_farm_location' %}", {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: JSON.stringify({
+          latitude: lat,
+          longitude: lon,
+          address: address
+        })
+      })
+      .then(res => {
+        console.log(`[syncWithBackend] Response status code: ${res.status}`);
+        if (!res.ok) throw new Error('Backend sync failed');
+        return res.json();
+      })
+      .then(data => {
+        console.log('[syncWithBackend] Received response data:', data);
+        if (data.success) {
+          const resolvedCity = data.city || (address ? address.split(',')[0].trim() : 'Location resolved');
+          const resolvedState = data.state || (address && address.split(',')[1] ? address.split(',')[1].trim() : '');
+          window.KisanMitraLocation.update(resolvedCity, resolvedState, lat, lon, 'resolved');
+          localStorage.setItem('kisanmitra_location', JSON.stringify({ city: resolvedCity, state: resolvedState, lat, lon }));
+        }
+      })
+      .catch(err => console.error('[syncWithBackend] Syncing location with backend failed:', err));
+    }
+
+    function initGeolocation() {
+      console.log('[initGeolocation] Starting geolocation initialization...');
+      
+      // Use cached location temporarily as a fast placeholder if available
+      const cached = localStorage.getItem('kisanmitra_location');
+      if (cached) {
+        try {
+          const data = JSON.parse(cached);
+          if (!data.failed && data.city) {
+            window.KisanMitraLocation.update(data.city, data.state, data.lat, data.lon, 'resolved');
+          }
+        } catch(e) {
+          localStorage.removeItem('kisanmitra_location');
+        }
+      }
+
+      if (navigator.geolocation) {
+        console.log('[initGeolocation] navigator.geolocation exists. Triggering live getCurrentPosition...');
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+            console.log(`[initGeolocation] Geolocation SUCCESS: lat=${lat}, lon=${lon}`);
+            
+            // Try reverse geocoding via OSM Nominatim API client-side
+            const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`;
+            console.log(`[initGeolocation] Querying Nominatim reverse geocoder: ${url}`);
+            fetch(url)
+              .then(res => {
+                if (!res.ok) throw new Error('OSM Reverse Geocoding failed');
+                return res.json();
+              })
+              .then(data => {
+                const addr = data.address || {};
+                const city = addr.city || addr.town || addr.village || addr.suburb || addr.county || 'Unknown City';
+                const state = addr.state || '';
+                
+                // Update local state and cache
+                window.KisanMitraLocation.update(city, state, lat, lon, 'resolved');
+                localStorage.setItem('kisanmitra_location', JSON.stringify({ city, state, lat, lon }));
+                
+                // Sync with Django session / database backend
+                syncWithBackend(lat, lon, `${city}, ${state}`);
+              })
+              .catch(err => {
+                console.warn('[initGeolocation] OSM Geocoding failed, trying backend fallback:', err);
+                syncWithBackend(lat, lon, '');
+              });
+          },
+          (err) => {
+            console.error('[initGeolocation] Geolocation ERROR:', err.code, err.message);
+            // On failure, if we don't have a valid cached city, update state to failed
+            const currentCache = localStorage.getItem('kisanmitra_location');
+            if (currentCache) {
+              try {
+                const data = JSON.parse(currentCache);
+                if (!data.failed && data.city) {
+                  window.KisanMitraLocation.update(data.city, data.state, data.lat, data.lon, 'resolved');
+                  return;
+                }
+              } catch(e) {}
+            }
+            window.KisanMitraLocation.update('Location unavailable', '', null, null, 'failed');
+          }
+        );
+      } else {
+        window.KisanMitraLocation.update('Location unavailable', '', null, null, 'failed');
+      }
+    }
+
+    // Run initialization
+    initGeolocation();
+
+    // Subscribe topbar location text
+    window.KisanMitraLocation.subscribe(loc => {
+      const el = document.getElementById('topbar-location-text');
+      if (el) {
+        if (loc.status === 'loading') {
+          el.textContent = 'Locating...';
+        } else if (loc.status === 'failed') {
+          el.textContent = 'Location unavailable';
+        } else {
+          el.textContent = loc.state ? `${loc.city}, ${loc.state}` : loc.city;
+        }
+      }
+    });
+  </script>
+
+  {% block extra_js %}{% endblock %}
 </body>
 </html>

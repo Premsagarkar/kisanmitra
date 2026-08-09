@@ -1,0 +1,337 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+{% block title %}About Us — KisanMitra{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ── About page scoped styles ─────────────────────────────── */
+  .about-hero {
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 50%, #bbf7d0 100%);
+    padding: 80px 0 60px;
+  }
+
+  .about-badge {
+    display: inline-block;
+    background: rgba(22, 163, 74, 0.12);
+    color: #15803d;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 50px;
+    margin-bottom: 18px;
+    border: 1px solid rgba(22, 163, 74, 0.25);
+  }
+
+  .about-title {
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 800;
+    color: #14532d;
+    line-height: 1.18;
+    margin-bottom: 20px;
+  }
+
+  .about-title span {
+    color: #16a34a;
+  }
+
+  .about-lead {
+    font-size: 1.1rem;
+    color: #374151;
+    line-height: 1.75;
+    max-width: 560px;
+  }
+
+  .about-image-wrap {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(22, 163, 74, 0.18);
+  }
+
+  .about-image-wrap img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 20px;
+    transition: transform 0.4s ease;
+  }
+
+  .about-image-wrap:hover img {
+    transform: scale(1.03);
+  }
+
+  /* ── Mission cards ─────────────────────────────────────────── */
+  .mission-section {
+    padding: 70px 0;
+    background: #fff;
+  }
+
+  .mission-card {
+    background: linear-gradient(145deg, #f9fafb, #f0fdf4);
+    border: 1px solid #d1fae5;
+    border-radius: 16px;
+    padding: 32px 28px;
+    height: 100%;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .mission-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 36px rgba(22, 163, 74, 0.14);
+  }
+
+  .mission-icon {
+    width: 56px;
+    height: 56px;
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    color: #fff;
+    margin-bottom: 18px;
+    flex-shrink: 0;
+  }
+
+  .mission-card h4 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #14532d;
+    margin-bottom: 8px;
+  }
+
+  .mission-card p {
+    font-size: 0.9rem;
+    color: #4b5563;
+    line-height: 1.65;
+    margin: 0;
+  }
+
+  /* ── CTA banner ────────────────────────────────────────────── */
+  .about-cta {
+    background: linear-gradient(135deg, #15803d 0%, #166534 100%);
+    padding: 70px 0;
+    text-align: center;
+  }
+
+  .about-cta h2 {
+    font-size: clamp(1.6rem, 4vw, 2.4rem);
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 14px;
+  }
+
+  .about-cta p {
+    color: rgba(255,255,255,0.85);
+    font-size: 1.05rem;
+    margin-bottom: 32px;
+    max-width: 520px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .btn-cta-primary {
+    background: #fff;
+    color: #15803d;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 14px 36px;
+    border-radius: 50px;
+    border: none;
+    text-decoration: none;
+    display: inline-block;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  }
+
+  .btn-cta-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.2);
+    color: #14532d;
+    text-decoration: none;
+  }
+
+  .btn-cta-secondary {
+    background: transparent;
+    color: #fff;
+    font-weight: 600;
+    font-size: 1rem;
+    padding: 13px 34px;
+    border-radius: 50px;
+    border: 2px solid rgba(255,255,255,0.7);
+    text-decoration: none;
+    display: inline-block;
+    margin-left: 14px;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .btn-cta-secondary:hover {
+    background: rgba(255,255,255,0.12);
+    border-color: #fff;
+    color: #fff;
+    text-decoration: none;
+  }
+
+  @media (max-width: 576px) {
+    .btn-cta-secondary {
+      margin-left: 0;
+      margin-top: 12px;
+    }
+  }
+
+  /* ── Dark Mode styling rules ──────────────────────────────── */
+  body[data-theme="dark"] .about-hero {
+    background: linear-gradient(135deg, #0b0f19 0%, #111a2e 50%, #152747 100%);
+  }
+  body[data-theme="dark"] .about-badge {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    border-color: rgba(16, 185, 129, 0.3);
+  }
+  body[data-theme="dark"] .about-title {
+    color: #f8fafc;
+  }
+  body[data-theme="dark"] .about-title span {
+    color: #34d399;
+  }
+  body[data-theme="dark"] .about-lead {
+    color: #94a3b8;
+  }
+  body[data-theme="dark"] .mission-section {
+    background: #0b0f19;
+  }
+  body[data-theme="dark"] .mission-card {
+    background: linear-gradient(145deg, #151f32, #111a2e);
+    border-color: #1e293b;
+  }
+  body[data-theme="dark"] .mission-card h4 {
+    color: #f8fafc;
+  }
+  body[data-theme="dark"] .mission-card p {
+    color: #94a3b8;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ════════════════════════ HERO / MISSION ════════════════════════ -->
+<section class="about-hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+
+      <!-- Left: text -->
+      <div class="col-lg-6">
+        <span class="about-badge">🌿 Our Story</span>
+        <h1 class="about-title">
+          Empowering Farmers with<br>
+          <span>Smart Technology</span>
+        </h1>
+        <p class="about-lead">
+          KisanMitra was born from a simple belief — every farmer deserves access to world-class
+          agricultural intelligence. We combine AI-powered crop advisory, real-time market prices,
+          precision disease detection, and expert consultations into one platform built for
+          India's farming community.
+        </p>
+        <p class="about-lead mt-3">
+          Our mission is to bridge the gap between cutting-edge technology and the fields of
+          millions of farmers, helping them make smarter decisions, reduce losses, and grow a
+          more prosperous future.
+        </p>
+      </div>
+
+      <!-- Right: image -->
+      <div class="col-lg-6">
+        <div class="about-image-wrap">
+          <img
+            src="{% static 'images/farming-solutions.png' %}"
+            alt="KisanMitra farming solutions — smart agriculture platform"
+            loading="lazy"
+          >
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ MISSION PILLARS ════════════════════════ -->
+<section class="mission-section">
+  <div class="container">
+    <div class="text-center mb-5">
+      <span class="about-badge">What We Stand For</span>
+      <h2 class="about-title" style="font-size:clamp(1.6rem,4vw,2.2rem);">
+        Our Core <span>Mission</span>
+      </h2>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="mission-card">
+          <div class="mission-icon">🌱</div>
+          <h4>Smart Crop Advisory</h4>
+          <p>AI-driven recommendations tailored to your soil type, climate, and season — so you plant the right crop at the right time.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="mission-card">
+          <div class="mission-icon">📊</div>
+          <h4>Live Market Prices</h4>
+          <p>Real-time mandi prices from across India so you always sell at the best rate and never miss a market opportunity.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="mission-card">
+          <div class="mission-icon">🔬</div>
+          <h4>Disease Detection</h4>
+          <p>Instant leaf-scan analysis powered by computer vision — identify crop diseases early and get treatment advice on the spot.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="mission-card">
+          <div class="mission-icon">🌦️</div>
+          <h4>Weather Intelligence</h4>
+          <p>Hyper-local weather forecasts and storm alerts help you plan irrigation, harvesting, and crop protection with confidence.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="mission-card">
+          <div class="mission-icon">🏛️</div>
+          <h4>Government Schemes</h4>
+          <p>Discover and apply for the schemes you're eligible for — PM-KISAN, crop insurance, subsidies, and more — all in one place.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="mission-card">
+          <div class="mission-icon">🤝</div>
+          <h4>Expert Consultations</h4>
+          <p>Connect directly with certified agronomists and farm experts for personalised guidance on your specific challenges.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════ CTA BANNER ════════════════════════ -->
+<section class="about-cta">
+  <div class="container">
+    <h2>Join KisanMitra Today</h2>
+    <p>
+      Thousands of farmers across India are already making smarter decisions with KisanMitra.
+      Sign up free and transform the way you farm.
+    </p>
+    <div class="d-flex flex-wrap justify-content-center gap-3">
+      <a href="{% url 'register' %}" class="btn-cta-primary" id="about-cta-register-btn">
+        🚀 Get Started Free
+      </a>
+      <a href="{% url 'login' %}" class="btn-cta-secondary" id="about-cta-login-btn">
+        Sign In
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

@@ -1,153 +1,265 @@
 {% extends 'base.html' %}
 {% load static i18n %}
-
-{% block title %}{% trans "Weather Forecast" %} — AgroSathi{% endblock %}
-
-{% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/weather.css' %}">
-{% endblock %}
+{% block title %}{% trans "Weather Forecast" %} — KisanMitra{% endblock %}
 
 {% block content %}
-<div class="container" style="max-width: 1100px;" data-default-city="{{ profile.district|default:'Pune' }}">
-
-  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+<div class="container-fluid p-0 text-start" data-default-city="{{ resolved_location.city|default:'Pune' }}">
+  {% csrf_token %}
+  
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-      <h1 class="fw-bold mb-1"><i class="fas fa-cloud-sun text-success me-2"></i>{% trans "Weather Forecast" %}</h1>
-      <p class="text-muted mb-0">{% trans "Live weather for your farm" %}</p>
+      <h2 class="fw-bold mb-1"><i class="fas fa-cloud-sun text-success me-2"></i>{% trans "Weather Forecast" %}</h2>
+      <p class="text-secondary mb-0">{% trans "Live weather monitoring and forecasts for your farm" %}</p>
     </div>
-    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm">
-      <i class="fas fa-arrow-left me-1"></i>{% trans "Dashboard" %}
-    </a>
-  </div>
-
-  <!-- Search -->
-  <div class="card shadow-sm border-0 mb-4">
-    <div class="card-body">
-      {% csrf_token %}
-      <form id="weatherForm" class="row g-3 align-items-end" onsubmit="return false;">
-        <div class="col-md-6">
-          <label for="cityInput" class="form-label">{% trans "City name" %}</label>
-          <input type="text" id="cityInput" class="form-control form-control-lg"
-                 placeholder="e.g. Pune, Bengaluru, Nagpur">
-        </div>
-        <div class="col-md-3">
-          <button type="button" id="getWeatherBtn" class="btn btn-success btn-lg w-100">
-            <i class="fas fa-search me-1"></i> {% trans "Get Weather" %}
-          </button>
-        </div>
-        <div class="col-md-3">
-          <button type="button" id="geoBtn" class="btn btn-outline-success btn-lg w-100">
-            <i class="fas fa-location-crosshairs me-1"></i> {% trans "My Location" %}
-          </button>
-        </div>
-      </form>
-      <p class="text-muted small mt-2 mb-0">
-        <i class="fas fa-info-circle me-1"></i>
-        Location is detected in your browser and sent securely to our server (API key never exposed).
-      </p>
+    <div class="d-flex gap-2">
+      <button class="btn btn-outline-success btn-sm rounded-pill px-3" onclick="window.print()"><i class="fas fa-download me-1"></i>{% trans "Export Forecast" %}</button>
+      <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+        <i class="fas fa-arrow-left me-1"></i>{% trans "Dashboard" %}
+      </a>
     </div>
   </div>
 
-  <div id="weatherError" class="alert alert-danger d-none" role="alert"></div>
-  <div id="weatherApiHint" class="alert alert-info d-none" role="alert">
-    <strong>Tip:</strong> Weather works without any key via Open-Meteo.
-    For OpenWeatherMap, add <code>OPENWEATHER_API_KEY</code> to <code>.env</code> and restart the server.
+  <!-- Search form -->
+  <div class="card glass-card border-0 mb-4">
+    <div class="card-body p-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-7">
+          <div class="input-group">
+            <span class="input-group-text bg-light border-end-0" style="border-radius: var(--radius-pill) 0 0 var(--radius-pill);"><i class="fas fa-search text-muted"></i></span>
+            <input type="text" id="cityInput" class="form-control bg-light border-start-0" placeholder="{% trans 'Search another city name...' %}" style="border-radius: 0 var(--radius-pill) var(--radius-pill) 0; height: 42px;">
+          </div>
+        </div>
+        <div class="col-md-2.5 col-6">
+          <button type="button" id="getWeatherBtn" class="btn btn-success w-100 rounded-pill fw-bold" style="height: 42px; background-color: var(--primary); border: none;"><i class="fas fa-search me-1"></i>Search</button>
+        </div>
+        <div class="col-md-2.5 col-6">
+          <button type="button" id="geoBtn" class="btn btn-outline-success w-100 rounded-pill fw-bold" style="height: 42px; border-color: var(--primary); color: var(--primary);"><i class="fas fa-location-arrow me-1"></i>Location</button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- Loading -->
-  <div id="weatherLoading" class="weather-loading active">
-    <div class="spinner-border text-success" style="width: 3rem; height: 3rem;" role="status">
-      <span class="visually-hidden">Loading...</span>
-    </div>
-    <p class="mt-3 text-muted">{% trans "Fetching live weather data…" %}</p>
+  <div id="weatherError" class="alert alert-danger d-none"></div>
+
+  <!-- Weather Loading Indicator -->
+  <div id="weatherLoading" class="text-center py-4 d-none">
+    <span class="spinner-border text-success" role="status"></span>
+    <p class="text-muted small mt-2">Loading live weather forecast...</p>
   </div>
 
-  <!-- Results (shown only after successful load) -->
-  <div id="weatherResults" class="d-none">
+  <!-- Main Weather Grid layout -->
+  <div class="row g-4" id="weatherResults">
+    
+    <!-- Left Column: Current Weather Details & Hourly & Saved Locations -->
+    <div class="col-lg-7">
+      
+      <!-- Current Observation Card -->
+      <div class="card glass-card border-0 mb-4">
+        <div class="card-body p-4">
+          <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+              <h3 class="fw-bold mb-1 text-dark" id="cityName">{{ resolved_location.city|default:"Pune" }}</h3>
+              <p class="text-muted small mb-0">{% trans "Current observations" %}</p>
+            </div>
+            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill fw-bold">Live Status</span>
+          </div>
 
-    <!-- Alerts -->
-    <div id="weatherAlerts" class="mb-4"></div>
+          <div class="row align-items-center mb-4">
+            <div class="col-auto">
+              <h1 class="display-3 fw-bold mb-0 text-success" id="currentTemp" style="font-size: 4rem;">26°C</h1>
+            </div>
+            <div class="col-auto" id="currentIcon">
+              <i class="fas fa-cloud-sun text-warning" style="font-size: 3.5rem;"></i>
+            </div>
+            <div class="col text-start">
+              <h4 class="fw-bold text-dark mb-0" id="currentCondition">Sunny</h4>
+              <span class="text-muted small">Updated just now</span>
+            </div>
+          </div>
 
-    <!-- Current weather hero -->
-    <div class="weather-hero-card mb-4">
-      <div class="row align-items-center g-3">
-        <div class="col-auto">
-          <img id="weatherIcon" src="" alt="Weather" class="weather-icon-lg" width="96" height="96">
-        </div>
-        <div class="col">
-          <p class="mb-0 opacity-75 small text-uppercase">Current weather</p>
-          <h2 class="fw-bold mb-0" id="cityName">—</h2>
-          <p class="mb-0 fs-5" id="currentCond">—</p>
-        </div>
-        <div class="col-auto text-end">
-          <div class="display-4 fw-bold" id="currentTemp">—</div>
-          <div class="small opacity-75">Feels like <span id="feelsLike">—</span></div>
+          <!-- Parameter statistics grid -->
+          <div class="row g-3">
+            <div class="col-6 col-sm-3 text-center border-end">
+              <div class="text-muted small mb-1">{% trans "Humidity" %}</div>
+              <h5 class="fw-bold text-dark mb-0" id="currentHumidity">52%</h5>
+            </div>
+            <div class="col-6 col-sm-3 text-center border-end-sm">
+              <div class="text-muted small mb-1">{% trans "Wind Speed" %}</div>
+              <h5 class="fw-bold text-dark mb-0" id="currentWind">12 km/h</h5>
+            </div>
+            <div class="col-6 col-sm-3 text-center border-end">
+              <div class="text-muted small mb-1">{% trans "Rain Chance" %}</div>
+              <h5 class="fw-bold text-dark mb-0" id="currentRain">20%</h5>
+            </div>
+            <div class="col-6 col-sm-3 text-center">
+              <div class="text-muted small mb-1">{% trans "UV Index" %}</div>
+              <h5 class="fw-bold text-dark mb-0" id="currentUV">5 High</h5>
+            </div>
+          </div>
         </div>
       </div>
+
+      <!-- Hourly Forecast timeline slider -->
+      <div class="card glass-card border-0 mb-4">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-3 text-success">{% trans "Hourly Forecast" %}</h5>
+          <div class="d-flex gap-3 overflow-x-auto pb-2" id="hourlyContainer">
+            <!-- Timeline items populated dynamically by weather.js -->
+            <div class="weather-timeline-item active">
+              <span class="small text-muted mb-1">Now</span>
+              <i class="fas fa-sun text-warning"></i>
+              <span class="fw-bold mt-1 small">26°C</span>
+            </div>
+            <div class="weather-timeline-item">
+              <span class="small text-muted mb-1">12 PM</span>
+              <i class="fas fa-cloud-sun text-warning"></i>
+              <span class="fw-bold mt-1 small">27°C</span>
+            </div>
+            <div class="weather-timeline-item">
+              <span class="small text-muted mb-1">1 PM</span>
+              <i class="fas fa-cloud-sun text-warning"></i>
+              <span class="fw-bold mt-1 small">28°C</span>
+            </div>
+            <div class="weather-timeline-item">
+              <span class="small text-muted mb-1">2 PM</span>
+              <i class="fas fa-sun text-warning"></i>
+              <span class="fw-bold mt-1 small">28°C</span>
+            </div>
+            <div class="weather-timeline-item">
+              <span class="small text-muted mb-1">3 PM</span>
+              <i class="fas fa-cloud text-warning"></i>
+              <span class="fw-bold mt-1 small">27°C</span>
+            </div>
+            <div class="weather-timeline-item">
+              <span class="small text-muted mb-1">4 PM</span>
+              <i class="fas fa-cloud-showers-heavy text-success"></i>
+              <span class="fw-bold mt-1 small">25°C</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Saved Locations Manager -->
+      <div class="card glass-card border-0 mb-4">
+        <div class="card-body p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0 text-success"><i class="fas fa-map-marker-alt me-2"></i>{% trans "Saved Locations" %}</h5>
+            <button class="btn btn-outline-success btn-sm rounded-pill px-3" data-bs-toggle="collapse" data-bs-target="#addLocationForm">
+              <i class="fas fa-plus me-1"></i>{% trans "Add Location" %}
+            </button>
+          </div>
+
+          <!-- Add Location Form -->
+          <div class="collapse mb-3" id="addLocationForm">
+            <form action="{% url 'add_saved_location' %}" method="post" class="border p-3 rounded bg-light">
+              {% csrf_token %}
+              <div class="row g-2">
+                <div class="col-sm-6">
+                  <input type="text" name="name" class="form-control form-control-sm" placeholder="City name (e.g. Pune)" required>
+                </div>
+                <div class="col-sm-3 col-6">
+                  <input type="number" name="latitude" step="any" class="form-control form-control-sm" placeholder="Latitude (opt)">
+                </div>
+                <div class="col-sm-3 col-6">
+                  <input type="number" name="longitude" step="any" class="form-control form-control-sm" placeholder="Longitude (opt)">
+                </div>
+                <div class="col-12 text-end">
+                  <button type="submit" class="btn btn-success btn-sm px-3 fw-bold" style="background-color: var(--primary); border: none;">Save</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- Locations List -->
+          <div class="list-group list-group-flush">
+            {% for item in saved_locations %}
+            <div class="list-group-item d-flex justify-content-between align-items-center px-0 py-2 text-start">
+              <div>
+                <span class="fw-bold text-dark">{{ item.loc.name }}</span>
+                {% if item.loc.is_default %}
+                <span class="badge bg-success px-2 py-0.5 rounded-pill ms-2" style="font-size: 0.6rem;">Default</span>
+                {% endif %}
+                <div class="text-muted small" style="font-size: 0.75rem;">Lat: {{ item.loc.latitude|default:"--" }}, Lon: {{ item.loc.longitude|default:"--" }}</div>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                {% if item.temp %}
+                <span class="fw-bold text-success me-2">{{ item.temp }}°C ({{ item.condition }})</span>
+                {% endif %}
+                
+                {% if not item.loc.is_default %}
+                <form action="{% url 'set_default_location' item.loc.pk %}" method="post" class="d-inline mb-0">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-link text-success p-0 text-decoration-none" title="Make default">Set Default</button>
+                </form>
+                {% endif %}
+                
+                <form action="{% url 'delete_saved_location' item.loc.pk %}" method="post" class="d-inline mb-0">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-link text-danger p-0 text-decoration-none ms-2" onclick="return confirm('Delete this location?')" title="Delete"><i class="fas fa-trash-alt"></i></button>
+                </form>
+              </div>
+            </div>
+            {% empty %}
+            <p class="text-muted small mb-0 py-2">{% trans "No saved locations yet. Save locations for quick weather checks." %}</p>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
     </div>
 
-    <!-- Stats row -->
-    <div class="row g-3 mb-4">
-      <div class="col-6 col-md-3">
-        <div class="weather-stat-card card border-0 shadow-sm h-100 text-center p-3">
-          <i class="fas fa-droplet fa-lg text-primary mb-2"></i>
-          <div class="text-muted small">Humidity</div>
-          <div class="fw-bold fs-5" id="humidity">—</div>
+    <!-- Right Column: 7 Days Forecast & Alerts -->
+    <div class="col-lg-5">
+      
+      <!-- 7 Days Forecast -->
+      <div class="card glass-card border-0 mb-4">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-3 text-success">{% trans "7 Days Forecast" %}</h5>
+          <div id="weeklyContainer">
+            <!-- Weekly forecast list populated dynamically by weather.js -->
+            <div class="text-center text-muted small py-3">Loading weekly forecast data...</div>
+          </div>
         </div>
       </div>
-      <div class="col-6 col-md-3">
-        <div class="weather-stat-card card border-0 shadow-sm h-100 text-center p-3">
-          <i class="fas fa-cloud-rain fa-lg text-info mb-2"></i>
-          <div class="text-muted small">Rainfall (1h)</div>
-          <div class="fw-bold fs-5" id="rainfall">—</div>
+
+      <!-- Weather Risks / Alerts -->
+      <div class="card glass-card border-0">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-3 text-success"><i class="fas fa-triangle-exclamation me-2"></i>{% trans "Active Weather Warnings" %}</h5>
+          <div class="d-flex flex-column gap-2">
+            {% for alert in alerts %}
+            <div class="alert {% if alert.severity == 'severe' %}alert-danger{% else %}alert-warning{% endif %} d-flex justify-content-between align-items-center mb-0 py-2 px-3 text-start" style="border-radius: var(--radius-md);">
+              <div>
+                <span class="fw-bold small d-block text-uppercase">{{ alert.alert_type }}</span>
+                <span class="small">{{ alert.message }}</span>
+                <div class="text-muted" style="font-size: 0.65rem;">Location: {{ alert.location_name }} · {{ alert.created_at|date:"M d" }}</div>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                {% if not alert.is_read %}
+                <form action="{% url 'mark_weather_alert_read' alert.pk %}" method="post" class="d-inline mb-0">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-link text-success p-0 text-decoration-none" title="Mark read"><i class="fas fa-check"></i></button>
+                </form>
+                {% endif %}
+                <form action="{% url 'delete_weather_alert' alert.pk %}" method="post" class="d-inline mb-0">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-link text-danger p-0 text-decoration-none" onclick="return confirm('Delete warning?')" title="Delete"><i class="fas fa-trash-alt"></i></button>
+                </form>
+              </div>
+            </div>
+            {% empty %}
+            <div class="text-center py-4 text-muted small border rounded">
+              <i class="fas fa-shield-halved fa-2x text-success-subtle mb-2"></i>
+              <div>No active weather warnings. Everything is safe!</div>
+            </div>
+            {% endfor %}
+          </div>
         </div>
       </div>
-      <div class="col-6 col-md-3">
-        <div class="weather-stat-card card border-0 shadow-sm h-100 text-center p-3">
-          <i class="fas fa-wind fa-lg text-secondary mb-2"></i>
-          <div class="text-muted small">Wind speed</div>
-          <div class="fw-bold fs-5" id="windSpeed">—</div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="weather-stat-card card border-0 shadow-sm h-100 text-center p-3">
-          <i class="fas fa-bell fa-lg text-warning mb-2"></i>
-          <div class="text-muted small">Active alerts</div>
-          <div class="fw-bold fs-5" id="alertCount">0</div>
-        </div>
-      </div>
+
     </div>
 
-    <!-- 5-day forecast -->
-    <div class="card shadow-sm border-0 mb-4">
-      <div class="card-header bg-white border-0 pt-3">
-        <h5 class="mb-0 text-success fw-semibold">
-          <i class="fas fa-calendar-week me-2"></i>5-Day Forecast
-        </h5>
-      </div>
-      <div class="card-body">
-        <div class="row g-3" id="forecastGrid"></div>
-      </div>
-    </div>
-
-    <!-- Farming suggestions -->
-    <div class="card shadow-sm border-0 mb-4">
-      <div class="card-header bg-white border-0 pt-3">
-        <h5 class="mb-0 text-success fw-semibold">
-          <i class="fas fa-tractor me-2"></i>Farming Suggestions
-        </h5>
-      </div>
-      <div class="card-body">
-        <ul class="list-unstyled mb-0" id="suggestionsList">
-          <li class="text-muted">Suggestions appear after weather loads.</li>
-        </ul>
-      </div>
-    </div>
-
-    <p id="weatherSourceNote" class="text-muted small text-center mb-0"></p>
-    <p class="text-muted small text-center">
-      Cached 10 min · Farming alerts from forecast rules
-    </p>
   </div>
 </div>
 {% endblock %}

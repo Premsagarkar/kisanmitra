@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Track Order" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0 text-start" style="max-width: 1100px;">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fas fa-truck-ramp-box text-success me-2"></i>{% trans "Track Order" %}
+            </h2>
+            <p class="text-secondary mb-0">{% trans "Fulfillment timeline and order receipts" %}</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'marketplace_my_orders' %}" class="btn btn-outline-success rounded-pill px-3 btn-sm fw-bold"
+                style="border-color: var(--primary); color: var(--primary);">
+                <i class="fas fa-receipt me-1"></i>{% trans "My Orders" %}
+            </a>
+            <a href="{% url 'marketplace_list' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                <i class="fas fa-store me-1"></i>{% trans "Marketplace" %}
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Order Progress Timeline -->
+        <div class="col-lg-8">
+            <div class="card glass-card p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
+                    <div>
+                        <span class="text-muted small">Tracking ID</span>
+                        <h5 class="fw-bold text-dark font-monospace mb-0">{{ order.tracking_id }}</h5>
+                    </div>
+                    <div class="text-end">
+                        <span class="text-muted small">Placed On</span>
+                        <h6 class="fw-bold text-dark mb-0">{{ order.created_at|date:"M d, Y H:i" }}</h6>
+                    </div>
+                </div>
+
+                <!-- Step progress indicators -->
+                <div class="d-flex justify-content-between position-relative mb-5 mt-4" style="z-index: 1;">
+                    <!-- Line behind the steps -->
+                    <div class="position-absolute top-50 start-0 end-0 translate-middle-y bg-secondary-subtle"
+                        style="height: 4px; z-index: -1;"></div>
+                    <div class="position-absolute top-50 start-0 translate-middle-y bg-success"
+                        style="height: 4px; z-index: -1; width: {% if order.status == 'Pending' %}0%{% elif order.status == 'Confirmed' %}33%{% elif order.status == 'Shipped' %}66%{% elif order.status == 'Delivered' %}100%{% else %}0%{% endif %};">
+                    </div>
+
+                    <!-- Steps -->
+                    <div class="text-center">
+                        <div class="rounded-circle bg-success text-white d-flex align-items-center justify-content-center mx-auto mb-2"
+                            style="width: 40px; height: 40px; font-size: 1.1rem;">
+                            <i class="fas fa-file-invoice"></i>
+                        </div>
+                        <span class="small fw-bold text-success">{% trans "Pending" %}</span>
+                    </div>
+                    <div class="text-center">
+                        <div class="rounded-circle {% if order.status == 'Confirmed' or order.status == 'Shipped' or order.status == 'Delivered' %}bg-success text-white{% else %}bg-light text-muted{% endif %} d-flex align-items-center justify-content-center mx-auto mb-2"
+                            style="width: 40px; height: 40px; font-size: 1.1rem;">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <span
+                            class="small fw-bold {% if order.status == 'Confirmed' or order.status == 'Shipped' or order.status == 'Delivered' %}text-success{% else %}text-muted{% endif %}">{%
+                            trans "Confirmed" %}</span>
+                    </div>
+                    <div class="text-center">
+                        <div class="rounded-circle {% if order.status == 'Shipped' or order.status == 'Delivered' %}bg-success text-white{% else %}bg-light text-muted{% endif %} d-flex align-items-center justify-content-center mx-auto mb-2"
+                            style="width: 40px; height: 40px; font-size: 1.1rem;">
+                            <i class="fas fa-truck"></i>
+                        </div>
+                        <span
+                            class="small fw-bold {% if order.status == 'Shipped' or order.status == 'Delivered' %}text-success{% else %}text-muted{% endif %}">{%
+                            trans "Shipped" %}</span>
+                    </div>
+                    <div class="text-center">
+                        <div class="rounded-circle {% if order.status == 'Delivered' %}bg-success text-white{% else %}bg-light text-muted{% endif %} d-flex align-items-center justify-content-center mx-auto mb-2"
+                            style="width: 40px; height: 40px; font-size: 1.1rem;">
+                            <i class="fas fa-house-chimney-user"></i>
+                        </div>
+                        <span
+                            class="small fw-bold {% if order.status == 'Delivered' %}text-success{% else %}text-muted{% endif %}">{%
+                            trans "Delivered" %}</span>
+                    </div>
+                </div>
+
+                {% if order.status == 'Cancelled' %}
+                <div class="alert alert-danger d-flex align-items-center" role="alert">
+                    <i class="fas fa-exclamation-circle me-2 fs-5"></i>
+                    <div>This order has been cancelled.</div>
+                </div>
+                {% endif %}
+
+                <!-- Delivery Details -->
+                <div class="mt-4 border-top pt-4">
+                    <h6 class="fw-bold text-success mb-2"><i class="fas fa-map-marker-alt me-1"></i>Delivery Address
+                    </h6>
+                    <p class="text-secondary small mb-0">{{ order.shipping_address }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Items Summary -->
+        <div class="col-lg-4">
+            <div class="card glass-card p-4">
+                <h5 class="fw-bold text-success mb-3">{% trans "Items Ordered" %}</h5>
+                <ul class="list-group list-group-flush bg-transparent mb-4">
+                    {% for item in order.items.all %}
+                    <li class="list-group-item bg-transparent px-0 py-3 text-start">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="fw-bold text-dark mb-0">{{ item.crop_name }}</h6>
+                                <small class="text-muted">Quantity: {{ item.quantity }}</small>
+                            </div>
+                            <span class="fw-bold text-success">₹{% widthratio item.price 1 item.quantity %}</span>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+
+                <div class="d-flex justify-content-between pt-3 border-top">
+                    <span class="fw-bold fs-5">{% trans "Grand Total" %}</span>
+                    <span class="fw-bold fs-5 text-success">₹{{ order.total_price }}</span>
+                </div>
+
+                <div class="mt-4 border-top pt-3 small text-muted">
+                    <div class="d-flex justify-content-between">
+                        <span>Payment Method:</span>
+                        <span class="fw-bold">{{ order.get_payment_method_display }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span>Payment Status:</span>
+                        <span class="fw-bold">{{ order.get_payment_status_display }}</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -2,6 +2,7 @@ from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
+from django.apps import apps
 
 from .models import FarmerProfile
 
@@ -69,3 +70,113 @@ class FarmerProfileForm(forms.ModelForm):
             user.save()
             profile.save()
         return profile
+
+from .models import Consultation
+
+class ConsultationRequestForm(forms.ModelForm):
+    """Form to request an expert consultation."""
+    expert_id = forms.IntegerField(required=False, widget=forms.HiddenInput())
+    
+    class Meta:
+        model = Consultation
+        fields = ['crop_type', 'priority', 'title', 'description', 'preferred_date', 'preferred_time_slot', 'consultation_type']
+        widgets = {
+            'preferred_date': forms.DateInput(attrs={'type': 'date'}),
+        }
+
+
+from .models import MarketListing, MarketReview, Equipment, RentalBooking, RentalReview, LoanPlan, LoanApplication, LoanDocument, InsurancePlan, InsuranceApplication, WalletTransaction
+
+class MarketListingForm(forms.ModelForm):
+    class Meta:
+        model = MarketListing
+        fields = ['crop_name', 'quantity', 'price', 'location', 'description', 'category', 'is_organic', 'status', 'contact_details', 'stock']
+        widgets = {
+            'description': forms.Textarea(attrs={'rows': 4}),
+        }
+
+    def clean_price(self):
+        price = self.cleaned_data.get('price')
+        if price is not None and price <= 0:
+            raise forms.ValidationError("Price must be a positive number.")
+        return price
+
+    def clean_stock(self):
+        stock = self.cleaned_data.get('stock')
+        if stock is not None and stock < 0:
+            raise forms.ValidationError("Stock cannot be negative.")
+        return stock
+
+    def clean_category(self):
+        category = self.cleaned_data.get('category')
+        valid_categories = {'Seeds', 'Fertilizers', 'Pesticides', 'Grains', 'Vegetables', 'Fruits'}
+        if category not in valid_categories:
+            raise forms.ValidationError(f"Invalid category. Must be one of: {', '.join(valid_categories)}.")
+        return category
+
+class MarketReviewForm(forms.ModelForm):
+    class Meta:
+        model = MarketReview
+        fields = ['rating', 'comment']
+
+class EquipmentForm(forms.ModelForm):
+    class Meta:
+        model = Equipment
+        fields = ['name', 'category', 'daily_rate', 'security_deposit', 'description', 'location', 'is_active']
+        widgets = {
+            'description': forms.Textarea(attrs={'rows': 4}),
+        }
+
+class RentalBookingForm(forms.ModelForm):
+    class Meta:
+        model = RentalBooking
+        fields = ['start_date', 'end_date']
+        widgets = {
+            'start_date': forms.DateInput(attrs={'type': 'date'}),
+            'end_date': forms.DateInput(attrs={'type': 'date'}),
+        }
+
+class RentalReviewForm(forms.ModelForm):
+    class Meta:
+        model = RentalReview
+        fields = ['rating', 'comment']
+
+class LoanApplicationForm(forms.ModelForm):
+    class Meta:
+        model = LoanApplication
+        fields = ['plan']
+
+class LoanDocumentForm(forms.ModelForm):
+    class Meta:
+        model = LoanDocument
+        fields = ['file', 'document_type']
+
+class InsuranceApplicationForm(forms.ModelForm):
+    class Meta:
+        model = InsuranceApplication
+        fields = ['plan']
+
+class InsurancePlanForm(forms.ModelForm):
+    class Meta:
+        model = InsurancePlan
+        fields = ['provider', 'name', 'premium_rate', 'category', 'coverage', 'benefits', 'eligibility', 'claim_process', 'is_active']
+        widgets = {
+            'coverage': forms.Textarea(attrs={'rows': 3}),
+            'benefits': forms.Textarea(attrs={'rows': 3}),
+            'eligibility': forms.Textarea(attrs={'rows': 3}),
+            'claim_process': forms.Textarea(attrs={'rows': 3}),
+        }
+
+class WalletDepositForm(forms.Form):
+    amount = forms.DecimalField(max_digits=10, decimal_places=2, min_value=1.00)
+    description = forms.CharField(max_length=255, required=False, initial="Simulated Deposit")
+
+
+from .models import SavedLocation
+
+class SavedLocationForm(forms.ModelForm):
+    class Meta:
+        model = SavedLocation
+        fields = ['name', 'latitude', 'longitude', 'state', 'district', 'village', 'is_favorite']
+
+

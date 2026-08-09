@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block title %}{% trans "FAQ & Help Center" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="contner py-5">
+  <div class="text-center mb-5">
+    <div class="d-inline-flex p-3 rounded-circle bg-success bg-opacity-10 text-success mb-3">
+      <i class="fas fa-question-circle fs-2"></i>
+    </div>
+    <h2 class="fw-extrabold mb-2" style="color: var(--text-primary);">{% trans "Frequently Asked Questions" %}</h2>
+    <p class="text-muted" style="max-width: 600px; margin: 0 auto;">{% trans "Everything you need to know about using KisanMitra tools, disease detection, market prices, and government schemes." %}</p>
+  </div>
+
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="accordion custom-faq-accordion" id="faqAccordion">
+        <!-- Q1 -->
+        <div class="accordion-item mb-3 border rounded-3 overflow-hidden shadow-sm" style="border-color: var(--border-color) !important; background-color: var(--bg-card);">
+          <h2 class="accordion-header" id="headingOne">
+            <button class="accordion-button fw-bold fs-6" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne" style="background-color: var(--bg-card); color: var(--text-primary);">
+              <i class="fas fa-camera text-success me-2"></i> {% trans "How does Disease Detection work?" %}
+            </button>
+          </h2>
+          <div id="collapseOne" class="accordion-collapse collapse show" aria-labelledby="headingOne" data-bs-parent="#faqAccordion">
+            <div class="accordion-body text-secondary" style="font-size: 0.95rem; line-height: 1.6;">
+              {% trans "Simply click a photo of your infected crop leaf using your phone camera or upload an existing image. Our computer vision model scans the visual patterns, identifies the exact disease, gives a confidence score, and provides recommended organic and chemical treatment solutions." %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Q2 -->
+        <div class="accordion-item mb-3 border rounded-3 overflow-hidden shadow-sm" style="border-color: var(--border-color) !important; background-color: var(--bg-card);">
+          <h2 class="accordion-header" id="headingTwo">
+            <button class="accordion-button collapsed fw-bold fs-6" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo" style="background-color: var(--bg-card); color: var(--text-primary);">
+              <i class="fas fa-robot text-success me-2"></i> {% trans "Is the Smart Chatbot free for all farmers?" %}
+            </button>
+          </h2>
+          <div id="collapseTwo" class="accordion-collapse collapse" aria-labelledby="headingTwo" data-bs-parent="#faqAccordion">
+            <div class="accordion-body text-secondary" style="font-size: 0.95rem; line-height: 1.6;">
+              {% trans "Yes! Our Smart Chatbot is 100% free. You can ask queries regarding fertilizer dosage, crop selection, pest control, weather conditions, or mandi prices in English, Hindi, Marathi, Telugu, or Kannada." %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Q3 -->
+        <div class="accordion-item mb-3 border rounded-3 overflow-hidden shadow-sm" style="border-color: var(--border-color) !important; background-color: var(--bg-card);">
+          <h2 class="accordion-header" id="headingThree">
+            <button class="accordion-button collapsed fw-bold fs-6" type="button" data-bs-toggle="collapse" data-bs-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree" style="background-color: var(--bg-card); color: var(--text-primary);">
+              <i class="fas fa-coins text-success me-2"></i> {% trans "How often are Mandi Prices updated?" %}
+            </button>
+          </h2>
+          <div id="collapseThree" class="accordion-collapse collapse" aria-labelledby="headingThree" data-bs-parent="#faqAccordion">
+            <div class="accordion-body text-secondary" style="font-size: 0.95rem; line-height: 1.6;">
+              {% trans "Market prices are updated dly from major agricultural mandi markets across India. You can filter prices by state, district, or crop, save your favorite commodities to your watchlist, and export CSV reports." %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Q4 -->
+        <div class="accordion-item mb-3 border rounded-3 overflow-hidden shadow-sm" style="border-color: var(--border-color) !important; background-color: var(--bg-card);">
+          <h2 class="accordion-header" id="headingFour">
+            <button class="accordion-button collapsed fw-bold fs-6" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFour" aria-expanded="false" aria-controls="collapseFour" style="background-color: var(--bg-card); color: var(--text-primary);">
+              <i class="fas fa-ambulance text-danger me-2"></i> {% trans "What happens when I request Emergency Crop Help?" %}
+            </button>
+          </h2>
+          <div id="collapseFour" class="accordion-collapse collapse" aria-labelledby="headingFour" data-bs-parent="#faqAccordion">
+            <div class="accordion-body text-secondary" style="font-size: 0.95rem; line-height: 1.6;">
+              {% trans "When an emergency is submitted, KisanMitra immediately diagnoses the plant disease, creates a high-priority consultation ticket, and sends push alerts to avlable expert agronomists for urgent review." %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Q5 -->
+        <div class="accordion-item mb-3 border rounded-3 overflow-hidden shadow-sm" style="border-color: var(--border-color) !important; background-color: var(--bg-card);">
+          <h2 class="accordion-header" id="headingFive">
+            <button class="accordion-button collapsed fw-bold fs-6" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFive" aria-expanded="false" aria-controls="collapseFive" style="background-color: var(--bg-card); color: var(--text-primary);">
+              <i class="fas fa-landmark text-success me-2"></i> {% trans "How can I check government scheme eligibility?" %}
+            </button>
+          </h2>
+          <div id="collapseFive" class="accordion-collapse collapse" aria-labelledby="headingFive" data-bs-parent="#faqAccordion">
+            <div class="accordion-body text-secondary" style="font-size: 0.95rem; line-height: 1.6;">
+              {% trans "Visit the Government Schemes section, click 'Check Eligibility', enter your state, land holding size, and category. The system will instant-filter eligible central and state farming schemes like PM-KISAN, PMFBY, and KCC." %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-center mt-5 p-4 rounded-4 bg-light border" style="border-color: var(--border-color) !important;">
+        <h5 class="fw-bold mb-2" style="color: var(--text-primary);">{% trans "Still have questions?" %}</h5>
+        <p class="text-muted small mb-3">{% trans "Our support team and Farm Assistant are here 24/7 to help you." %}</p>
+        <div class="d-flex justify-content-center gap-3 flex-wrap">
+          <a href="{% url 'contact_page' %}" class="btn btn-success px-4 py-2" style="border-radius: 10px; font-weight: 600;">
+            <i class="fas fa-envelope me-1"></i> {% trans "Contact Us" %}
+          </a>
+          <a href="{% url 'chatbot_page' %}" class="btn btn-outline-success px-4 py-2" style="border-radius: 10px; font-weight: 600;">
+            <i class="fas fa-robot me-1"></i> {% trans "Ask Farm Assistant" %}
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

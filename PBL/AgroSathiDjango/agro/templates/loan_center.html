@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Loan Center" %} — KisanMitra{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0 text-start" style="max-width: 1100px;">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fas fa-hand-holding-usd text-success me-2"></i>{% trans "Loan Center" %}</h2>
+            <p class="text-secondary mb-0">{% trans "Apply for agricultural credits and calculate monthly EMI installments" %}</p>
+        </div>
+        <a href="{% url 'unified_orders' %}#loans" class="btn btn-outline-success rounded-pill px-4 btn-sm fw-bold" style="border-color: var(--primary); color: var(--primary);">
+            <i class="fas fa-history me-1"></i>{% trans "Track Applications" %}
+        </a>
+    </div>
+
+    <div class="row g-4">
+        <!-- Left Panel: Credit & Calculator -->
+        <div class="col-lg-5">
+            <!-- Credit Score Card -->
+            <div class="card glass-card p-4 mb-4">
+                <h5 class="fw-bold mb-3 text-success"><i class="fas fa-gauge-high me-2"></i>{% trans "Your Credit Score" %}</h5>
+                <div class="d-flex align-items-center justify-content-around">
+                    <div class="loan-speedometer-wrapper">
+                        <div class="loan-speedometer-arc"></div>
+                        <div class="loan-speedometer-needle" id="needle"></div>
+                    </div>
+                    <div class="text-start">
+                        <h2 class="fw-bold text-success mb-0" style="font-size: 2.25rem;">{{ credit_score }}</h2>
+                        <span class="badge {% if credit_score >= 700 %}bg-success-subtle text-success border-success-subtle{% elif credit_score >= 600 %}bg-warning-subtle text-warning border-warning-subtle{% else %}bg-danger-subtle text-danger border-danger-subtle{% endif %} px-2 py-0.5 rounded-pill small">
+                            {% if credit_score >= 700 %}Excellent{% elif credit_score >= 600 %}Good{% else %}Average{% endif %}
+                        </span>
+                        <p class="text-muted small mb-0 mt-1">Updated July 2026</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- EMI Calculator Card -->
+            <div class="card glass-card p-4 mb-4">
+                <h5 class="fw-bold text-success mb-3"><i class="fas fa-calculator me-2"></i>{% trans "Kisan EMI Calculator" %}</h5>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="emiAmount" class="form-label fw-bold small text-secondary">{% trans "Loan Amount (₹)" %}</label>
+                        <input type="number" id="emiAmount" class="form-control" value="100000" style="border-radius: var(--radius-md); height: 42px;">
+                    </div>
+                    <div class="col-6">
+                        <label for="emiRate" class="form-label fw-bold small text-secondary">{% trans "Interest Rate (%)" %}</label>
+                        <input type="number" step="0.1" id="emiRate" class="form-control" value="7.0" style="border-radius: var(--radius-md); height: 42px;">
+                    </div>
+                    <div class="col-6">
+                        <label for="emiTenure" class="form-label fw-bold small text-secondary">{% trans "Tenure (Months)" %}</label>
+                        <input type="number" id="emiTenure" class="form-control" value="12" style="border-radius: var(--radius-md); height: 42px;">
+                    </div>
+                    <div class="col-12 mt-3">
+                        <button type="button" class="btn btn-success w-100 fw-bold" style="border-radius: var(--radius-pill); height: 42px; background-color: var(--primary); border: none;" onclick="calculateEMI()">
+                            {% trans "Calculate EMI" %}
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="row mt-4 text-center border-top pt-3" id="emiResult" style="display: none;">
+                    <div class="col-6">
+                        <span class="text-muted small d-block mb-1">{% trans "Monthly EMI" %}</span>
+                        <h4 class="fw-bold text-success" id="monthlyEMI">₹0.00</h4>
+                    </div>
+                    <div class="col-6">
+                        <span class="text-muted small d-block mb-1">{% trans "Total Interest" %}</span>
+                        <h4 class="fw-bold text-primary" id="totalInterest">₹0.00</h4>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dynamic Eligibility Checker Card -->
+            <div class="card glass-card p-4">
+                <h5 class="fw-bold text-success mb-3"><i class="fas fa-tasks me-2"></i>{% trans "Check Eligibility Calculator" %}</h5>
+                <form method="get" action="">
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label for="id_credit_score" class="form-label fw-bold small text-secondary">{% trans "Credit Score" %}</label>
+                            <input type="number" name="credit_score" id="id_credit_score" class="form-control" value="{{ credit_score }}" style="border-radius: var(--radius-md); height: 42px;">
+                        </div>
+                        <div class="col-6">
+                            <label for="id_income" class="form-label fw-bold small text-secondary">{% trans "Annual Income (₹)" %}</label>
+                            <input type="number" name="income" id="id_income" class="form-control" value="{{ annual_income|floatformat:0 }}" style="border-radius: var(--radius-md); height: 42px;">
+                        </div>
+                        <div class="col-6">
+                            <label for="id_farm_size" class="form-label fw-bold small text-secondary">{% trans "Land Size (Acres)" %}</label>
+                            <input type="number" step="0.1" name="farm_size" id="id_farm_size" class="form-control" value="{{ farm_size }}" style="border-radius: var(--radius-md); height: 42px;">
+                        </div>
+                        <div class="col-6">
+                            <label for="id_crop" class="form-label fw-bold small text-secondary">{% trans "Crop Type" %}</label>
+                            <input type="text" name="crop" id="id_crop" class="form-control" value="{{ primary_crop|capfirst }}" style="border-radius: var(--radius-md); height: 42px;">
+                        </div>
+                        <div class="col-12 mt-3">
+                            <button type="submit" class="btn btn-success w-100 fw-bold" style="border-radius: var(--radius-pill); height: 42px; background-color: var(--primary); border: none;">
+                                {% trans "Evaluate Offers" %}
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Panel: Eligible Loan Products -->
+        <div class="col-lg-7">
+            <h5 class="fw-bold text-success mb-3"><i class="fas fa-list me-2"></i>{% trans "Eligible Loans & Schemes" %}</h5>
+            <div class="d-flex flex-column gap-3">
+                {% for plan in plans %}
+                <div class="card glass-card p-4">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <h5 class="fw-bold text-dark mb-0">{{ plan.bank }}</h5>
+                                {% if plan.is_recommended %}
+                                <span class="badge bg-primary text-white px-2 py-0.5 rounded-pill" style="font-size: 0.65rem;"><i class="fas fa-star me-1"></i>{% trans "Recommended for you" %}</span>
+                                {% endif %}
+                            </div>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-1 rounded-pill small">{{ plan.category }}</span>
+                        </div>
+                        <div class="text-end">
+                            <span class="d-block text-muted small">{% trans "Interest Rate" %}</span>
+                            <span class="fs-4 fw-bold text-success">{{ plan.interest_rate }}% <span class="small font-normal text-muted">p.a.</span></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 border-top pt-2">
+                        <ul class="list-unstyled mb-0 row g-2 small text-muted">
+                            <li class="col-6"><i class="fas fa-check-circle text-success me-1"></i><strong>Max Limit:</strong> ₹{{ plan.max_amount|floatformat:0 }}</li>
+                            <li class="col-6"><i class="fas fa-check-circle text-success me-1"></i><strong>Duration:</strong> {{ plan.processing_time }}</li>
+                        </ul>
+                    </div>
+
+                    <div class="mb-3 small text-start">
+                        <p class="text-muted mb-1"><strong>Eligibility Requirements:</strong> {{ plan.eligibility }}</p>
+                        <p class="text-muted mb-0"><strong>Required Documents:</strong> {{ plan.documents_required }}</p>
+                    </div>
+
+                    {% if plan.is_eligible %}
+                    <!-- Application Form Modal Trigger -->
+                    <div class="border-top pt-3 text-end">
+                        <button type="button" class="btn btn-success btn-sm px-4 fw-bold" data-bs-toggle="modal" data-bs-target="#applyModal{{ plan.id }}" style="border-radius: var(--radius-pill); height: 38px; background-color: var(--primary); border: none;">
+                            {% trans "Apply Now" %}
+                        </button>
+                    </div>
+                    {% else %}
+                    <!-- Ineligible Warning details -->
+                    <div class="alert alert-danger border border-danger-subtle bg-danger-subtle text-danger small text-start p-3 mb-0" style="border-radius: var(--radius-md);">
+                        <div class="fw-bold mb-1"><i class="fas fa-exclamation-circle me-1"></i>{% trans "Not Eligible for this Offer" %}</div>
+                        <ul class="mb-0 ps-3">
+                            {% for reason in plan.reasons %}
+                            <li>{{ reason }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if plan.is_eligible %}
+                <!-- Multi-Step Application Modal -->
+                <div class="modal fade" id="applyModal{{ plan.id }}" tabindex="-1" aria-labelledby="applyModalLabel{{ plan.id }}" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content glass-card p-4 border" style="border-radius: var(--radius-lg); background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(20px);">
+                            <div class="modal-header border-0 pb-0">
+                                <h5 class="modal-title fw-bold text-success" id="applyModalLabel{{ plan.id }}"><i class="fas fa-hand-holding-usd me-2"></i>{% trans "Loan Application Form" %}</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            
+                            <form action="{% url 'loan_center' %}" method="post" enctype="multipart/form-data">
+                                {% csrf_token %}
+                                <input type="hidden" name="plan_id" value="{{ plan.id }}">
+                                <input type="hidden" name="income" value="{{ annual_income }}">
+                                <input type="hidden" name="farm_size" value="{{ farm_size }}">
+                                <input type="hidden" name="crop_type" value="{{ primary_crop }}">
+
+                                <div class="modal-body text-start">
+                                    
+                                    <!-- Step Indicators -->
+                                    <div class="d-flex justify-content-between mb-4 small text-muted border-bottom pb-2">
+                                        <div class="fw-bold text-success flex-grow-1 text-center" id="step1Indicator{{ plan.id }}">1. Details</div>
+                                        <div class="flex-grow-1 text-center" id="step2Indicator{{ plan.id }}">2. Uploads</div>
+                                        <div class="flex-grow-1 text-center" id="step3Indicator{{ plan.id }}">3. Submit</div>
+                                    </div>
+                                    
+                                    <!-- STEP 1: Details -->
+                                    <div id="step1{{ plan.id }}">
+                                        <h6 class="fw-bold mb-3 text-secondary">Step 1: Identity Information</h6>
+                                        <div class="mb-3">
+                                            <label for="aadhaar{{ plan.id }}" class="form-label small fw-bold">Aadhaar Number (12 digits)</label>
+                                            <input type="text" maxlength="12" name="aadhaar_no" id="aadhaar{{ plan.id }}" class="form-control" placeholder="123456789012" required style="border-radius: var(--radius-md); height: 42px;">
+                                            <div class="text-danger small mt-1 d-none" id="aadhaarError{{ plan.id }}">Please enter a valid 12-digit Aadhaar number.</div>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label for="pan{{ plan.id }}" class="form-label small fw-bold">PAN Number (10 alphanumeric)</label>
+                                            <input type="text" maxlength="10" name="pan_no" id="pan{{ plan.id }}" class="form-control" placeholder="ABCDE1234F" required style="border-radius: var(--radius-md); height: 42px; text-transform: uppercase;">
+                                            <div class="text-danger small mt-1 d-none" id="panError{{ plan.id }}">Please enter a valid 10-character PAN number.</div>
+                                        </div>
+                                        <div class="text-end mt-4">
+                                            <button type="button" class="btn btn-success fw-bold px-4 rounded-pill" onclick="nextStep({{ plan.id }}, 2)" style="background-color: var(--primary); border: none;">Next <i class="fas fa-arrow-right ms-1"></i></button>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- STEP 2: Document Uploads -->
+                                    <div id="step2{{ plan.id }}" style="display: none;">
+                                        <h6 class="fw-bold mb-3 text-secondary">Step 2: Document Verification</h6>
+                                        <p class="small text-muted mb-3">Please upload clear files (PDF/Image) of the following documents:</p>
+                                        
+                                        <div class="mb-3 row align-items-center">
+                                            <label class="col-sm-5 col-form-label small fw-bold">Aadhaar Card:</label>
+                                            <div class="col-sm-7">
+                                                <input type="file" name="aadhaar_file" class="form-control form-control-sm" required style="border-radius: var(--radius-md);">
+                                            </div>
+                                        </div>
+                                        <div class="mb-3 row align-items-center">
+                                            <label class="col-sm-5 col-form-label small fw-bold">PAN Card:</label>
+                                            <div class="col-sm-7">
+                                                <input type="file" name="pan_file" class="form-control form-control-sm" required style="border-radius: var(--radius-md);">
+                                            </div>
+                                        </div>
+                                        <div class="mb-3 row align-items-center">
+                                            <label class="col-sm-5 col-form-label small fw-bold">Land Records (7/12):</label>
+                                            <div class="col-sm-7">
+                                                <input type="file" name="land_records_file" class="form-control form-control-sm" required style="border-radius: var(--radius-md);">
+                                            </div>
+                                        </div>
+                                        <div class="mb-3 row align-items-center">
+                                            <label class="col-sm-5 col-form-label small fw-bold">Income Certificate:</label>
+                                            <div class="col-sm-7">
+                                                <input type="file" name="income_cert_file" class="form-control form-control-sm" required style="border-radius: var(--radius-md);">
+                                            </div>
+                                        </div>
+                                        <div class="mb-3 row align-items-center">
+                                            <label class="col-sm-5 col-form-label small fw-bold">Bank Passbook:</label>
+                                            <div class="col-sm-7">
+                                                <input type="file" name="bank_passbook_file" class="form-control form-control-sm" required style="border-radius: var(--radius-md);">
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="d-flex justify-content-between mt-4">
+                                            <button type="button" class="btn btn-outline-secondary fw-bold px-4 rounded-pill" onclick="nextStep({{ plan.id }}, 1)"><i class="fas fa-arrow-left me-1"></i> Back</button>
+                                            <button type="button" class="btn btn-success fw-bold px-4 rounded-pill" onclick="nextStep({{ plan.id }}, 3)" style="background-color: var(--primary); border: none;">Next <i class="fas fa-arrow-right ms-1"></i></button>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- STEP 3: Declaration -->
+                                    <div id="step3{{ plan.id }}" style="display: none;">
+                                        <h6 class="fw-bold mb-3 text-secondary">Step 3: Declaration</h6>
+                                        <div class="alert alert-info small mb-4" style="border-radius: var(--radius-md);">
+                                            <i class="fas fa-info-circle me-1"></i> {% trans "I hereby declare that all information and uploaded documents provided in this application are correct and authentic." %}
+                                        </div>
+                                        <div class="form-check mb-4">
+                                            <input class="form-check-input" type="checkbox" id="consentCheck{{ plan.id }}" required>
+                                            <label class="form-check-label small" for="consentCheck{{ plan.id }}">
+                                                I agree and declare the above terms.
+                                            </label>
+                                        </div>
+                                        <div class="d-flex justify-content-between mt-4">
+                                            <button type="button" class="btn btn-outline-secondary fw-bold px-4 rounded-pill" onclick="nextStep({{ plan.id }}, 2)"><i class="fas fa-arrow-left me-1"></i> Back</button>
+                                            <button type="submit" class="btn btn-success fw-bold px-4 rounded-pill" style="background-color: var(--primary); border: none;">Submit Application</button>
+                                        </div>
+                                    </div>
+                                    
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+                {% empty %}
+                <div class="card glass-card py-5 text-center">
+                    <i class="fas fa-university fa-4x text-muted mb-3" style="opacity: 0.5;"></i>
+                    <h5 class="fw-bold">{% trans "No Loan Offers Found" %}</h5>
+                    <p class="text-secondary small">{% trans "Please check back later as bank offers update." %}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Speedometer dynamic needle rotate based on credit score
+        const needle = document.getElementById('needle');
+        if (needle) {
+            const score = parseInt("{{ credit_score|default:'750' }}");
+            const clampedScore = Math.max(300, Math.min(900, score));
+            const degrees = -90 + ((clampedScore - 300) / 600) * 180;
+            needle.style.transform = `rotate(${degrees}deg)`;
+        }
+        calculateEMI();
+    });
+
+    function calculateEMI() {
+        const principal = parseFloat(document.getElementById('emiAmount').value);
+        const rate = parseFloat(document.getElementById('emiRate').value) / 12 / 100;
+        const tenure = parseFloat(document.getElementById('emiTenure').value);
+
+        if (principal && rate && tenure) {
+            const emi = (principal * rate * Math.pow(1 + rate, tenure)) / (Math.pow(1 + rate, tenure) - 1);
+            const totalPayment = emi * tenure;
+            const totalInt = totalPayment - principal;
+
+            document.getElementById('monthlyEMI').textContent = '₹' + emi.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+            document.getElementById('totalInterest').textContent = '₹' + totalInt.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+            document.getElementById('emiResult').style.display = 'flex';
+        }
+    }
+
+    function nextStep(planId, step) {
+        if (step === 2) {
+            const aadhaarInput = document.getElementById('aadhaar' + planId);
+            const panInput = document.getElementById('pan' + planId);
+            const aadhaarErr = document.getElementById('aadhaarError' + planId);
+            const panErr = document.getElementById('panError' + planId);
+            
+            let valid = true;
+            
+            if (!aadhaarInput.value.trim() || aadhaarInput.value.length !== 12 || isNaN(aadhaarInput.value)) {
+                aadhaarInput.classList.add('is-invalid');
+                aadhaarErr.classList.remove('d-none');
+                valid = false;
+            } else {
+                aadhaarInput.classList.remove('is-invalid');
+                aadhaarErr.classList.add('d-none');
+            }
+            
+            if (!panInput.value.trim() || panInput.value.length !== 10) {
+                panInput.classList.add('is-invalid');
+                panErr.classList.remove('d-none');
+                valid = false;
+            } else {
+                panInput.classList.remove('is-invalid');
+                panErr.classList.add('d-none');
+            }
+            
+            if (!valid) return;
+        }
+        
+        document.getElementById('step1' + planId).style.display = 'none';
+        document.getElementById('step2' + planId).style.display = 'none';
+        document.getElementById('step3' + planId).style.display = 'none';
+        
+        document.getElementById('step' + step + planId).style.display = 'block';
+        
+        const ind1 = document.getElementById('step1Indicator' + planId);
+        const ind2 = document.getElementById('step2Indicator' + planId);
+        const ind3 = document.getElementById('step3Indicator' + planId);
+        
+        ind1.className = step === 1 ? 'fw-bold text-success text-center flex-grow-1' : 'text-center flex-grow-1 text-muted';
+        ind2.className = step === 2 ? 'fw-bold text-success text-center flex-grow-1' : 'text-center flex-grow-1 text-muted';
+        ind3.className = step === 3 ? 'fw-bold text-success text-center flex-grow-1' : 'text-center flex-grow-1 text-muted';
+    }
+</script>
+{% endblock %}

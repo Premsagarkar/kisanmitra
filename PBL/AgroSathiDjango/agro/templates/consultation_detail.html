@@ -1,0 +1,470 @@
+{% extends 'base.html' %}
+{% load i18n static %}
+{% block title %}Consultation #{{ consultation.id }} — KisanMitra{% endblock %}
+
+{% block extra_css %}
+<!-- Leaflet Maps CSS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<style>
+  .timeline-wrapper {
+    position: relative;
+    padding: 20px 0;
+  }
+  .timeline-bar {
+    display: flex;
+    justify-content: space-between;
+    position: relative;
+  }
+  .timeline-bar::before {
+    content: '';
+    position: absolute;
+    top: 16px;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background-color: var(--border-color);
+    z-index: 1;
+  }
+  .timeline-progress {
+    position: absolute;
+    top: 16px;
+    left: 0;
+    height: 4px;
+    background-color: var(--primary);
+    z-index: 2;
+    transition: width 0.4s ease;
+  }
+  .timeline-step {
+    position: relative;
+    z-index: 3;
+    text-align: center;
+    width: 80px;
+  }
+  .timeline-dot {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: var(--bg-card);
+    border: 3px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 8px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    color: var(--text-muted);
+    transition: var(--transition-smooth);
+    box-shadow: var(--card-shadow);
+  }
+  .timeline-step.active .timeline-dot {
+    border-color: var(--primary);
+    background-color: var(--primary);
+    color: #ffffff;
+  }
+  .timeline-step.completed .timeline-dot {
+    border-color: var(--primary);
+    background-color: var(--primary);
+    color: #ffffff;
+  }
+  .timeline-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+  .timeline-step.active .timeline-label {
+    color: var(--primary);
+  }
+  .chat-box-pane {
+    height: 380px;
+    overflow-y: auto;
+    background-color: var(--bg-primary);
+    border-radius: var(--radius-md);
+    padding: 1.25rem;
+    border: 1px solid var(--border-color);
+  }
+  #detlMap {
+    height: 220px;
+    border-radius: var(--radius-md);
+    z-index: 10;
+    border: 1px solid var(--border-color);
+  }
+  .star-rating {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+  }
+  .star-rating input {
+    display: none;
+  }
+  .star-rating label {
+    font-size: 1.75rem;
+    color: #ccc;
+    cursor: pointer;
+    margin-right: 5px;
+    transition: color 0.2s ease;
+  }
+  .star-rating input:checked ~ label,
+  .star-rating label:hover,
+  .star-rating label:hover ~ label {
+    color: #ffc107;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0 text-start" style="max-width: 1100px;">
+  
+  <!-- Header Section -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="fw-bold mb-1">
+        <i class="fas fa-comment-medical text-success me-2"></i>{% trans "Consultation Details" %}
+      </h2>
+      <p class="text-secondary mb-0">{% trans "Case #" %}{{ consultation.id }}: <strong>{{ consultation.title }}</strong> &middot; {% trans "Submitted on" %} {{ consultation.created_at|date:"d M Y, h:i A" }}</p>
+    </div>
+    <div class="d-flex gap-2 mt-2 mt-md-0">
+      <a href="{% if is_expert %}{% url 'expert_dashboard' %}{% else %}{% url 'consultation_history' %}{% endif %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+        <i class="fas fa-arrow-left me-1"></i>{% trans "Back to List" %}
+      </a>
+    </div>
+  </div>
+
+  <!-- Timeline Status Card -->
+  <div class="card glass-card p-4 mb-4">
+    <div class="timeline-wrapper">
+      <div class="timeline-bar">
+        <div class="timeline-progress" style="width: {% if consultation.status == 'Pending' or consultation.status == 'submitted' %}10%{% elif consultation.status == 'Accepted' or consultation.status == 'assigned' %}30%{% elif consultation.status == 'In Progress' or consultation.status == 'under_review' %}50%{% elif consultation.status == 'Resolved' or consultation.status == 'responded' %}75%{% else %}100%{% endif %}"></div>
+        
+        <div class="timeline-step {% if consultation.status == 'Pending' or consultation.status == 'submitted' %}active{% else %}completed{% endif %}">
+          <div class="timeline-dot"><i class="fas fa-plus"></i></div>
+          <div class="timeline-label">{% trans "Pending" %}</div>
+        </div>
+        <div class="timeline-step {% if consultation.status == 'Accepted' or consultation.status == 'assigned' %}active{% elif consultation.status == 'In Progress' or consultation.status == 'Resolved' or consultation.status == 'Closed' or consultation.status == 'under_review' or consultation.status == 'responded' or consultation.status == 'solved' %}completed{% endif %}">
+          <div class="timeline-dot"><i class="fas fa-user-check"></i></div>
+          <div class="timeline-label">{% trans "Accepted" %}</div>
+        </div>
+        <div class="timeline-step {% if consultation.status == 'In Progress' or consultation.status == 'under_review' %}active{% elif consultation.status == 'Resolved' or consultation.status == 'Closed' or consultation.status == 'responded' or consultation.status == 'solved' %}completed{% endif %}">
+          <div class="timeline-dot"><i class="fas fa-video"></i></div>
+          <div class="timeline-label">{% trans "In Progress" %}</div>
+        </div>
+        <div class="timeline-step {% if consultation.status == 'Resolved' or consultation.status == 'responded' %}active{% elif consultation.status == 'Closed' or consultation.status == 'solved' %}completed{% endif %}">
+          <div class="timeline-dot"><i class="fas fa-clipboard-list"></i></div>
+          <div class="timeline-label">{% trans "Resolved" %}</div>
+        </div>
+        <div class="timeline-step {% if consultation.status == 'Closed' or consultation.status == 'closed' or consultation.status == 'solved' %}active{% endif %}">
+          <div class="timeline-dot"><i class="fas fa-check-double"></i></div>
+          <div class="timeline-label">{% trans "Closed" %}</div>
+        </div>
+      </div>
+    </div>
+    
+    {% if consultation.status_logs.exists %}
+    <hr class="my-3">
+    <div class="mt-3">
+      <h6 class="fw-bold text-success mb-3"><i class="fas fa-history me-1"></i>{% trans "Status Transition Log" %}</h6>
+      <div class="position-relative ps-4" style="border-left: 2px solid var(--border-color); margin-left: 10px;">
+        {% for log in consultation.status_logs.all %}
+        <div class="mb-3 position-relative">
+          <div class="position-absolute rounded-circle bg-success" style="width: 10px; height: 10px; left: -26px; top: 6px;"></div>
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+              <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill me-2 px-2.5 py-0.5" style="font-size: 0.72rem;">{{ log.status }}</span>
+              <span class="text-secondary small">
+                {% trans "Status changed" %}
+                {% if log.changed_by %}
+                  {% trans "by" %} <strong>{{ log.changed_by.get_full_name|default:log.changed_by.username }}</strong>
+                {% endif %}
+              </span>
+            </div>
+            <span class="text-muted small" style="font-size: 0.75rem;">{{ log.changed_at|date:"d M Y, h:i A" }}</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="row g-4">
+    <!-- Left Column: Details + Prescription recommendations -->
+    <div class="col-lg-6">
+      <div class="card glass-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+          <h5 class="fw-bold text-success mb-0">{% trans "Issue Information" %}</h5>
+          <span class="badge {% if consultation.priority == 'emergency' %}bg-danger{% elif consultation.priority == 'high' %}bg-warning text-dark{% else %}bg-secondary{% endif %} rounded-pill px-3 py-1 small fw-bold text-uppercase">
+            {{ consultation.priority }}
+          </span>
+        </div>
+        
+        <div class="table-responsive">
+          <table class="table table-sm table-borderless align-middle mb-0" style="font-size: 0.9rem;">
+            <tr>
+              <td class="text-secondary fw-bold py-1">{% trans "Crop Type" %}:</td>
+              <td class="py-1"><span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5 rounded-pill small">{{ consultation.crop_type }}</span></td>
+            </tr>
+            <tr>
+              <td class="text-secondary fw-bold py-1">{% trans "Farmer Name" %}:</td>
+              <td class="fw-semibold py-1">{{ consultation.farmer.get_full_name|default:consultation.farmer.username }}</td>
+            </tr>
+            <tr>
+              <td class="text-secondary fw-bold py-1">{% trans "Advisor Assigned" %}:</td>
+              <td class="fw-semibold text-success py-1">
+                {% if consultation.expert %}
+                  Dr. {{ consultation.expert.get_full_name|default:consultation.expert.username }}
+                {% else %}
+                  <span class="text-muted italic">{% trans "Awaiting assignment..." %}</span>
+                {% endif %}
+              </td>
+            </tr>
+            <tr>
+              <td class="text-secondary fw-bold py-1">{% trans "Consultation Format" %}:</td>
+              <td class="fw-semibold py-1">
+                <span class="badge bg-secondary-subtle text-dark border px-2 py-0.5 rounded-pill small">
+                  {{ consultation.get_consultation_type_display|default:consultation.consultation_type }}
+                </span>
+              </td>
+            </tr>
+            {% if consultation.preferred_date %}
+            <tr>
+              <td class="text-secondary fw-bold py-1">{% trans "Schedule Time" %}:</td>
+              <td class="fw-semibold py-1">{{ consultation.preferred_date|date:"d M Y" }} (Slot: {{ consultation.preferred_time_slot }})</td>
+            </tr>
+            {% endif %}
+          </table>
+        </div>
+        
+        <h6 class="fw-bold mt-4 text-success mb-2">{% trans "Problem Statement" %}</h6>
+        <p class="p-3 bg-light rounded text-secondary small mb-4" style="white-space: pre-wrap; font-size: 0.88rem; line-height: 1.5; border: 1px solid var(--border-color);">{{ consultation.description }}</p>
+
+        <!-- Gallery -->
+        <h6 class="fw-bold mt-3 text-success mb-2">{% trans "Uploaded Symptoms Photos" %}</h6>
+        <div class="row g-2">
+          {% for img in consultation.images.all %}
+            <div class="col-4">
+              <a href="{{ img.image.url }}" target="_blank">
+                <img src="{{ img.image.url }}" class="img-fluid rounded border shadow-sm" alt="Leaf photo" style="height: 90px; width: 100%; object-fit: cover;">
+              </a>
+            </div>
+          {% empty %}
+            <p class="text-muted small mb-0">{% trans "No images uploaded." %}</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Advisory prescription -->
+      {% if consultation.recommendation_text %}
+      <div class="card glass-card p-4 mb-4 border-start border-4 border-success text-start">
+        <h5 class="fw-bold text-success mb-3"><i class="fas fa-file-invoice me-2"></i>{% trans "Treatment Prescription" %}</h5>
+        <p class="text-secondary small mb-4" style="white-space: pre-wrap; font-size: 0.9rem; line-height: 1.5;">{{ consultation.recommendation_text }}</p>
+        
+        <div class="p-3 border rounded d-flex justify-content-between align-items-center bg-light">
+          <div class="d-flex align-items-center">
+            <i class="fas fa-file-pdf text-danger fs-3 me-3"></i>
+            <div>
+              <span class="d-block fw-bold text-dark small">{% trans "Prescription Certificate" %}</span>
+              <small class="text-muted small">Official Advisory Report</small>
+            </div>
+          </div>
+          <a href="{% url 'download_prescription_pdf' consultation.id %}" class="btn btn-sm btn-success rounded-pill px-4 fw-bold" style="background-color: var(--primary); border: none;">
+            <i class="fas fa-download me-1"></i>{% trans "Download Report" %}
+          </a>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Farmer Review Rating Form -->
+      {% if not is_expert and consultation.status == 'Resolved' %}
+      <div class="card glass-card p-4 mb-4 border-start border-4 border-warning text-start">
+        <h5 class="fw-bold text-warning mb-3"><i class="fas fa-star me-2"></i>{% trans "Rate Your Advisory Experience" %}</h5>
+        <form action="{% url 'submit_consultation_review' consultation.id %}" method="post">
+          {% csrf_token %}
+          <div class="mb-3 text-start">
+            <label class="form-label small fw-bold text-secondary">Rating Stars</label>
+            <div class="star-rating">
+              <input type="radio" name="rating" id="star5" value="5" required><label for="star5" class="fas fa-star"></label>
+              <input type="radio" name="rating" id="star4" value="4"><label for="star4" class="fas fa-star"></label>
+              <input type="radio" name="rating" id="star3" value="3"><label for="star3" class="fas fa-star"></label>
+              <input type="radio" name="rating" id="star2" value="2"><label for="star2" class="fas fa-star"></label>
+              <input type="radio" name="rating" id="star1" value="1"><label for="star1" class="fas fa-star"></label>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="revText" class="form-label small fw-bold text-secondary">Write a short review (Optional)</label>
+            <textarea name="review_text" id="revText" rows="2" class="form-control" placeholder="Share your experience with the specialist doctor..." style="border-radius: var(--radius-md);"></textarea>
+          </div>
+          <button type="submit" class="btn btn-warning w-100 fw-bold rounded-pill text-dark">Submit Feedback & Close Consultation</button>
+        </form>
+      </div>
+      {% endif %}
+
+      <!-- Farm coordinates Map -->
+      {% if farm_location %}
+      <div class="card glass-card p-4">
+        <h5 class="fw-bold text-success mb-3"><i class="fas fa-map-marked-alt me-2"></i>{% trans "Farm GPS Location Map" %}</h5>
+        <div id="detlMap" class="shadow-sm"></div>
+        <p class="small text-muted mt-2 mb-0">
+          <i class="fas fa-info-circle me-1"></i>
+          {{ farm_location.address|default:"Farm Location Coordinates" }} ({{ farm_location.latitude }}, {{ farm_location.longitude }})
+        </p>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Right Column: Actions and message thread -->
+    <div class="col-lg-6">
+      
+      <!-- Video Consultation Call Action panel -->
+      {% if consultation.consultation_type == 'video_call' %}
+        {% if consultation.status == 'Accepted' or consultation.status == 'In Progress' %}
+        <div class="card glass-card p-4 mb-4 text-start border-start border-4 border-primary">
+          <h5 class="fw-bold text-primary mb-2"><i class="fas fa-video me-2"></i>Live Video Call Consultation</h5>
+          <p class="text-secondary small mb-3">Conduct your live video consultation session using our Jitsi Meet platform.</p>
+          
+          {% if is_expert and consultation.status == 'Accepted' %}
+            <a href="{% url 'expert_consultation_action' consultation.id 'start' %}" class="btn btn-primary fw-bold w-100 rounded-pill">
+              <i class="fas fa-play me-2"></i>Start Video Consultation Session
+            </a>
+          {% elif consultation.meeting_link %}
+            <a href="{{ consultation.meeting_link }}" target="_blank" class="btn btn-primary fw-bold w-100 rounded-pill">
+              <i class="fas fa-door-open me-2"></i>Join Live Video Meeting Room
+            </a>
+          {% else %}
+            <div class="alert alert-info small mb-0 rounded-3">
+              <i class="fas fa-info-circle me-1"></i> Waiting for the doctor to initiate and start the video room session.
+            </div>
+          {% endif %}
+        </div>
+        {% endif %}
+      {% endif %}
+
+      <!-- Expert controls if logged in as expert -->
+      {% if is_expert %}
+      <div class="card glass-card p-4 mb-4 text-start">
+        <h5 class="fw-bold text-success mb-3"><i class="fas fa-cogs me-2"></i>{% trans "Advisor Actions" %}</h5>
+        
+        {% if consultation.status == 'Pending' or consultation.status == 'submitted' %}
+          <div class="d-flex gap-2">
+            <a href="{% url 'expert_consultation_action' consultation.pk 'accept' %}" class="btn btn-success flex-grow-1 fw-bold" style="border-radius: var(--radius-pill); background-color: var(--primary); border: none;"><i class="fas fa-check me-2"></i>{% trans "Accept Case" %}</a>
+            <a href="{% url 'expert_consultation_action' consultation.pk 'reject' %}" class="btn btn-outline-danger fw-bold" style="border-radius: var(--radius-pill);"><i class="fas fa-times me-2"></i>{% trans "Reject" %}</a>
+          </div>
+        {% else %}
+          <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label fw-bold small text-secondary">{% trans "Prescription / Treatment Text Guidance" %}</label>
+              <textarea name="recommendation_text" rows="4" class="form-control" placeholder="{% trans 'Write prescription details here...' %}" required style="border-radius: var(--radius-md);">{{ consultation.recommendation_text|default:'' }}</textarea>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-bold small text-secondary">{% trans "Prescription Document File" %}</label>
+              <input type="file" name="recommendation_file" class="form-control" style="border-radius: var(--radius-md); height: 42px;">
+            </div>
+            <div class="d-flex gap-2 mt-3">
+              <button type="submit" name="recommendation_submit" class="btn btn-success flex-grow-1 fw-bold" style="border-radius: var(--radius-pill); background-color: var(--primary); border: none;">
+                <i class="fas fa-upload me-1"></i>{% trans "Upload Treatment" %}
+              </button>
+              {% if consultation.status != 'Resolved' and consultation.status != 'Closed' %}
+                <a href="{% url 'resolve_consultation' consultation.pk %}" class="btn btn-outline-success fw-bold" style="border-radius: var(--radius-pill);"><i class="fas fa-check-double me-1"></i>{% trans "Mark Resolved" %}</a>
+              {% endif %}
+            </div>
+          </form>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      <!-- Farmer close case alert -->
+      {% if not is_expert and consultation.status == 'Accepted' or consultation.status == 'In Progress' %}
+        <div class="card glass-card p-4 mb-4 border-start border-4 border-warning text-start">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+              <h6 class="mb-1 fw-bold text-dark">{% trans "Has this issue been resolved?" %}</h6>
+              <p class="text-secondary small mb-0">{% trans "Close this consultation if you have received satisfactory responses." %}</p>
+            </div>
+            <a href="{% url 'resolve_consultation' consultation.pk %}" class="btn btn-sm btn-success rounded-pill px-4 fw-bold" style="background-color: var(--primary); border: none;"><i class="fas fa-check-double me-1"></i>{% trans "Mark Resolved" %}</a>
+          </div>
+        </div>
+      {% endif %}
+
+      <!-- Chat history thread -->
+      <div class="card glass-card p-4 text-start">
+        <h5 class="fw-bold text-success mb-3"><i class="fas fa-comments me-2"></i>{% trans "Advisor Message History" %}</h5>
+        
+        <div class="chat-box-pane mb-3 d-flex flex-column" id="chatBox">
+          {% for msg in messages_list %}
+            <div class="chat-bubble-wrap {% if msg.sender == request.user %}text-end ms-auto{% else %}text-start me-auto{% endif %} mb-3" style="max-width: 80%;">
+              <div class="chat-bubble p-3 rounded" style="background-color: {% if msg.sender == request.user %}var(--primary-subtle){% else %}var(--bg-card){% endif %}; color: var(--text-primary); border: 1px solid var(--border-color); border-radius: var(--radius-md) !important;">
+                <div class="d-flex justify-content-between align-items-center gap-4 mb-1 border-bottom pb-1" style="font-size: 0.72rem; border-color: var(--border-color) !important;">
+                  <span class="fw-bold text-success">{{ msg.sender.first_name|default:msg.sender.username }}</span>
+                  <span class="text-muted">{{ msg.created_at|date:"h:i A, d M" }}</span>
+                </div>
+                <p class="mb-0 mt-1 text-secondary small" style="line-height: 1.4; text-align: left;">{{ msg.message }}</p>
+                
+                {% if msg.attachment %}
+                  <div class="mt-2 small border-top pt-1 text-start" style="border-color: var(--border-color) !important; font-size: 0.75rem;">
+                    <a href="{{ msg.attachment.url }}" target="_blank" class="text-decoration-none text-success fw-bold">
+                      <i class="fas fa-paperclip me-1"></i> {% trans "Download Attachment" %}
+                    </a>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          {% empty %}
+            <div class="text-center text-muted my-auto py-5">
+              <i class="far fa-comments fa-3x d-block mb-2 text-muted-opacity" style="opacity: 0.5;"></i>
+              {% trans "No messages sent yet. Start typing below to speak with your advisor." %}
+            </div>
+          {% endfor %}
+        </div>
+
+        <!-- Chat message entry form -->
+        {% if consultation.status != 'Closed' and consultation.status != 'closed' %}
+        <form action="{% url 'send_consultation_message' consultation.pk %}" method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <div class="input-group mb-2">
+            <input type="text" name="message" class="form-control" placeholder="{% trans 'Type message here...' %}" required style="border-radius: var(--radius-md) 0 0 var(--radius-md); height: 44px;">
+            <button class="btn btn-success" type="submit" style="background-color: var(--primary); border: none; border-radius: 0 var(--radius-md) var(--radius-md) 0;"><i class="fas fa-paper-plane"></i></button>
+          </div>
+          <div class="mb-0">
+            <label class="form-label small text-secondary mb-1"><i class="fas fa-paperclip me-1"></i>{% trans "Attach photo/report (Optional)" %}:</label>
+            <input type="file" name="attachment" class="form-control form-control-sm" style="border-radius: var(--radius-md); height: 36px;">
+          </div>
+        </form>
+        {% else %}
+          <div class="alert alert-secondary text-center small mb-0" style="border-radius: var(--radius-md);">{% trans "This case has been closed." %}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Leaflet Map JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const box = document.getElementById('chatBox');
+    if (box) {
+      box.scrollTop = box.scrollHeight;
+    }
+  });
+</script>
+
+{% if farm_location %}
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const lat = {{ farm_location.latitude }};
+    const lon = {{ farm_location.longitude }};
+    
+    const map = L.map('detlMap').setView([lat, lon], 14);
+    
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+    
+    const marker = L.marker([lat, lon]).addTo(map);
+    marker.bindPopup("<b>Farm Coordinates:</b><br>" + lat + ", " + lon).openPopup();
+  });
+</script>
+{% endif %}
+{% endblock %}

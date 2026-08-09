@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4" style="max-width: 800px;">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'equipment_list' %}">Equipment Rental</a></li>
+            <li class="breadcrumb-item active" aria-current="page">List Equipment</li>
+        </ol>
+    </nav>
+
+    <div class="card border-0 shadow-sm glassmorphism rounded-4 mt-3">
+        <div class="card-body p-4">
+            <h2 class="card-title fw-bold text-warning mb-4">
+                <i class="fas fa-tractor me-2"></i>Rent Out Equipment
+            </h2>
+
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Equipment Name</label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. Mahindra Arjun 555 DI Tractor" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Category</label>
+                        <select name="category" class="form-select" required>
+                            <option value="Tractors">Tractors</option>
+                            <option value="Harvesters">Harvesters</option>
+                            <option value="Ploughs">Ploughs</option>
+                            <option value="Seeders">Seeders</option>
+                            <option value="Irrigation">Irrigation</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Daily Rate (in ₹)</label>
+                        <input type="number" step="0.01" name="daily_rate" class="form-control" placeholder="e.g. 1500.00" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Security Deposit (in ₹)</label>
+                        <input type="number" step="0.01" name="security_deposit" class="form-control" placeholder="e.g. 5000.00" required>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Location</label>
+                        <input type="text" name="location" class="form-control" placeholder="e.g. Pune, Maharashtra" required>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Upload Images</label>
+                        <input type="file" name="images" class="form-control" multiple required>
+                        <div class="form-text text-muted">You can select multiple photos of your machinery.</div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Description / Technical Specifications</label>
+                    <textarea name="description" class="form-control" rows="4" placeholder="Describe horse power, attachments included, fuel type..." required></textarea>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-warning rounded-pill px-4 shadow-sm text-dark fw-bold">
+                        <i class="fas fa-plus-circle me-2"></i>List Equipment
+                    </button>
+                    <a href="{% url 'equipment_list' %}" class="btn btn-light rounded-pill px-4">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
