@@ -1,5 +1,5 @@
 """
-Django settings for AgroSathiDjango — Agro Sathi farmer platform.
+Django settings for AgroSathiDjango — Kisan Mitra farmer platform.
 """
 
 import os
@@ -32,6 +32,13 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'agro',
+]
+
+# Authentication backends — tries username / email / phone in order.
+# PhoneEmailBackend is the primary; ModelBackend kept as fallback for Django admin.
+AUTHENTICATION_BACKENDS = [
+    'agro.backends.PhoneEmailBackend',
+    'django.contrib.auth.backends.ModelBackend',
 ]
 
 MIDDLEWARE = [
@@ -153,3 +160,8 @@ DISEASE_MODEL_PATH = os.getenv(
 # Error pages
 handler404 = 'agro.views.page_not_found'
 handler500 = 'agro.views.server_error'
+
+# Razorpay settings
+RAZORPAY_KEY_ID = os.getenv('RAZORPAY_KEY_ID', '')
+RAZORPAY_KEY_SECRET = os.getenv('RAZORPAY_KEY_SECRET', '')
+

@@ -1,4 +1,4 @@
-"""Root URL configuration for AgroSathi."""
+"""Root URL configuration for Kisan Mitra."""
 
 from django.conf import settings
 from django.conf.urls.static import static
