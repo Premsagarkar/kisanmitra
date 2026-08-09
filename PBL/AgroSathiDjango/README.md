@@ -1,8 +1,8 @@
-﻿# AgroSathiDjango: AI-Powered Smart Farming Assistant
+﻿# AgroSathiDjango: Powered Kisan Mitra
 
 ## Overview
 
-AgroSathiDjango is a Django-based smart farming platform built to support farmers with practical, data-driven decision tools. It combines AI, machine learning, live APIs, and local fallback layers to deliver weather forecasting, mandi price tracking, crop health analysis, soil guidance, chatbot assistance, and government scheme discovery.
+AgroSathiDjango is a Django-based Kisan Mitra platform built to support farmers with practical, data-driven decision tools. It combines , machine learning, live APIs, and local fallback layers to deliver weather forecasting, mandi price tracking, crop health analysis, soil guidance, chatbot assistance, and government scheme discovery.
 
 The platform is farmer-centric and designed to stay functional even when external APIs are unavailable.
 
@@ -19,8 +19,8 @@ The platform is farmer-centric and designed to stay functional even when externa
   - Search by crop, state, district, and market
   - Export CSV support for offline analysis
 
-- **AI Chatbot**
-  - Primary AI: Google Gemini
+- **Chatbot**
+  - Primary : Google Gemini
   - Optional fallback: OpenAI
   - Rule-based fallback keeps chat working without API keys
   - Supports multilingual farmer conversations
@@ -69,13 +69,13 @@ AgroSathiDjango follows Django MVC architecture with a modular service layer.
 5. The service interacts with APIs or fallback logic.
 6. Results are returned to the view.
 7. The UI renders the final output.
-8. AI-enhanced responses are used when available.
+8. enhanced responses are used when available.
 
 ### Core services
 
 - `weather.py` — weather data, geocoding, forecast aggregation, alerts
 - `market.py` — mandi pricing, Agmarknet integration, caching, market insights
-- `chatbot.py` — AI prompt generation, provider selection, multilingual responses
+- `chatbot.py` — prompt generation, provider selection, multilingual responses
 - `disease.py` — plant disease prediction using image analysis and fallbacks
 - `tts.py` — text-to-speech generation and voice caching
 
@@ -119,15 +119,15 @@ AgroSathiDjango/
 6. If the primary API fails, the service uses a secondary API or local fallback.
 7. The service returns structured results to the view.
 8. The view returns HTML or JSON to the browser.
-9. The UI displays weather, mandi prices, AI chat responses, disease diagnosis, or soil advice.
-10. If AI services are available, answers are enriched with Gemini/OpenAI context.
+9. The UI displays weather, mandi prices, chat responses, disease diagnosis, or soil advice.
+10. If services are available, answers are enriched with Gemini/OpenAI context.
 
 ## API Integrations
 
 - **OpenWeatherMap** — primary weather API
 - **Open-Meteo** — fallback weather source with no API key required
 - **Agmarknet** — live mandi price data via data.gov.in
-- **Google Gemini** — primary AI chatbot and image analysis service
+- **Google Gemini** — primary chatbot and image analysis service
 - **OpenAI** — optional chatbot fallback provider
 
 ## Fallback System
@@ -196,4 +196,4 @@ Visit `http://127.0.0.1:8000/`.
 
 ---
 
-AgroSathiDjango is built to deliver resilient, AI-enhanced farming support with a modern developer-friendly codebase.
+AgroSathiDjango is built to deliver resilient, enhanced farming support with a modern developer-friendly codebase.

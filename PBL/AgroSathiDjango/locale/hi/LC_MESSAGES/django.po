@@ -33,8 +33,8 @@ msgstr "मिट्टी"
 msgid "Soil Analysis"
 msgstr "मिट्टी विश्लेषण"
 
-msgid "AI Chat"
-msgstr "AI चैट"
+msgid "Chat"
+msgstr "चैट"
 
 msgid "Chatbot"
 msgstr "चैटबॉट"
@@ -150,8 +150,8 @@ msgstr "लाइव मंडी भाव"
 msgid "Search by crop, state and mandi"
 msgstr "फसल, राज्य और मंडी से खोजें"
 
-msgid "Farming AI Assistant"
-msgstr "कृषि AI सहायक"
+msgid "Farming Assistant"
+msgstr "कृषि सहायक"
 
 msgid "Send"
 msgstr "भेजें"
@@ -225,11 +225,11 @@ msgstr "त्वरित लिंक"
 msgid "Contact"
 msgstr "संपर्क"
 
-msgid "AI-Powered Agriculture for Indian Farmers"
-msgstr "भारतीय किसानों के लिए AI कृषि"
+msgid "Powered Agriculture for Indian Farmers"
+msgstr "भारतीय किसानों के लिए कृषि"
 
-msgid "Grow Smarter with AgroSathi"
-msgstr "AgroSathi के साथ स्मार्ट खेती"
+msgid "Grow Smarter with Kisan Mitra"
+msgstr "Kisan Mitra के साथ स्मार्ट खेती"
 
 msgid "Open"
 msgstr "खोलें"

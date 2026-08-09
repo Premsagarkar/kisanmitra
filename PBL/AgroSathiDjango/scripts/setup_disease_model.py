@@ -20,8 +20,8 @@ MODEL_DIR = Path(__file__).resolve().parent.parent / 'agro' / 'ml' / 'models'
 MODEL_DIR.mkdir(parents=True, exist_ok=True)
 target = MODEL_DIR / 'plant_disease_mobilenet.keras'
 
-print('AgroSathi disease model setup')
+print('Kisan Mitra disease model setup')
 print('Target path:', target)
 print()
-print('Recommended: set GEMINI_API_KEY in .env for real AI vision analysis.')
+print('Recommended: set GEMINI_API_KEY in .env for real vision analysis.')
 print('Optional: copy a .keras model to the path above and pip install tensorflow.')

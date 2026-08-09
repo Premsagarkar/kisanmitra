@@ -50,7 +50,7 @@ def main():
     except Exception as exc:
         print("\n[ERROR] Gemini API request failed!")
         print(f"Error details: {exc}")
-        print("Please check your API key, internet connection, and billing status on Google AI Studio.")
+        print("Please check your API key, internet connection, and billing status on Google Studio.")
         sys.exit(1)
 
 if __name__ == '__main__':

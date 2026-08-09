@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 load_dotenv(ROOT / '.env')
 
 KEYS = [
-    ('GEMINI_API_KEY', 'AI chat + disease vision'),
+    ('GEMINI_API_KEY', 'chat + disease vision'),
     ('AGMARKNET_API_KEY', 'Live mandi prices (data.gov.in)'),
     ('OPENWEATHER_API_KEY', 'Enhanced weather (optional)'),
     ('OPENAI_API_KEY', 'Chat fallback (optional)'),
@@ -21,7 +21,7 @@ KEYS = [
 
 
 def main():
-    print('AgroSathi API configuration:\n')
+    print('Kisan Mitra API configuration:\n')
     for name, desc in KEYS:
         val = os.getenv(name, '')
         status = 'SET' if val.strip() else 'missing'

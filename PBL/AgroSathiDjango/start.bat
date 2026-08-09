@@ -3,7 +3,7 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 
 echo ========================================
-echo   AgroSathi Django - One-Click Startup
+echo   Kisan Mitra Django - One-Click Startup
 echo ========================================
 
 REM Prefer Python launcher on Windows
@@ -40,7 +40,7 @@ if errorlevel 1 (
 if not exist ".env" (
   echo [4/8] Creating .env from .env.example ...
   copy /Y .env.example .env >nul
-  echo       Add API keys in .env for live weather, mandi prices, and AI chat.
+  echo       Add API keys in .env for live weather, mandi prices, and chat.
 ) else (
   echo [4/8] .env file found.
 )
@@ -67,7 +67,7 @@ python manage.py collectstatic --noinput
 echo [7b/8] Optional TensorFlow disease model...
 python scripts\build_disease_model.py 2>nul
 if errorlevel 1 (
-  echo NOTE: Local TF model not built — use GEMINI_API_KEY for AI disease detection.
+  echo NOTE: Local TF model not built — use GEMINI_API_KEY for disease detection.
 )
 
 echo [8/8] Verifying API keys and system check...

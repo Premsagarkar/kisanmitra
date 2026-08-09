@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Quick smoke test for AgroSathi APIs (run: python scripts/smoke_test.py)."""
+"""Quick smoke test for Kisan Mitra APIs (run: python scripts/smoke_test.py)."""
 import json
 import os
 import sys

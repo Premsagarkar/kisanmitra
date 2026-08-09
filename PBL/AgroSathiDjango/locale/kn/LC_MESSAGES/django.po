@@ -33,8 +33,8 @@ msgstr "ಮಣ್ಣು"
 msgid "Soil Analysis"
 msgstr "ಮಣ್ಣಿನ ವಿಶ್ಲೇಷಣೆ"
 
-msgid "AI Chat"
-msgstr "AI ಚಾಟ್"
+msgid "Chat"
+msgstr "ಚಾಟ್"
 
 msgid "Chatbot"
 msgstr "ಚಾಟ್‌ಬಾಟ್"
@@ -150,8 +150,8 @@ msgstr "ಲೈವ್ ಮಂಡಿ ಬೆಲೆಗಳು"
 msgid "Search by crop, state and mandi"
 msgstr "ಬೆಳೆ, ರಾಜ್ಯ ಮತ್ತು ಮಂಡಿಯಿಂದ ಹುಡುಕಿ"
 
-msgid "Farming AI Assistant"
-msgstr "ಕೃಷಿ AI ಸಹಾಯಕ"
+msgid "Farming Assistant"
+msgstr "ಕೃಷಿ ಸಹಾಯಕ"
 
 msgid "Send"
 msgstr "ಕಳುಹಿಸಿ"
@@ -225,11 +225,11 @@ msgstr "ತ್ವರಿತ ಲಿಂಕ್‌ಗಳು"
 msgid "Contact"
 msgstr "ಸಂಪರ್ಕ"
 
-msgid "AI-Powered Agriculture for Indian Farmers"
-msgstr "ಭಾರತೀಯ ರೈತರಿಗೆ AI ಕೃಷಿ"
+msgid "Powered Agriculture for Indian Farmers"
+msgstr "ಭಾರತೀಯ ರೈತರಿಗೆ ಕೃಷಿ"
 
-msgid "Grow Smarter with AgroSathi"
-msgstr "AgroSathi ಜೊತೆ ಸ್ಮಾರ್ಟ್ ಕೃಷಿ"
+msgid "Grow Smarter with Kisan Mitra"
+msgstr "Kisan Mitra ಜೊತೆ ಸ್ಮಾರ್ಟ್ ಕೃಷಿ"
 
 msgid "Open"
 msgstr "ತೆರೆಯಿರಿ"

@@ -1,201 +1,290 @@
-/**
- * AgroSathi AI farming chatbot
- */
-(function () {
-  const t = (k) => (window.AgroI18n && window.AgroI18n.t(k)) || k;
+// KisanMitra Chatbot / Smart Assistant Client JS
 
-  const chatWindow = document.getElementById('chatWindow');
+document.addEventListener('DOMContentLoaded', () => {
   const chatForm = document.getElementById('chatForm');
-  const messageInput = document.getElementById('chatMessage');
-  const sendBtn = document.getElementById('chatSendBtn');
-  const imageInput = document.getElementById('chatImage');
-  const imagePreview = document.getElementById('imagePreview');
-  const typingEl = document.getElementById('typingIndicator');
-  const askAgainBtn = document.getElementById('askAgainBtn');
+  const chatWindow = document.getElementById('chatWindow');
+  const chatMessage = document.getElementById('chatMessage');
+  const chatImage = document.getElementById('chatImage');
   const voiceBtn = document.getElementById('voiceBtn');
+  const typingIndicator = document.getElementById('typingIndicator');
+  const imagePreview = document.getElementById('imagePreview');
+  const chatSendBtn = document.getElementById('chatSendBtn');
+  const askAgainBtn = document.getElementById('askAgainBtn');
   const speakLastBtn = document.getElementById('speakLastBtn');
   const clearChatBtn = document.getElementById('clearChatBtn');
+  const chatApiStatus = document.getElementById('chatApiStatus');
 
-  let lastBotText = '';
+  let lastResponseText = "";
+  let currentAudio = null;
 
-  function escapeHtml(s) {
-    if (s == null) return '';
-    return String(s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/\n/g, '<br>');
-  }
+  // Autoscroll to bottom
+  const scrollToBottom = () => {
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+  };
+  scrollToBottom();
 
-  function scrollToBottom() {
-    if (chatWindow) {
-      chatWindow.scrollTop = chatWindow.scrollHeight;
+  // Helper to show/hide indicator
+  const setTyping = (isTyping) => {
+    if (typingIndicator) {
+      typingIndicator.style.display = isTyping ? 'flex' : 'none';
+      scrollToBottom();
     }
+  };
+
+  // Image upload preview
+  if (chatImage) {
+    chatImage.addEventListener('change', () => {
+      const file = chatImage.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          imagePreview.innerHTML = `
+            <div class="position-relative d-inline-block border p-1 rounded bg-white">
+              <img src="${e.target.result}" style="max-height: 80px; border-radius: var(--radius-sm);">
+              <button type="button" class="btn btn-sm btn-danger position-absolute top-0 end-0 translate-middle-y px-1 rounded-circle" id="clearImagePreviewBtn" style="font-size: 0.6rem;">&times;</button>
+            </div>
+          `;
+          document.getElementById('clearImagePreviewBtn').addEventListener('click', () => {
+            chatImage.value = '';
+            imagePreview.innerHTML = '';
+          });
+        };
+        reader.readAsDataURL(file);
+      }
+    });
   }
 
-  function appendBubble(text, role, imageUrl) {
-    if (!chatWindow) return;
-    const row = document.createElement('div');
-    row.className = `chat-row ${role === 'user' ? 'user-row' : 'bot-row'}`;
-
-    const avatar = document.createElement('div');
-    avatar.className = 'chat-avatar ' + (role === 'user' ? 'bg-success text-white' : 'bg-light border');
-    avatar.innerHTML = role === 'user'
-      ? '<i class="fas fa-user"></i>'
-      : '<i class="fas fa-robot text-success"></i>';
-
-    const bubble = document.createElement('div');
-    bubble.className = `chat-bubble ${role}`;
-    bubble.innerHTML = escapeHtml(text);
-    if (imageUrl) {
-      bubble.innerHTML += `<br><img src="${imageUrl}" class="chat-image-preview" alt="">`;
-    }
-
-    row.appendChild(avatar);
-    row.appendChild(bubble);
-    chatWindow.appendChild(row);
-    scrollToBottom();
-
-    if (role === 'bot') lastBotText = text;
-  }
-
-  function showTyping(on) {
-    if (!typingEl) return;
-    typingEl.style.display = on ? 'block' : 'none';
-    if (on) scrollToBottom();
-  }
-
-  function setLoading(on) {
-    if (sendBtn) sendBtn.disabled = on;
-    if (messageInput) messageInput.disabled = on;
-    showTyping(on);
-  }
-
-  async function sendMessage(text, imageFile) {
-    const msg = (text || messageInput?.value || '').trim();
-    if (!msg && !imageFile) return;
-
-    appendBubble(msg || t('image_question'), 'user', imageFile ? URL.createObjectURL(imageFile) : null);
-    if (messageInput) messageInput.value = '';
-    if (imageInput) imageInput.value = '';
-    if (imagePreview) imagePreview.innerHTML = '';
-
-    setLoading(true);
-
+  // Play base64 audio
+  const playAudioB64 = (base64String) => {
+    if (!base64String) return;
     try {
-      const formData = new FormData();
-      formData.append('message', msg);
-      if (imageFile) formData.append('image', imageFile);
-
-      let resp, data;
-      if (window.AgroApi) {
-        ({ resp, data } = await window.AgroApi.postForm('/api/chat/', formData));
-      } else {
-        resp = await fetch('/api/chat/', { method: 'POST', body: formData, credentials: 'same-origin' });
-        data = await resp.json().catch(() => ({}));
+      if (currentAudio) {
+        currentAudio.pause();
       }
-
-      if (!resp.ok) {
-        if (resp.status === 401 || resp.status === 403) {
-          window.location.href = '/login/?next=/chatbot/';
-          return;
-        }
-        throw new Error(data.error || t('fetch_failed'));
-      }
-
-      let reply = data.reply || '';
-      if (data.provider === 'fallback') {
-        reply += '\n\n— Add GEMINI_API_KEY or OPENAI_API_KEY in .env for live AI responses.';
-      }
-      appendBubble(reply, 'bot');
-    } catch (err) {
-      appendBubble(t('fetch_failed') + ': ' + err.message, 'bot');
-    } finally {
-      setLoading(false);
+      const audioUrl = `data:audio/mp3;base64,${base64String}`;
+      currentAudio = new Audio(audioUrl);
+      currentAudio.play();
+    } catch (e) {
+      console.log('Error playing audio:', e);
     }
-  }
+  };
 
+  // Handle Form Submission
   if (chatForm) {
     chatForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const file = imageInput?.files?.[0] || null;
-      sendMessage(null, file);
-    });
-  }
+      const text = chatMessage.value.trim();
+      const hasImage = chatImage && chatImage.files.length > 0;
 
-  if (messageInput) {
-    messageInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        const file = imageInput?.files?.[0] || null;
-        sendMessage(null, file);
+      if (!text && !hasImage) return;
+
+      // Add user message bubble
+      const userMsgRow = document.createElement('div');
+      userMsgRow.className = 'msg-row user';
+      
+      let innerHTML = `
+        <div class="msg-avatar">
+          <i class="fas fa-user"></i>
+        </div>
+        <div class="msg-bubble">
+          ${text ? `<div class="msg-text">${text}</div>` : ''}
+      `;
+      
+      if (hasImage) {
+        const file = chatImage.files[0];
+        const imgUrl = URL.createObjectURL(file);
+        innerHTML += `<img src="${imgUrl}" style="max-width: 100%; max-height: 180px; border-radius: var(--radius-sm); margin-top: 5px;">`;
       }
-    });
-  }
+      
+      innerHTML += `</div>`;
+      userMsgRow.innerHTML = innerHTML;
+      chatWindow.appendChild(userMsgRow);
+      
+      // Clear inputs
+      chatMessage.value = '';
+      if (chatImage) chatImage.value = '';
+      imagePreview.innerHTML = '';
+      scrollToBottom();
 
-  document.querySelectorAll('.quick-chip').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const prompt = btn.getAttribute('data-prompt');
-      if (messageInput) messageInput.value = prompt;
-      sendMessage(prompt, null);
-    });
-  });
+      // Show loader
+      setTyping(true);
 
-  if (askAgainBtn) {
-    askAgainBtn.addEventListener('click', () => {
-      if (messageInput) {
-        messageInput.focus();
-        messageInput.placeholder = t('ask_again_placeholder');
+      // Build body form parameters
+      const fd = new FormData();
+      fd.append('message', text || '[Sent an image]');
+      const csrf = document.querySelector('[name=csrfmiddlewaretoken]');
+      if (csrf) fd.append('csrfmiddlewaretoken', csrf.value);
+      if (hasImage) {
+        fd.append('image', e.target.querySelector('#chatImage').files[0]);
       }
+
+      fetch('/api/chat/', {
+        method: 'POST',
+        body: fd
+      })
+        .then(res => {
+          if (res.ok) return res.json();
+          throw new Error('API Error');
+        })
+        .then(data => {
+          setTyping(false);
+          
+          if (data && data.reply) {
+            lastResponseText = data.reply;
+            
+            // Add bot message bubble
+            const botMsgRow = document.createElement('div');
+            botMsgRow.className = 'msg-row bot';
+            botMsgRow.innerHTML = `
+              <div class="msg-avatar">
+                <i class="fas fa-robot text-success"></i>
+              </div>
+              <div class="msg-bubble">
+                <div class="msg-text">${data.reply.replace(/\n/g, '<br>')}</div>
+                <button type="button" class="btn btn-sm btn-link text-muted float-end chat-play-voice-btn" style="padding:0; margin-left: 10px;" title="Listen">
+                  <i class="fas fa-volume-up"></i>
+                </button>
+              </div>
+            `;
+            chatWindow.appendChild(botMsgRow);
+            scrollToBottom();
+            
+            // Audio play
+            if (data.audio) {
+              playAudioB64(data.audio);
+            }
+
+            // Register play listener on bubble button
+            botMsgRow.querySelector('.chat-play-voice-btn').addEventListener('click', () => {
+              if (data.audio) {
+                playAudioB64(data.audio);
+              } else {
+                speakTextHTML5(data.reply);
+              }
+            });
+          }
+        })
+        .catch(err => {
+          setTyping(false);
+          const errorRow = document.createElement('div');
+          errorMsg = 'Error connecting to Smart Assistant backend. Please check details.';
+          errorRow.className = 'msg-row bot';
+          errorRow.innerHTML = `
+            <div class="msg-avatar"><i class="fas fa-robot text-danger"></i></div>
+            <div class="msg-bubble bg-danger-subtle text-danger">${errorMsg}</div>
+          `;
+          chatWindow.appendChild(errorRow);
+          scrollToBottom();
+        });
     });
   }
 
-  if (imageInput && imagePreview) {
-    imageInput.addEventListener('change', () => {
-      const file = imageInput.files[0];
-      if (!file) {
-        imagePreview.innerHTML = '';
-        return;
-      }
-      imagePreview.innerHTML = `<img src="${URL.createObjectURL(file)}" class="chat-image-preview" alt="">`;
-    });
-  }
+  // HTML5 Web Speech Synthesis Fallback
+  const speakTextHTML5 = (text) => {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = window.AGRO_LANG || 'en';
+      window.speechSynthesis.speak(u);
+    }
+  };
 
-  if (voiceBtn && (window.SpeechRecognition || window.webkitSpeechRecognition)) {
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const rec = new SR();
-    rec.lang = document.documentElement.lang === 'hi' ? 'hi-IN'
-      : document.documentElement.lang === 'mr' ? 'mr-IN'
-      : document.documentElement.lang === 'te' ? 'te-IN' : 'en-IN';
-    rec.interimResults = false;
-    voiceBtn.addEventListener('click', () => {
-      rec.onresult = (e) => {
-        const transcript = e.results[0][0].transcript;
-        if (messageInput) messageInput.value = transcript;
-      };
-      rec.start();
-    });
-  } else if (voiceBtn) {
-    voiceBtn.disabled = true;
-    voiceBtn.title = 'Voice not supported in this browser';
-  }
-
+  // Speak Last response
   if (speakLastBtn) {
     speakLastBtn.addEventListener('click', () => {
-      if (window.AgroI18n && lastBotText) {
-        AgroI18n.speak(lastBotText, AgroI18n.getLang());
+      if (lastResponseText) {
+        // Request dynamic TTS from backend
+        fetch('/api/tts/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || ''
+          },
+          body: JSON.stringify({ text: lastResponseText, language: window.AGRO_LANG || 'en' })
+        })
+          .then(res => res.json())
+          .then(data => {
+            if (data && data.audio) {
+              playAudioB64(data.audio);
+            } else {
+              speakTextHTML5(lastResponseText);
+            }
+          })
+          .catch(e => speakTextHTML5(lastResponseText));
       }
     });
   }
 
-  if (clearChatBtn && chatWindow) {
-    clearChatBtn.addEventListener('click', () => {
-      const welcome = chatWindow.querySelector('.welcome-msg');
-      chatWindow.innerHTML = '';
-      if (welcome) chatWindow.appendChild(welcome);
-      lastBotText = '';
+  // Ask Again
+  if (askAgainBtn) {
+    askAgainBtn.addEventListener('click', () => {
+      if (lastResponseText) {
+        chatMessage.value = 'Explain further: ' + lastResponseText.substring(0, 40) + '...';
+        chatMessage.focus();
+      }
     });
   }
 
-  scrollToBottom();
-})();
+  // Voice recognition microphone recording integration
+  if (voiceBtn) {
+    let recognizing = false;
+    let recognition = null;
+
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.lang = window.AGRO_LANG === 'hi' ? 'hi-IN' : (window.AGRO_LANG === 'mr' ? 'mr-IN' : (window.AGRO_LANG === 'kn' ? 'kn-IN' : (window.AGRO_LANG === 'te' ? 'te-IN' : 'en-US')));
+
+      recognition.onstart = () => {
+        recognizing = true;
+        voiceBtn.innerHTML = '<i class="fas fa-microphone-slash text-danger"></i>';
+      };
+
+      recognition.onerror = (e) => {
+        console.log('Voice recognition error:', e.error);
+        recognizing = false;
+        voiceBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+      };
+
+      recognition.onend = () => {
+        recognizing = false;
+        voiceBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+      };
+
+      recognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        if (chatMessage && transcript) {
+          chatMessage.value = transcript;
+        }
+      };
+    }
+
+    voiceBtn.addEventListener('click', () => {
+      if (!recognition) {
+        alert('Web Speech API is not supported in this browser. Please type your message.');
+        return;
+      }
+      if (recognizing) {
+        recognition.stop();
+      } else {
+        recognition.start();
+      }
+    });
+  }
+
+  // Clear chats
+  if (clearChatBtn) {
+    clearChatBtn.addEventListener('click', () => {
+      if (confirm('Clear chat window and reload?')) {
+        chatWindow.innerHTML = `
+          <div class="msg-row bot">
+            <div class="msg-avatar"><i class="fas fa-robot text-success"></i></div>
+            <div class="msg-bubble">Window cleared. Click New Chat to start fresh.</div>
+          </div>
+        `;
+      }
+    });
+  }
+});

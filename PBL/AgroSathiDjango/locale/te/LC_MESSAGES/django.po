@@ -33,8 +33,8 @@ msgstr "నేల"
 msgid "Soil Analysis"
 msgstr "నేల విశ్లేషణ"
 
-msgid "AI Chat"
-msgstr "AI చాట్"
+msgid "Chat"
+msgstr "చాట్"
 
 msgid "Chatbot"
 msgstr "చాట్‌బాట్"
@@ -150,8 +150,8 @@ msgstr "లైవ్ మండి ధరలు"
 msgid "Search by crop, state and mandi"
 msgstr "పంట, రాష్ట్రం, మండి ద్వారా వెతకండి"
 
-msgid "Farming AI Assistant"
-msgstr "వ్యవసాయ AI సహాయకుడు"
+msgid "Farming Assistant"
+msgstr "వ్యవసాయ సహాయకుడు"
 
 msgid "Send"
 msgstr "పంపు"
@@ -225,11 +225,11 @@ msgstr "త్వరిత లింకులు"
 msgid "Contact"
 msgstr "సంప్రదింపు"
 
-msgid "AI-Powered Agriculture for Indian Farmers"
-msgstr "భారతీయ రైతులకు AI వ్యవసాయం"
+msgid "Powered Agriculture for Indian Farmers"
+msgstr "భారతీయ రైతులకు వ్యవసాయం"
 
-msgid "Grow Smarter with AgroSathi"
-msgstr "AgroSathi తో స్మార్ట్ వ్యవసాయం"
+msgid "Grow Smarter with Kisan Mitra"
+msgstr "Kisan Mitra తో స్మార్ట్ వ్యవసాయం"
 
 msgid "Open"
 msgstr "తెరవండి"
