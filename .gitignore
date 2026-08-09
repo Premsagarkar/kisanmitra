@@ -39,3 +39,10 @@ db.sqlite3-journal
 # OS files
 .DS_Store
 Thumbs.db
+
+# Project generated lists
+PBL/AgroSathiDjango/ProjectFiles.txt
+PBL/AgroSathiDjango/ProjectFilesyfghhhhhh.txt
+staticfiles/
+PBL/AgroSathiDjango/staticfiles/
+
