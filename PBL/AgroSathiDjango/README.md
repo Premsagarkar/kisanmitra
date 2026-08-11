@@ -1,66 +1,86 @@
-﻿# AgroSathiDjango: Powered Kisan Mitra
+# KisanMitra: AI-Powered Smart Farming Assistant
 
 ## Overview
+KisanMitra is a Django-based smart farming platform designed to provide farmers with practical, AI-powered and data-driven decision support.
 
-AgroSathiDjango is a Django-based Kisan Mitra platform built to support farmers with practical, data-driven decision tools. It combines , machine learning, live APIs, and local fallback layers to deliver weather forecasting, mandi price tracking, crop health analysis, soil guidance, chatbot assistance, and government scheme discovery.
+It combines artificial intelligence, machine learning, live APIs, multilingual support and local fallback systems to provide weather forecasting, mandi price tracking, crop disease analysis, soil guidance, AI chatbot assistance and government scheme discovery.
 
-The platform is farmer-centric and designed to stay functional even when external APIs are unavailable.
+The platform is designed with resilience in mind so that important functionality can continue working even when external APIs are unavailable.
+
+## Key Highlights
+- AI-powered farmer assistance using Google Gemini
+- Multi-provider API architecture with automatic fallbacks
+- Plant disease detection using image analysis
+- Mandi price tracking
+- Soil health analysis and crop recommendations
+- Multilingual support for Indian farmers
+- Offline-resilient architecture for low-connectivity environments
+- Django-based modular service architecture
 
 ## Features
 
-- **Weather forecasting**
-  - Primary provider: OpenWeatherMap
-  - Fallback provider: Open-Meteo
-  - Includes farm-friendly alerts and localized weather guidance
+### Weather Forecasting
+- OpenWeatherMap primary provider
+- Open-Meteo fallback
+- Farmer-friendly weather alerts
+- Localized weather guidance
 
-- **Market mandi price tracking**
-  - Live Agmarknet integration via data.gov.in
-  - Cached or sample fallback when live pricing is unavailable
-  - Search by crop, state, district, and market
-  - Export CSV support for offline analysis
+### Market Mandi Price Tracking
+- Agmarknet/data.gov.in integration
+- Crop, state, district and market search
+- Cached/sample fallback
+- CSV export
 
-- **Chatbot**
-  - Primary : Google Gemini
-  - Optional fallback: OpenAI
-  - Rule-based fallback keeps chat working without API keys
-  - Supports multilingual farmer conversations
+### AI Chatbot
+- Google Gemini primary provider
+- Optional OpenAI fallback
+- Rule-based fallback
+- Multilingual conversations
 
-- **Plant disease detection**
-  - Primary detection: Gemini Vision image analysis
-  - Secondary option: local TensorFlow model inference
-  - Heuristic fallback using image color features and rules
+### Plant Disease Detection
+- Gemini Vision image analysis
+- Optional TensorFlow model
+- Local fallback
 
-- **Soil analysis and crop recommendation**
-  - Evaluates NPK, pH, soil type, crop type, and rainfall
-  - Generates fertilizer suggestions and soil health classification
-  - Recommends crops based on season and soil conditions
+### Soil Analysis
+- NPK analysis
+- pH analysis
+- Soil type evaluation
+- Crop recommendations
+- Fertilizer suggestions
+- Soil health classification
 
-- **Government schemes discovery**
-  - Browse local scheme catalog
-  - Search by category, state, and eligibility
-  - Save favorite schemes for later reference
+### Government Schemes
+- Scheme discovery
+- Search and filtering
+- State/category/eligibility filtering
+- Favorite schemes
 
-- **Voice / TTS support**
-  - Converts chatbot replies to speech
-  - Caches generated audio for faster replay
+### Voice / TTS
+- Text-to-speech
+- Audio caching
 
-- **Multilingual support**
-  - Kannada, Hindi, Marathi, Telugu, English
-  - Language preferences persist in user sessions and profiles
+### Multilingual Support
+- Kannada
+- Hindi
+- Marathi
+- Telugu
+- English
 
-- **Offline resilience**
-  - Local rule-based fallbacks keep the app usable without full API access
-  - Cached data preserves core functionality in low-connectivity environments
+### Offline Resilience
+- API fallback system
+- Cached data
+- Local rule-based fallback
 
 ## Architecture
 
-AgroSathiDjango follows Django MVC architecture with a modular service layer.
+KisanMitra follows Django MVC architecture with a modular service layer.
 
 - `views.py` handles HTTP requests and returns rendered pages or JSON output.
 - Service modules encapsulate business logic and external integrations.
 - Database models persist farmer profiles, history, reports, and cache data.
 
-### Request flow
+### Request Flow
 
 1. User opens the dashboard or feature page.
 2. Django routes the request via `urls.py`.
@@ -69,9 +89,9 @@ AgroSathiDjango follows Django MVC architecture with a modular service layer.
 5. The service interacts with APIs or fallback logic.
 6. Results are returned to the view.
 7. The UI renders the final output.
-8. enhanced responses are used when available.
+8. AI-enhanced responses are used when available.
 
-### Core services
+### Core Services
 
 - `weather.py` — weather data, geocoding, forecast aggregation, alerts
 - `market.py` — mandi pricing, Agmarknet integration, caching, market insights
@@ -108,6 +128,7 @@ AgroSathiDjango/
     ├── data/
     └── ml/
 ```
+*(Note: The main Django directory remains named AgroSathiDjango for technical stability)*
 
 ## How It Works
 
@@ -147,14 +168,18 @@ Examples:
 ## Setup Instructions
 
 ```bash
-python -m venv venv
 # Windows
-venv\\Scripts\\activate
-# macOS / Linux
+python -m venv venv
+venv\Scripts\activate
+
+# Linux/macOS
+python3 -m venv venv
 source venv/bin/activate
 
 pip install -r requirements.txt
 ```
+
+## Environment Variables
 
 Configure environment variables:
 
@@ -194,6 +219,10 @@ Visit `http://127.0.0.1:8000/`.
 - Advanced ML crop yield and pest prediction models
 - WhatsApp alerts and notification system
 
----
+## Contributing
 
-AgroSathiDjango is built to deliver resilient, enhanced farming support with a modern developer-friendly codebase.
+Contributions are welcome. Please open an issue first to discuss what you would like to change.
+
+## License
+
+This project is licensed under the MIT License.

@@ -1,5 +1,5 @@
 """
-Django settings for AgroSathiDjango — Kisan Mitra farmer platform.
+Django settings for AgroSathiDjango — KisanMitra farmer platform.
 """
 
 import os
