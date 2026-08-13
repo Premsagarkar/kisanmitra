@@ -6,3 +6,5 @@ __pycache__/
 staticfiles/
 agro/uploads/
 *.log
+.vscode/
+.cursor/
