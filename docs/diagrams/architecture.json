@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "KisanMitra System Architecture & Fallback Paths",
+    "output": "docs/diagrams/architecture.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "farmer", "type": "external", "label": "Farmer / User", "sublabel": "Browser Web UI", "pos": [40, 260], "size": [130, 60] },
+    { "id": "django_app", "type": "frontend", "label": "Django Core", "sublabel": "Auth, Views, Templates", "pos": [230, 260], "size": [150, 64], "tag": "Bootstrap 5 UI" },
+    { "id": "weather_svc", "type": "backend", "label": "Weather Service", "sublabel": "agro/services/weather.py", "pos": [460, 100], "size": [160, 60] },
+    { "id": "market_svc", "type": "backend", "label": "Market Service", "sublabel": "agro/services/market.py", "pos": [460, 200], "size": [160, 60] },
+    { "id": "chat_svc", "type": "backend", "label": "Chatbot Service", "sublabel": "agro/services/chat.py", "pos": [460, 300], "size": [160, 60] },
+    { "id": "disease_svc", "type": "backend", "label": "Disease Service", "sublabel": "agro/services/disease.py", "pos": [460, 400], "size": [160, 60] },
+    { "id": "schemes_svc", "type": "backend", "label": "Schemes Service", "sublabel": "agro/services/schemes.py", "pos": [460, 500], "size": [160, 60] },
+    { "id": "ext_weather", "type": "cloud", "label": "Weather APIs", "sublabel": "OWM -> Open-Meteo", "pos": [700, 100], "size": [160, 60] },
+    { "id": "ext_mandi", "type": "cloud", "label": "Agmarknet API", "sublabel": "data.gov.in (Live)", "pos": [700, 200], "size": [160, 60] },
+    { "id": "ext_ai", "type": "cloud", "label": "GenAI APIs", "sublabel": "Gemini -> OpenAI", "pos": [700, 300], "size": [160, 60] },
+    { "id": "local_db", "type": "database", "label": "SQLite & Cache", "sublabel": "Local DB + JSON fallbacks", "pos": [700, 460], "size": [160, 64], "tag": "Offline resilient" }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "KisanMitra Django Application Layer", "wraps": ["django_app", "weather_svc", "market_svc", "chat_svc", "disease_svc", "schemes_svc"] },
+    { "kind": "security-group", "label": "External Providers & Fallback Storage", "wraps": ["ext_weather", "ext_mandi", "ext_ai", "local_db"] }
+  ],
+  "connections": [
+    { "id": "user-request", "from": "farmer", "to": "django_app", "label": "HTTP / Session", "variant": "emphasis" },
+    { "id": "app-weather", "from": "django_app", "to": "weather_svc", "label": "fetch_weather" },
+    { "id": "app-market", "from": "django_app", "to": "market_svc", "label": "fetch_market_prices" },
+    { "id": "app-chat", "from": "django_app", "to": "chat_svc", "label": "get_ai_reply" },
+    { "id": "app-disease", "from": "django_app", "to": "disease_svc", "label": "diagnose_plant_image" },
+    { "id": "app-schemes", "from": "django_app", "to": "schemes_svc", "label": "get_schemes" },
+    { "id": "weather-ext", "from": "weather_svc", "to": "ext_weather", "label": "OWM or Open-Meteo", "variant": "emphasis" },
+    { "id": "market-ext", "from": "market_svc", "to": "ext_mandi", "label": "Agmarknet query" },
+    { "id": "market-fallback", "from": "market_svc", "to": "local_db", "label": "sample JSON fallback", "variant": "dashed" },
+    { "id": "chat-ext", "from": "chat_svc", "to": "ext_ai", "label": "Gemini or OpenAI", "variant": "emphasis" },
+    { "id": "chat-fallback", "from": "chat_svc", "to": "local_db", "label": "keyword rules", "variant": "dashed" },
+    { "id": "disease-fallback", "from": "disease_svc", "to": "local_db", "label": "heuristic/model", "variant": "dashed" },
+    { "id": "schemes-db", "from": "schemes_svc", "to": "local_db", "label": "DB or JSON seed" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Service Decoupling", "items": ["Views delegate domain tasks to agro/services/", "Business logic separated from Django views", "Responses normalized across all providers"] },
+    { "dot": "amber", "title": "Offline-Resilient Fallbacks", "items": ["Weather: OpenWeatherMap -> Open-Meteo", "Mandi: Agmarknet API -> Local Cache -> Sample JSON", "Chat: Gemini -> OpenAI -> 5-Language Keyword Rules"] },
+    { "dot": "rose", "title": "Data Persistence", "items": ["SQLite handles user profiles, wallets, consultations", "Audio cache prevents redundant TTS calls", "Zero migration changes to preserve working app"] }
+  ]
+}

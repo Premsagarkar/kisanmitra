@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Mandi Market Prices Pipeline & Data Flow",
+    "output": "docs/diagrams/dataflow_mandi.html",
+    "viewBox": [1200, 750],
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "standard"
+  },
+  "stages": [
+    { "label": "Upstream Sources" },
+    { "label": "Ingestion & Sync" },
+    { "label": "Normalization" },
+    { "label": "Fallback & Persistence" },
+    { "label": "Farmer Consumer Views" }
+  ],
+  "nodes": [
+    { "id": "gov_api", "type": "cloud", "label": "Agmarknet API", "sublabel": "data.gov.in resource", "stage": 0, "row": 0, "tag": "Gov of India" },
+    { "id": "sample_file", "type": "database", "label": "Sample Mandi Seed", "sublabel": "bundled offline json", "stage": 0, "row": 2, "tag": "Offline fallback" },
+    { "id": "sync_cmd", "type": "backend", "label": "sync_mandi_prices", "sublabel": "Management command", "stage": 1, "row": 0, "tag": "CLI Worker" },
+    { "id": "live_fetcher", "type": "backend", "label": "Market Service", "sublabel": "fetch_market_prices", "stage": 1, "row": 1, "tag": "Service layer" },
+    { "id": "normalizer", "type": "backend", "label": "Normalizer", "sublabel": "_normalize_record", "stage": 2, "row": 1, "tag": "Clean schema" },
+    { "id": "live_cache", "type": "database", "label": "Live Mandi Cache", "sublabel": "24h TTL cache file", "stage": 3, "row": 0, "tag": "Local disk cache" },
+    { "id": "insights_engine", "type": "backend", "label": "Insights Engine", "sublabel": "min/max/modal avg", "stage": 3, "row": 1, "tag": "Analytics" },
+    { "id": "ui_view", "type": "frontend", "label": "Market UI", "sublabel": "Web Table + Filters", "stage": 4, "row": 0, "tag": "Farmer UI" },
+    { "id": "csv_export", "type": "external", "label": "CSV Export", "sublabel": "records_to_csv", "stage": 4, "row": 2, "tag": "File download" }
+  ],
+  "flows": [
+    { "from": "gov_api", "to": "sync_cmd", "label": "Bulk sync", "classification": "JSON API", "variant": "default" },
+    { "from": "sync_cmd", "to": "live_cache", "label": "Persist snapshot", "classification": "Disk write", "variant": "default" },
+    { "from": "gov_api", "to": "live_fetcher", "label": "Live query", "classification": "HTTP GET", "variant": "emphasis" },
+    { "from": "live_cache", "to": "live_fetcher", "label": "Cache read", "classification": "Read snapshot", "variant": "dashed" },
+    { "from": "sample_file", "to": "live_fetcher", "label": "Offline seed", "classification": "Local read", "variant": "dashed" },
+    { "from": "live_fetcher", "to": "normalizer", "label": "Raw payload", "classification": "Records list", "variant": "emphasis" },
+    { "from": "normalizer", "to": "insights_engine", "label": "Parsed records", "classification": "Quintal rates", "variant": "emphasis" },
+    { "from": "insights_engine", "to": "ui_view", "label": "Table view", "classification": "Rendering", "variant": "emphasis" },
+    { "from": "insights_engine", "to": "csv_export", "label": "CSV stream", "classification": "Export", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Data Governance", "items": ["Agmarknet endpoint queried with commodity and state filters", "Prices normalized into standard INR per quintal"] },
+    { "dot": "amber", "title": "Multi-tier Cache", "items": ["Django in-memory cache prevents repeat requests for 15 mins", "mandi_live_cache.json stores recent valid fetch on disk", "sample_mandi_prices.json serves as permanent offline seed"] },
+    { "dot": "rose", "title": "Export & Portability", "items": ["Farmers can export filtered commodity tables directly to CSV", "Compatible with spreadsheet software for local bookkeeping"] }
+  ]
+}

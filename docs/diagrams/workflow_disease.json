@@ -1,0 +1,52 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Plant Disease Diagnosis Pipeline",
+    "output": "docs/diagrams/workflow_disease.html",
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase"
+  },
+  "lanes": [
+    { "id": "ui", "label": "Farmer Interface" },
+    { "id": "orchestrator", "label": "Disease Service Orchestrator" },
+    { "id": "vision", "label": "AI Vision Engine (Gemini)" },
+    { "id": "local", "label": "Local Fallback Engines" }
+  ],
+  "phases": [
+    { "id": "intake", "label": "Image Intake", "fromCol": 0, "toCol": 1 },
+    { "id": "inference", "label": "Model Inference", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "advisory", "label": "Treatment Advisory", "fromCol": 4, "toCol": 5, "variant": "dashed" }
+  ],
+  "groups": [
+    { "id": "vision_group", "label": "Cloud Vision Path", "lane": "vision", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "local_group", "label": "Offline Heuristics & Local Model", "lane": "local", "fromCol": 2, "toCol": 4, "variant": "security" }
+  ],
+  "mainPath": ["upload", "validate", "route_check", "gemini_call", "treatment_lookup", "display"],
+  "nodes": [
+    { "id": "upload", "lane": "ui", "col": 0, "type": "external", "label": "Leaf Photo", "sublabel": "Upload leaf image", "width": 130 },
+    { "id": "validate", "lane": "orchestrator", "col": 1, "type": "backend", "label": "Validation", "sublabel": "Check format & size", "width": 130 },
+    { "id": "route_check", "lane": "orchestrator", "col": 2, "type": "backend", "label": "Check API Key", "sublabel": "GEMINI_API_KEY set?", "width": 130 },
+    { "id": "gemini_call", "lane": "vision", "col": 3, "type": "cloud", "label": "Gemini Vision", "sublabel": "Multimodal analysis", "width": 130, "tag": "Primary" },
+    { "id": "local_model", "lane": "local", "col": 2, "type": "backend", "label": "MobileNet", "sublabel": "Local .keras model", "width": 130 },
+    { "id": "heuristics", "lane": "local", "col": 3, "type": "database", "label": "Color Heuristic", "sublabel": "Color ratio thresholds", "width": 130, "tag": "Offline fallback" },
+    { "id": "treatment_lookup", "lane": "orchestrator", "col": 4, "type": "backend", "label": "TREATMENT_DB", "sublabel": "Organic & chemical cure", "width": 130 },
+    { "id": "display", "lane": "ui", "col": 5, "type": "frontend", "label": "Diagnosis Card", "sublabel": "Cause & spray advisory", "width": 130 }
+  ],
+  "edges": [
+    { "id": "e1", "from": "upload", "to": "validate", "variant": "emphasis" },
+    { "id": "e2", "from": "validate", "to": "route_check", "variant": "emphasis" },
+    { "id": "e3", "from": "route_check", "to": "gemini_call", "label": "Key present", "variant": "emphasis" },
+    { "id": "e4", "from": "route_check", "to": "local_model", "label": "Key missing / failed", "variant": "dashed" },
+    { "id": "e5", "from": "local_model", "to": "heuristics", "label": "Model absent", "variant": "dashed" },
+    { "id": "e6", "from": "gemini_call", "to": "treatment_lookup", "label": "Predicted label", "variant": "emphasis" },
+    { "id": "e7", "from": "heuristics", "to": "treatment_lookup", "label": "Symptom label", "variant": "default" },
+    { "id": "e8", "from": "treatment_lookup", "to": "display", "label": "Render report", "variant": "emphasis" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Primary Vision Engine", "items": ["Google Gemini Vision performs zero-shot diagnostic inference", "Returns disease taxonomy, probability, and primary visual causes"] },
+    { "dot": "amber", "title": "Tiered Offline Execution", "items": ["MobileNet checks local model weights if present on disk", "Color histogram analysis acts as zero-dependency emergency fallback"] },
+    { "dot": "rose", "title": "Curative Guidelines", "items": ["TREATMENT_DB attaches organic and chemical management steps", "Instructs on safe fungicide dosing and field sanitation"] }
+  ]
+}

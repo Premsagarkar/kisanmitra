@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Chatbot Execution & Fallback Sequence",
+    "output": "docs/diagrams/sequence_chat.html",
+    "viewBox": [860, 840],
+    "animation": "trace",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "farmer", "type": "external", "label": "Farmer", "sublabel": "Web Interface" },
+    { "id": "view", "type": "frontend", "label": "Chat View", "sublabel": "api_chat_view" },
+    { "id": "service", "type": "backend", "label": "Chat Service", "sublabel": "get_ai_reply" },
+    { "id": "gemini", "type": "cloud", "label": "Gemini API", "sublabel": "Primary Model" },
+    { "id": "openai", "type": "cloud", "label": "OpenAI API", "sublabel": "Secondary Fallback" },
+    { "id": "rules", "type": "database", "label": "Rule Engine", "sublabel": "Offline Keywords" },
+    { "id": "tts", "type": "backend", "label": "gTTS Cache", "sublabel": "Voice Synthesis" }
+  ],
+  "segments": [
+    { "from": 140, "to": 260, "label": "User Query & Rate Limit" },
+    { "from": 280, "to": 540, "label": "Provider Resolution & Fallbacks" },
+    { "from": 560, "to": 740, "label": "Voice Synthesis & Client Response" }
+  ],
+  "messages": [
+    { "from": "farmer", "to": "view", "y": 160, "label": "POST /api/chat/ {message, lang}", "variant": "emphasis" },
+    { "from": "view", "to": "service", "y": 200, "label": "get_ai_reply(msg, context)", "variant": "default" },
+    { "from": "service", "to": "gemini", "y": 290, "label": "Generate content request", "variant": "emphasis" },
+    { "from": "gemini", "to": "service", "y": 340, "label": "Success / Key missing / Error", "variant": "return" },
+    { "from": "service", "to": "openai", "y": 390, "label": "Fallback completion request", "variant": "dashed" },
+    { "from": "openai", "to": "service", "y": 440, "label": "Success / Error / Timeout", "variant": "return" },
+    { "from": "service", "to": "rules", "y": 480, "label": "_rule_based_reply(msg, lang)", "variant": "default" },
+    { "from": "rules", "to": "service", "y": 520, "label": "Agronomy keyword guidance", "variant": "return" },
+    { "from": "service", "to": "view", "y": 570, "label": "(reply, provider_name)", "variant": "return" },
+    { "from": "view", "to": "tts", "y": 620, "label": "get_voice_reply(reply, lang)", "variant": "default" },
+    { "from": "tts", "to": "view", "y": 660, "label": "cached base64 audio", "variant": "return" },
+    { "from": "view", "to": "farmer", "y": 710, "label": "200 JSON {reply, provider, audio}", "variant": "emphasis" }
+  ],
+  "activations": [
+    { "participant": "view", "from": 155, "to": 715, "type": "frontend" },
+    { "participant": "service", "from": 195, "to": 575, "type": "backend" },
+    { "participant": "gemini", "from": 285, "to": 345, "type": "cloud" },
+    { "participant": "openai", "from": 385, "to": 445, "type": "cloud" },
+    { "participant": "rules", "from": 475, "to": 525, "type": "database" },
+    { "participant": "tts", "from": 615, "to": 665, "type": "backend" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Primary Route", "items": ["Uses Google Gemini 2.0 when GEMINI_API_KEY is configured", "System prompt injects village, state, and primary crop"] },
+    { "dot": "amber", "title": "Secondary Route", "items": ["Switches to OpenAI GPT-4o-mini if OpenAI key exists", "Handles rate limiting and network timeouts gracefully"] },
+    { "dot": "rose", "title": "Deterministic Fallback", "items": ["Uses local keyword pattern matcher in 5 Indian languages", "Audio synthesizer caches spoken voice responses"] }
+  ]
+}
