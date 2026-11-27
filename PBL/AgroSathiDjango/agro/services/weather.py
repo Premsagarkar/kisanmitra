@@ -1,7 +1,22 @@
 """
-OpenWeatherMap integration — server-side proxy only (API key never sent to browser).
+Weather service for KisanMitra.
+
+What it does:
+- Fetches current weather and 5-day forecast for given city coordinates or name.
+- Generates agricultural alerts (heat, cold, heavy rain) and actionable farming tips.
+
+External APIs:
+1. OpenWeatherMap (OWM): Current weather and 5-day forecast (requires OPENWEATHER_API_KEY).
+2. Open-Meteo: Free meteorological API requiring no API key.
+3. Nominatim / Open-Meteo Geocoding: Reverse geocoding for latitude/longitude.
+
+Fallback order:
+1. If OPENWEATHER_API_KEY is configured, try OpenWeatherMap geocoding + weather.
+2. If OpenWeatherMap request fails, key is missing, or network fails, fall back to Open-Meteo.
+3. If both external APIs fail or are unreachable, return an informative error response.
 """
 
+import logging
 import os
 from collections import Counter
 from datetime import datetime, timezone
@@ -13,6 +28,8 @@ from django.utils.translation import gettext as _
 
 from .cache_util import cache_get, cache_set
 from .i18n_tips import ALERT_LABELS, WEATHER_TIP_KEYS
+
+logger = logging.getLogger(__name__)
 
 CACHE_TTL_SECONDS = 600  # 10 minutes
 
@@ -400,8 +417,8 @@ def _reverse_geocode_open_meteo(lat: float, lon: float) -> str:
             if label and label != 'Your location':
                 cache_set(key, {'name': label}, CACHE_TTL_SECONDS)
                 return label
-    except Exception:
-        pass
+    except (requests.RequestException, ValueError, KeyError) as e:
+        logger.debug("Nominatim reverse geocode failed: %s", e)
 
     return f"{lat:.2f}, {lon:.2f}"
 
