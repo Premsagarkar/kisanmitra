@@ -1,5 +1,18 @@
 """
-Plant disease detection — Gemini Vision (primary), optional TensorFlow model, heuristic fallback.
+Plant disease diagnosis service for KisanMitra.
+
+What it does:
+- Analyzes leaf photographs uploaded by farmers to detect pathological conditions.
+- Returns disease name, confidence score, visual symptoms, and organic/chemical treatments.
+
+External APIs:
+1. Google Gemini Multimodal Vision API (via GEMINI_API_KEY).
+
+Fallback order:
+1. Gemini Vision image analysis (if GEMINI_API_KEY is configured).
+2. Local TensorFlow / Keras MobileNet model (if model file exists at DISEASE_MODEL_PATH).
+3. Image heuristic analysis using color channel thresholds and green/yellow ratio
+   to identify general leaf issues (chlorosis, blight, healthy) when offline.
 """
 
 import base64
