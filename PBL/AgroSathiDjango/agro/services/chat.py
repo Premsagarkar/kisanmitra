@@ -1,9 +1,24 @@
 """
-farming chatbot — Gemini (primary) or OpenAI (fallback).
-API keys stay server-side only.
+Chatbot service for KisanMitra.
+
+What it does:
+- Provides multilingual agricultural conversational guidance for farmers.
+- Enforces rate limits per user to prevent API quota exhaustion.
+- Builds localized prompts injected with farmer profile details (farm size, village, crop).
+
+External APIs:
+1. Google Gemini API (gemini-2.0-flash / gemini-2.5-flash via GEMINI_API_KEY).
+2. OpenAI Chat Completions API (gpt-4o-mini via OPENAI_API_KEY).
+
+Fallback order:
+1. Google Gemini (primary provider when GEMINI_API_KEY is present).
+2. OpenAI (secondary provider when OPENAI_API_KEY is present and Gemini fails or is unconfigured).
+3. Local keyword-based rule engine (`_rule_based_reply`) in 5 languages (English, Hindi, Marathi, Telugu, Kannada)
+   when no API keys are configured or network connectivity is unavailable.
 """
 
 import base64
+import logging
 import os
 import time
 from typing import Optional
@@ -11,6 +26,8 @@ from typing import Optional
 import requests
 from django.conf import settings
 from django.core.cache import cache
+
+logger = logging.getLogger(__name__)
 
 LANGUAGE_NAMES = {
     'en': 'English',
