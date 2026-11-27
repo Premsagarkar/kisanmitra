@@ -4134,7 +4134,11 @@ def create_razorpay_order_api(request):
             })
         else:
             return JsonResponse({'error': f'Failed to create order with Razorpay: {response.text}'}, status=response.status_code)
+    except requests.RequestException as e:
+        logger.warning("Razorpay order request failed: %s", e)
+        return JsonResponse({'error': str(e)}, status=500)
     except Exception as e:
+        logger.error("Unexpected error creating Razorpay order: %s", e)
         return JsonResponse({'error': str(e)}, status=500)
 
 
