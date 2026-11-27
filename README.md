@@ -1,330 +1,317 @@
-# 🌾 KisanMitra (AgroSaathi): AI-Powered Smart Farming Assistant
+# KisanMitra (AgroSathi)
 
-[![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Django](https://img.shields.io/badge/Django-5.x-092E20?logo=django&logoColor=white)](https://www.djangoproject.com/)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)]()
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)]()
+A Django web app that helps Indian farmers check weather, track mandi prices,
+diagnose crop diseases, analyse soil, and browse government schemes — all in one
+place. When an external API is down or the user has no internet, every feature
+falls back to cached data or offline heuristics so the page still loads.
 
-> **KisanMitra** is an enterprise-grade, resilient agricultural intelligence platform designed to empower Indian farmers with data-driven decision-making tools. Built with a dual-layer resilient architecture, KisanMitra provides actionable agronomic insights across weather, mandi market dynamics, crop pathology, soil health, and financial security—even under low or offline connectivity.
-
----
-
-## 📌 Table of Contents
-- [Project Overview](#-project-overview)
-- [Key Features](#-key-features)
-- [Application Screenshots](#-application-screenshots)
-- [System Architecture & Resilience](#-system-architecture--resilience)
-- [Tech Stack](#-tech-stack)
-- [Directory Structure](#-directory-structure)
-- [Getting Started & Installation](#-getting-started--installation)
-- [Environment Configuration](#-environment-configuration)
-- [Running the Application](#-running-the-application)
-- [Security & Best Practices](#-security--best-practices)
-- [Roadmap & Contributing](#-roadmap--contributing)
-- [License](#-license)
+Built as a college PBL project. Python 3.14 / Django 5.2.
 
 ---
 
-## 🌾 Project Overview
+## What it does
 
-Indian farmers face frequent uncertainty due to erratic climatic conditions, opaque market intermediaries, emerging plant diseases, and complex government welfare schemes. **KisanMitra** bridges this information gap by uniting cutting-edge machine learning and generative AI with a fail-safe offline fallback layer.
-
-### Core Value Proposition
-- **Fault-Tolerant by Design:** Every external dependency (OpenWeather, Agmarknet, Gemini AI, OpenAI) possesses a deterministic offline or heuristic fallback, ensuring zero service disruption.
-- **Farmer-Centric UX:** Modern responsive glassmorphism UI built with Bootstrap 5, high-contrast layouts, multi-language toggles, and integrated text-to-speech.
-- **Comprehensive Ecosystem:** Goes beyond basic advisory into marketplace equipment trade, peer community forums, digital wallet payments, and agronomist video consultations.
-
----
-
-## 🚀 Key Features
-
-### 1. 🌦️ Weather Forecasting & Agro-Advisory
-- **Multi-Provider Resilience:** Queries OpenWeatherMap with automatic zero-delay fallback to Open-Meteo.
-- **Farm-Specific Guidance:** 5-day agro-meteorological forecasting with precipitation alerts, spray advisories, and sowing windows.
-
-### 2. 📈 Market Mandi Price Tracker
-- **Real-Time Gov Data:** Seamless integration with Government of India's Agmarknet (`data.gov.in`) APIs.
-- **Search & Filters:** Granular filtering across States, Districts, Commodities, and Mandis with CSV export support.
-- **Offline Cache:** Automatically falls back to localized historical averages when government endpoints undergo maintenance.
-
-### 3. 🌿 Plant Disease Diagnosis
-- **Computer Vision Pipeline:** Powered by Google Gemini Vision multimodal analysis and local MobileNet / CNN deep learning models.
-- **Heuristic Engine:** In absence of network/API access, uses image color-histogram and contour heuristic classifiers to identify chlorosis, blight, and fungal lesions.
-- **Treatment Plans:** Delivers organic treatments, chemical controls, and preventive measures.
-
-### 4. 🧪 Soil Analysis & Crop Recommendation
-- **Physicochemical Assessment:** Analyzes Nitrogen (N), Phosphorus (P), Potassium (K), pH, and Organic Carbon.
-- **Nutrient Balancing:** Generates fertilizer dosage recommendations and suggests optimal seasonal crops based on rainfall and soil characteristics.
-
-### 5. 🤖 Multilingual Kisan AI Chatbot
-- **Conversational Intelligence:** Leverages Google Gemini 2.0 with optional OpenAI fallback and keyword-based agronomy rule sets.
-- **Native Vernacular Support:** Communicates in English, Hindi (हिंदी), Kannada (ಕನ್ನಡ), Marathi (मराठी), and Telugu (తెలుగు).
-- **Voice Synthesis:** Integrated Text-to-Speech (TTS) with audio caching for non-literate farmers.
-
-### 6. 🏛️ Government Welfare Schemes Catalog
-- **Central & State Directory:** Filter PM-KISAN, PMFBY, Soil Health Card, and state-level agricultural schemes by eligibility, category, and subsidies.
-- **Personalized Bookmarks:** Farmers can save schemes directly to their profiles.
-
-### 7. 🚜 Agri Marketplace & Digital Ecosystem
-- **Equipment & Produce Trading:** Buy, rent, and sell farming equipment and harvested crops.
-- **Digital Farm Wallet & Payments:** PIN-secured digital wallet with transaction history and Razorpay payment gateway integration.
-- **Expert Consultations:** Scheduled video consultations with agricultural scientists and extension officers.
+| Feature | How it works | Fallback when offline |
+|---|---|---|
+| **Weather** | Calls OpenWeatherMap for a 5-day forecast | Tries Open-Meteo (no key needed), then shows sample climate data |
+| **Mandi prices** | Fetches live commodity prices from Agmarknet (`data.gov.in`) | Returns hardcoded sample prices so the UI isn't empty |
+| **Disease detection** | Uploads a leaf photo → Gemini Vision analyses it | Falls back to a local TF/CNN model, then a simple colour/contour heuristic |
+| **Soil analysis** | Takes N-P-K, pH, organic carbon values and recommends fertiliser + crops | All local logic, no API needed |
+| **AI chatbot** | Gemini 2.0 Flash for chat; supports Hindi, Kannada, Marathi, Telugu | OpenAI fallback → keyword rule engine. Voice output via gTTS |
+| **Government schemes** | Filter central/state schemes (PM-KISAN, PMFBY, etc.) by category and state | Loaded from DB, works offline |
+| **Marketplace** | Buy/sell/rent farming equipment; Razorpay payments; digital wallet | — |
 
 ---
 
-## 📸 Application Screenshots
+## Screenshots
 
-Here are real screenshots captured from the running KisanMitra platform:
-
-### 1. Unified Farmer Dashboard & Landing Page
+### Home page
 ![Home Dashboard](screenshots/01_home_dashboard.png)
-*Modern, accessible landing page presenting quick advisory tiles, live weather overview, and service navigation.*
 
----
+### Weather forecast
+![Weather](screenshots/02_weather_forecast.png)
 
-### 2. Live Weather Forecasting & Farm Advisory
-![Weather Forecast](screenshots/02_weather_forecast.png)
-*Detailed 5-day weather telemetry with temperature, humidity, rainfall probability, and actionable field advisories.*
+### Mandi prices
+![Mandi Prices](screenshots/03_mandi_prices.png)
 
----
+### Disease detection
+![Disease Detection](screenshots/04_disease_detection.png)
 
-### 3. Mandi Price Explorer (Agmarknet Live Tracker)
-![Mandi Market Prices](screenshots/03_mandi_prices.png)
-*Real-time commodity market prices with state/district filters, price movement trends, and CSV export capabilities.*
-
----
-
-### 4. AI Plant Disease Detection
-![Plant Disease Detection](screenshots/04_disease_detection.png)
-*Crop leaf pathology diagnostics providing immediate identification of symptoms, causes, and curative protocols.*
-
----
-
-### 5. Soil Health Analysis & Advisory
+### Soil analysis
 ![Soil Analysis](screenshots/05_soil_analysis.png)
-*Nutrient evaluation interface with N-P-K classification, pH balancing, and customized fertilizer calculations.*
+
+### AI chatbot
+![Chatbot](screenshots/06_ai_chatbot.png)
 
 ---
 
-### 6. Multilingual Kisan AI Assistant
-![AI Chatbot](screenshots/06_ai_chatbot.png)
-*Interactive generative AI chatbot offering conversational agricultural guidance with text-to-speech output.*
-
----
-
-## 🏗️ System Architecture & Resilience
+## Architecture
 
 ```
-                                  [ Farmer / User ]
-                                         │
-                                         ▼
-                     ┌──────────────────────────────────────┐
-                     │          Django Web Framework        │
-                     │  (Session Auth, CSRF, Bootstrap 5)   │
-                     └──────────────────┬───────────────────┘
-                                        │
-           ┌────────────────────────────┼────────────────────────────┐
-           ▼                            ▼                            ▼
-┌────────────────────┐       ┌────────────────────┐       ┌────────────────────┐
-│   Weather Engine   │       │    Mandi Engine    │       │    AI / ML Core    │
-├────────────────────┤       ├────────────────────┤       ├────────────────────┤
-│ 1. OpenWeatherMap  │       │ 1. Agmarknet API   │       │ 1. Gemini 2.0 /    │
-│ 2. Open-Meteo      │       │ 2. Cached JSON     │       │    Gemini Vision   │
-│ 3. Sample Clima    │       │ 3. Offline Samples │       │ 2. OpenAI Fallback │
-│                    │       │                    │       │ 3. Heuristic Rules │
-└────────────────────┘       └────────────────────┘       └────────────────────┘
+                        Farmer (browser)
+                              |
+                    Django (views + auth)
+                              |
+         +----------+---------+---------+---------+
+         |          |         |         |         |
+      Weather    Market    Disease    Chat     Schemes
+      service    service   service   service   service
+         |          |         |         |         |
+   OpenWeather  Agmarknet  Gemini   Gemini    DB query
+       ↓            ↓      Vision     ↓
+   Open-Meteo   (cached)    ↓      OpenAI
+       ↓            ↓     local      ↓
+   sample data  sample    model   keyword
+                data        ↓     rules
+                        heuristic
 ```
+
+Each service tries its primary API first. If the API key is missing, the network
+is down, or the response is an error, it moves to the next fallback automatically.
+
+Interactive HTML diagrams (built with Archify) are in
+[`docs/diagrams/`](docs/diagrams/):
+
+- **[Architecture](docs/diagrams/architecture.html)** — full component map
+- **[Chatbot sequence](docs/diagrams/sequence_chat.html)** — Gemini → OpenAI → keyword rules → gTTS
+- **[Mandi data flow](docs/diagrams/dataflow_mandi.html)** — Agmarknet → cache → sample → UI/CSV
+- **[Disease workflow](docs/diagrams/workflow_disease.html)** — upload → Gemini Vision → local model → heuristic
 
 ---
 
-## 💻 Tech Stack
+## How the fallbacks work
 
-| Domain | Technologies |
+### Weather (`agro/services/weather.py`)
+1. If `OPENWEATHER_API_KEY` is set → call OpenWeatherMap.
+2. If that fails or key is blank → call Open-Meteo (free, no key).
+3. If that also fails → return sample climate data for the region.
+
+### Mandi prices (`agro/services/market.py`)
+1. Call `data.gov.in` Agmarknet API with the user's state/commodity filters.
+2. On timeout or error → return pre-built sample price records.
+
+### Chatbot (`agro/services/chat.py`)
+1. Send prompt to Gemini 2.0 Flash.
+2. If Gemini key is blank or errors → try OpenAI.
+3. If both fail → match keywords ("disease", "weather", "irrigation", etc.)
+   against a local rule set and return a canned tip.
+4. Generate audio with gTTS, cache the MP3.
+
+### Disease detection (`agro/services/disease.py`)
+1. Send the uploaded image to Gemini Vision for analysis.
+2. If unavailable → run inference on a local MobileNet/CNN model.
+3. If no model file → use colour histogram + contour heuristics
+   (checks for yellowing/chlorosis, brown spots, etc.).
+
+---
+
+## Tech stack
+
+| Layer | What's used |
 |---|---|
-| **Backend Framework** | Python 3.10–3.14, Django 5.x |
-| **Frontend & UI** | HTML5, Modern CSS3 (Glassmorphism), JavaScript (ES6+), Bootstrap 5 |
-| **Database** | SQLite (Default for quick setup), PostgreSQL-ready |
-| **AI & Multimodal Vision** | Google Gemini API (gemini-2.0-flash), OpenAI GPT-4o-mini, Pillow |
-| **External APIs** | OpenWeatherMap API, Open-Meteo, data.gov.in Agmarknet API, Razorpay |
-| **Audio & Speech** | gTTS (Google Text-to-Speech), Audio caching subsystem |
-| **Tools & Versioning** | Git, Git LFS (ML models), PowerShell / Bash deployment helpers |
+| Backend | Python 3.14, Django 5.2, SQLite |
+| Frontend | HTML, CSS (glassmorphism), JS, Bootstrap 5 |
+| AI / Vision | Google Gemini API, OpenAI (fallback), Pillow, TensorFlow (local model) |
+| External APIs | OpenWeatherMap, Open-Meteo, Agmarknet (data.gov.in), Razorpay |
+| Audio | gTTS (Google Text-to-Speech) |
+| i18n | Django translations — Hindi, Kannada, Marathi, Telugu |
 
 ---
 
-## 📁 Directory Structure
+## Folder structure
 
-```text
+```
 kisanmitra/
-│
-├── screenshots/                     # Real application screenshots for GitHub
-│   ├── 01_home_dashboard.png
-│   ├── 02_weather_forecast.png
-│   ├── 03_mandi_prices.png
-│   ├── 04_disease_detection.png
-│   ├── 05_soil_analysis.png
-│   └── 06_ai_chatbot.png
+├── screenshots/                  # app screenshots for the README
+├── docs/
+│   ├── diagrams/                 # Archify HTML + JSON diagrams
+│   └── INTERVIEW_NOTES.md
 │
 ├── PBL/
-│   ├── AgroSathiDjango/             # Primary Enterprise Django Project
-│   │   ├── manage.py                # Django CLI management script
-│   │   ├── requirements.txt         # Production dependencies
-│   │   ├── .env.example             # Clean environment template
-│   │   ├── start.bat                # One-click Windows development runner
+│   ├── AgroSathiDjango/          # main Django project
+│   │   ├── manage.py
+│   │   ├── requirements.txt
+│   │   ├── .env.example          # env template (copy to .env)
+│   │   ├── start.bat             # one-click Windows launcher
 │   │   │
-│   │   ├── AgroSathiDjango/         # Project Settings & Root URL routing
+│   │   ├── AgroSathiDjango/      # Django settings, urls, wsgi
 │   │   │   ├── settings.py
 │   │   │   ├── urls.py
 │   │   │   └── wsgi.py
 │   │   │
-│   │   ├── agro/                    # Core Agricultural App
-│   │   │   ├── models.py            # Farms, Wallet, Loans, Orders, Schemes
-│   │   │   ├── views.py             # Business logic & dashboard controllers
-│   │   │   ├── forms.py             # Validation and ModelForms
-│   │   │   ├── backends.py          # Custom authentication backends
-│   │   │   ├── services/            # Decoupled resilient service layer
-│   │   │   │   ├── weather.py       # Weather API + fallback
-│   │   │   │   ├── market.py        # Mandi price engine
-│   │   │   │   ├── chat.py          # Gemini/OpenAI chatbot
-│   │   │   │   ├── disease.py       # Crop disease vision service
-│   │   │   │   └── schemes.py       # Government schemes finder
-│   │   │   ├── templates/           # Glassmorphism HTML templates
-│   │   │   └── staticfiles/         # Asset styles, icons, and client scripts
+│   │   ├── agro/                 # the main app
+│   │   │   ├── models.py         # User profile, Farm, Wallet, Loan, Order, Scheme…
+│   │   │   ├── views.py          # all view functions
+│   │   │   ├── forms.py
+│   │   │   ├── backends.py       # custom auth backend
+│   │   │   ├── services/         # service layer (one file per feature)
+│   │   │   │   ├── weather.py
+│   │   │   │   ├── market.py
+│   │   │   │   ├── chat.py
+│   │   │   │   ├── disease.py
+│   │   │   │   └── schemes.py
+│   │   │   ├── ml/               # local ML model files
+│   │   │   ├── data/             # sample/fallback data files
+│   │   │   ├── templates/        # all HTML templates
+│   │   │   ├── static/           # CSS, JS, images
+│   │   │   └── management/       # custom Django commands
+│   │   │       └── commands/
+│   │   │           ├── seed_experts.py
+│   │   │           ├── load_schemes.py
+│   │   │           ├── sync_mandi_prices.py
+│   │   │           └── clear_default_locations.py
 │   │   │
-│   │   └── scripts/                 # Maintenance, smoke tests & verification
+│   │   ├── tests/                # unit tests
+│   │   ├── scripts/              # smoke tests, build helpers
+│   │   ├── locale/               # translation files (hi, kn, mr, te)
+│   │   └── staticfiles/          # collected static files
 │   │
-│   └── AgroSathi-main/              # Lightweight standalone microservice version
+│   └── AgroSathi-main/           # earlier standalone prototype (kept for reference)
 │
-├── .gitignore                       # Production Git exclusion configuration
-├── .gitattributes                   # Git LFS & line ending normalizer
-├── git_push.bat                     # Windows automated Git deployment utility
-├── git_push.sh                      # Unix/Linux automated Git deployment utility
-└── README.md                        # Master repository documentation
+├── .gitignore
+├── .gitattributes
+└── README.md
 ```
 
 ---
 
-## 🛠️ Getting Started & Installation
+## Setup
 
 ### Prerequisites
-- **Python 3.10+** (Tested on Python 3.10, 3.11, 3.12, 3.13, 3.14)
-- **Git**
-- Optional: Virtual environment manager (`venv`)
+- Python 3.12+ (developed on 3.14)
+- Git
 
-### 1. Clone the Repository
+### 1. Clone and enter the project
 ```bash
 git clone https://github.com/Premsagarkar/kisanmitra.git
-cd kisanmitra
+cd kisanmitra/PBL/AgroSathiDjango
 ```
 
-### 2. Set Up Virtual Environment
+### 2. Create a virtual environment
 ```bash
-# Navigate to Django project folder
-cd PBL/AgroSathiDjango
-
-# Create virtual environment
 python -m venv venv
 
-# Activate virtual environment
-# Windows (PowerShell):
+# Windows PowerShell:
 .\venv\Scripts\Activate.ps1
-# Windows (CMD):
-.\venv\Scripts\activate.bat
-# Linux / macOS:
+# Linux/macOS:
 source venv/bin/activate
 ```
 
-### 3. Install Dependencies
+### 3. Install dependencies
 ```bash
-pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
----
-
-## ⚙️ Environment Configuration
-
-1. In `PBL/AgroSathiDjango/`, duplicate the `.env.example` file and rename it to `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-2. Open `.env` and fill in your configuration keys (all external keys are optional; the app works out-of-the-box with local fallbacks):
-
-```ini
-# Django Settings
-SECRET_KEY=generate-a-strong-random-key-for-production
-DEBUG=True
-DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
-
-# Weather (Optional: defaults to free Open-Meteo if left blank)
-OPENWEATHER_API_KEY=your_openweather_key_here
-
-# Mandi Prices (Optional: defaults to sample cache if left blank)
-AGMARKNET_API_KEY=your_data_gov_in_api_key_here
-
-# Kisan AI Chatbot & Disease Vision (Optional: defaults to local rules if blank)
-GEMINI_API_KEY=your_google_gemini_api_key_here
-GEMINI_MODEL=gemini-2.0-flash
-
-# Payment Gateway (Optional)
-RAZORPAY_KEY_ID=
-RAZORPAY_KEY_SECRET=
-```
-
----
-
-## 🚀 Running the Application
-
-### Option A: Using the One-Click Script (Windows)
-Double-click `start.bat` located inside `PBL/AgroSathiDjango/`, or run:
-```cmd
-start.bat
-```
-This utility automatically configures your environment, creates database tables, and launches the development server.
-
-### Option B: Standard Django CLI Commands
+### 4. Configure environment variables
 ```bash
-# 1. Apply database migrations
+cp .env.example .env
+# Edit .env and add your API keys (all optional — the app works without them)
+```
+
+### 5. Run migrations and start the server
+```bash
 python manage.py migrate
-
-# 2. (Optional) Seed agricultural experts & sample schemes
-python manage.py seed_experts
-python manage.py load_schemes
-
-# 3. Start the development server
 python manage.py runserver 8000
 ```
 
-Open your browser and navigate to:
-👉 **[http://127.0.0.1:8000/](http://127.0.0.1:8000/)**
+Open **http://127.0.0.1:8000/**
+
+### Optional seed commands
+```bash
+python manage.py seed_experts      # populate expert profiles
+python manage.py load_schemes      # load government schemes into DB
+```
 
 ---
 
-## 🔒 Security & Best Practices
+## Environment variables
 
-- **Zero Hardcoded Credentials:** All private API keys, Razorpay credentials, and Django secret keys are strictly loaded from environment variables via `python-dotenv`.
-- **Pre-configured `.gitignore`:** Configured to exclude `.env`, `.venv`, `db.sqlite3`, cached bytecode, and user uploads.
-- **Defensive API Wrappers:** External API requests are bounded with explicit connection timeouts and fallback exception handlers.
+All keys are optional. The app works out of the box using free APIs and
+offline fallbacks.
 
----
-
-## 🤝 Contributing
-
-Contributions are welcomed! If you wish to improve KisanMitra:
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+| Variable | What it's for |
+|---|---|
+| `SECRET_KEY` | Django secret key (auto-generated in dev if missing) |
+| `DEBUG` | `True` for development |
+| `OPENWEATHER_API_KEY` | OpenWeatherMap — if blank, uses Open-Meteo |
+| `AGMARKNET_API_KEY` | data.gov.in Agmarknet — if blank, shows sample prices |
+| `GEMINI_API_KEY` | Google Gemini (chat + disease vision) — if blank, uses keyword rules |
+| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Payment gateway — only needed for marketplace payments |
 
 ---
 
-## 📄 License
+## Running tests
 
-Distributed under the MIT License. See `LICENSE` for more information.
+```bash
+cd PBL/AgroSathiDjango
+python manage.py test
+```
+
+Tests cover the main fallback paths:
+- Weather falls back when API key is empty
+- Mandi returns sample data when offline
+- Chatbot uses keyword rules when both AI keys are blank
+- Scheme filter works correctly
 
 ---
 
-<p align="center">
-  Developed with ❤️ for the empowering of Indian Agriculture.
-</p>
+## Known limitations
+
+- **`views.py` is large (~4 000 lines)** — ideally should be split into
+  separate view modules per feature, but it works as-is.
+- **No production deployment config** — no Gunicorn/Nginx setup, `DEBUG=True`
+  by default, `SECRET_KEY` should be rotated for production.
+- **SQLite only** — fine for a demo, but would need PostgreSQL for concurrent
+  users.
+- **Disease model accuracy** — the local CNN model hasn't been benchmarked on a
+  proper test set; the heuristic fallback is very basic.
+- **No rate limiting** — external API calls don't have per-user throttling.
+- **Translations are partial** — some template strings aren't wrapped in
+  `{% trans %}` yet.
+
+---
+
+## Future work
+
+- Split `views.py` into feature-based view modules or class-based views.
+- Add proper CI with GitHub Actions (lint + test on push).
+- Containerise with Docker for easier deployment.
+- Replace SQLite with PostgreSQL and add caching (Redis).
+- Improve the disease model with a larger training dataset and proper
+  evaluation metrics.
+- Add WebSocket support for real-time chatbot responses.
+
+---
+
+## What I learned / challenges
+
+1. **API fallback design** — Building a chain of fallbacks (primary API →
+   free alternative → local data) for every service was the most interesting
+   part. The tricky bit was making sure the fallback logic doesn't mask real
+   bugs — I use specific exception types and logging instead of bare
+   `except Exception: pass`.
+
+2. **Handling offline mode** — The app needs to be useful even when the
+   internet is down. I pre-bundled sample weather data and mandi prices, and
+   built a keyword-matching rule engine for the chatbot so it can still answer
+   common farming questions without any API.
+
+3. **Multilingual chatbot with voice** — Supporting Hindi, Kannada, Marathi,
+   and Telugu meant wiring up Django's i18n framework, passing the language
+   to both Gemini and gTTS, and caching generated audio files so we don't
+   re-synthesise the same response.
+
+4. **Image upload and analysis** — Handling file uploads securely (checking
+   file types, sizes), sending images to Gemini Vision's multimodal API, and
+   falling back to a local TensorFlow model taught me a lot about Django's
+   file handling and ML model serving.
+
+5. **Razorpay integration** — Implementing the payment flow (create order →
+   verify signature → update wallet) with proper error handling was my first
+   time working with a payment gateway.
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).
