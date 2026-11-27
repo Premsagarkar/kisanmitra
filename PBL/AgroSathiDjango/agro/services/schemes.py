@@ -1,9 +1,23 @@
 """
-Government schemes — database-backed with JSON seed fallback.
+Government agricultural welfare schemes service for KisanMitra.
+
+What it does:
+- Indexes Central and State government farmer welfare schemes (e.g. PM-KISAN, PMFBY).
+- Allows farmers to search, filter by category (subsidies, loans, insurance), and filter by State.
+
+External APIs:
+- None directly (uses local curated database records or bundled JSON seed).
+
+Fallback order:
+1. Queries the `GovernmentScheme` database table (if populated by `python manage.py load_schemes`).
+2. If the database table has no active records, falls back to reading `data/schemes_india.json`.
 """
 
 import json
+import logging
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 DATA_PATH = Path(__file__).resolve().parent.parent / 'data' / 'schemes_india.json'
 
