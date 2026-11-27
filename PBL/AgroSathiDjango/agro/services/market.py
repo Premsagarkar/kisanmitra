@@ -1,9 +1,22 @@
 """
-Mandi / market prices via data.gov.in (Agmarknet-sourced dataset).
-API key from AGMARKNET_API_KEY — register at https://data.gov.in/
+Market mandi price service for KisanMitra.
+
+What it does:
+- Queries commodity market rates across Indian mandis by crop, state, and district.
+- Normalizes raw government records into unified prices (min, max, modal per quintal).
+- Provides CSV export data for offline analysis and record-keeping.
+
+External APIs:
+1. data.gov.in Agmarknet API (requires AGMARKNET_API_KEY / DATA_GOV_API_KEY).
+
+Fallback order:
+1. Live Agmarknet API request if an API key is configured.
+2. Synced local cache file (`data/mandi_live_cache.json`) populated via management command.
+3. Bundled offline dataset (`data/sample_mandi_prices.json`) containing historical mandi rates.
 """
 
 import json
+import logging
 import os
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,6 +29,8 @@ from django.utils.translation import gettext as _
 
 from .cache_util import cache_get, cache_set
 from .i18n_tips import MARKET_LABELS
+
+logger = logging.getLogger(__name__)
 
 CACHE_TTL_SECONDS = 900  # 15 minutes
 MANDI_CACHE_FILE = Path(__file__).resolve().parent.parent / 'data' / 'mandi_live_cache.json'
