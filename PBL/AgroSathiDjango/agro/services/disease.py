@@ -28,6 +28,16 @@ from django.conf import settings
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_GEMINI_MODEL = 'gemini-1.5-flash'
+DEFAULT_GEMINI_TIMEOUT = 45
+LEAF_CHECK_TIMEOUT = 15
+GEMINI_API_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models'
+GEMINI_FALLBACK_MODELS = [
+    'gemini-1.5-flash-latest',
+    'gemini-1.5-flash',
+    'gemini-2.0-flash',
+]
+
 LABELS_PATH = Path(__file__).resolve().parent.parent / 'data' / 'plant_disease_labels.json'
 DEFAULT_MODEL_PATH = Path(__file__).resolve().parent.parent / 'ml' / 'models' / 'plant_disease_mobilenet.keras'
 
@@ -146,7 +156,7 @@ def _predict_gemini_sdk(image_bytes: bytes, mime: str) -> dict:
         raise DiseaseServiceError(f'Missing package: {exc}', status=503) from exc
 
     genai.configure(api_key=api_key)
-    model_name = getattr(settings, 'GEMINI_MODEL', 'gemini-1.5-flash')
+    model_name = getattr(settings, 'GEMINI_MODEL', DEFAULT_GEMINI_MODEL)
     model = genai.GenerativeModel(model_name)
     img = Image.open(io.BytesIO(image_bytes))
     prompt = (
@@ -173,10 +183,8 @@ def _predict_gemini_rest(image_bytes: bytes, mime: str) -> dict:
         raise DiseaseServiceError('Gemini API key not configured', status=503)
 
     models = [
-        getattr(settings, 'GEMINI_MODEL', 'gemini-1.5-flash'),
-        'gemini-1.5-flash-latest',
-        'gemini-1.5-flash',
-        'gemini-2.0-flash',
+        getattr(settings, 'GEMINI_MODEL', DEFAULT_GEMINI_MODEL),
+        *GEMINI_FALLBACK_MODELS,
     ]
     b64 = base64.b64encode(image_bytes).decode('ascii')
     prompt = (
@@ -190,10 +198,7 @@ def _predict_gemini_rest(image_bytes: bytes, mime: str) -> dict:
 
     last_err = None
     for model in models:
-        url = (
-            f'https://generativelanguage.googleapis.com/v1beta/models/'
-            f'{model}:generateContent?key={api_key}'
-        )
+        url = f'{GEMINI_API_BASE_URL}/{model}:generateContent?key={api_key}'
         payload = {
             'contents': [{
                 'parts': [
@@ -204,7 +209,11 @@ def _predict_gemini_rest(image_bytes: bytes, mime: str) -> dict:
             'generationConfig': {'temperature': 0.2, 'maxOutputTokens': 1024},
         }
         try:
-            resp = requests.post(url, json=payload, timeout=int(getattr(settings, 'CHAT_API_TIMEOUT', 45)))
+            resp = requests.post(
+                url,
+                json=payload,
+                timeout=int(getattr(settings, 'CHAT_API_TIMEOUT', DEFAULT_GEMINI_TIMEOUT)),
+            )
             if resp.status_code != 200:
                 last_err = resp.text[:300]
                 continue
@@ -342,7 +351,7 @@ def _check_leaf_with_gemini_sdk(image_bytes: bytes, mime: str) -> bool:
         raise Exception(f"Missing package: {exc}") from exc
 
     genai.configure(api_key=api_key)
-    model_name = getattr(settings, 'GEMINI_MODEL', 'gemini-1.5-flash')
+    model_name = getattr(settings, 'GEMINI_MODEL', DEFAULT_GEMINI_MODEL)
     model = genai.GenerativeModel(model_name)
     img = Image.open(io.BytesIO(image_bytes))
 
@@ -385,10 +394,8 @@ def _check_leaf_with_gemini_rest(image_bytes: bytes, mime: str) -> bool:
         raise Exception("No Gemini API key")
 
     models = [
-        getattr(settings, 'GEMINI_MODEL', 'gemini-1.5-flash'),
-        'gemini-1.5-flash-latest',
-        'gemini-1.5-flash',
-        'gemini-2.0-flash',
+        getattr(settings, 'GEMINI_MODEL', DEFAULT_GEMINI_MODEL),
+        *GEMINI_FALLBACK_MODELS,
     ]
     b64 = base64.b64encode(image_bytes).decode('ascii')
     prompt = (
@@ -402,10 +409,7 @@ def _check_leaf_with_gemini_rest(image_bytes: bytes, mime: str) -> bool:
 
     last_err = None
     for model in models:
-        url = (
-            f'https://generativelanguage.googleapis.com/v1beta/models/'
-            f'{model}:generateContent?key={api_key}'
-        )
+        url = f'{GEMINI_API_BASE_URL}/{model}:generateContent?key={api_key}'
         payload = {
             'contents': [{
                 'parts': [
@@ -416,7 +420,7 @@ def _check_leaf_with_gemini_rest(image_bytes: bytes, mime: str) -> bool:
             'generationConfig': {'temperature': 0.1, 'maxOutputTokens': 128},
         }
         try:
-            resp = requests.post(url, json=payload, timeout=15)
+            resp = requests.post(url, json=payload, timeout=LEAF_CHECK_TIMEOUT)
             if resp.status_code != 200:
                 last_err = resp.text[:300]
                 continue
