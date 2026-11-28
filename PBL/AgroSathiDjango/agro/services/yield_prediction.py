@@ -137,6 +137,12 @@ def calculate_yield_and_profit(inputs: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+GEMINI_ADVISORY_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent'
+OPENAI_CHAT_URL = 'https://api.openai.com/v1/chat/completions'
+OPENAI_ADVISORY_MODEL = 'gpt-4o-mini'
+ADVISORY_TIMEOUT_SECONDS = 6
+
+
 def get_prediction_recommendations(inputs: Dict[str, Any], outputs: Dict[str, Any]) -> List[str]:
     """
     Generate agronomic advisory recommendations using LLM if available,
@@ -167,9 +173,9 @@ def get_prediction_recommendations(inputs: Dict[str, Any], outputs: Dict[str, An
 
     if gemini_key:
         try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={gemini_key}"
+            url = f"{GEMINI_ADVISORY_URL}?key={gemini_key}"
             payload = {"contents": [{"parts": [{"text": prompt}]}]}
-            r = requests.post(url, json=payload, timeout=6)
+            r = requests.post(url, json=payload, timeout=ADVISORY_TIMEOUT_SECONDS)
             if r.status_code == 200:
                 text = r.json()['candidates'][0]['content']['parts'][0]['text'].strip()
                 lines = [line.strip() for line in text.split('\n') if line.strip()]
@@ -182,11 +188,11 @@ def get_prediction_recommendations(inputs: Dict[str, Any], outputs: Dict[str, An
         try:
             headers = {"Authorization": f"Bearer {openai_key}", "Content-Type": "application/json"}
             payload = {
-                "model": "gpt-4o-mini",
+                "model": OPENAI_ADVISORY_MODEL,
                 "messages": [{"role": "user", "content": prompt}],
                 "max_tokens": 300
             }
-            r = requests.post("https://api.openai.com/v1/chat/completions", headers=headers, json=payload, timeout=6)
+            r = requests.post(OPENAI_CHAT_URL, headers=headers, json=payload, timeout=ADVISORY_TIMEOUT_SECONDS)
             if r.status_code == 200:
                 text = r.json()['choices'][0]['message']['content'].strip()
                 lines = [line.strip() for line in text.split('\n') if line.strip()]
