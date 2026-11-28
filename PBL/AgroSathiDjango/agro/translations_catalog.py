@@ -3,7 +3,7 @@ UI string catalog for Django gettext (.po) and client-side i18n.
 Keys are English msgids; values per language code.
 """
 
-LANGS = ('hi', 'mr', 'te', 'kn')
+LANGS = ("hi", "mr", "te", "kn")
 
 # fmt: off
 CATALOG = {
