@@ -720,46 +720,156 @@ def detect_disease(request):
         return JsonResponse({'error': str(e)}, status=400)
 
 
+_SOIL_CROP_OPTIMAL = {
+    'wheat': {'N': 50, 'P': 30, 'K': 80},
+    'rice': {'N': 60, 'P': 35, 'K': 70},
+    'cotton': {'N': 55, 'P': 25, 'K': 90},
+    'sugarcane': {'N': 75, 'P': 40, 'K': 100},
+    'maize': {'N': 55, 'P': 28, 'K': 75},
+    'soybean': {'N': 40, 'P': 45, 'K': 70},
+    'onion': {'N': 45, 'P': 35, 'K': 85},
+    'tomato': {'N': 50, 'P': 40, 'K': 90},
+}
+
+_SOIL_TYPE_ADJUST = {
+    'clayey': {'N': 1.05, 'P': 0.95, 'K': 1.0},
+    'sandy': {'N': 0.9, 'P': 1.1, 'K': 1.05},
+    'black': {'N': 1.0, 'P': 1.0, 'K': 1.1},
+    'red': {'N': 1.0, 'P': 1.05, 'K': 0.95},
+    'loamy': {'N': 1.0, 'P': 1.0, 'K': 1.0},
+}
+
+
+def _parse_soil_inputs(body):
+    data = json.loads(body)
+    return (
+        float(data.get('N', 0)),
+        float(data.get('P', 0)),
+        float(data.get('K', 0)),
+        float(data.get('ph', 7)),
+        float(data.get('area_ha', 1)),
+        data.get('units', 'ppm'),
+        (data.get('soil_type') or 'loamy').strip().lower(),
+        (data.get('crop_type') or 'wheat').strip().lower(),
+    )
+
+
+def _build_soil_deficits_and_suggestions(nv, pv, kv, optimal, area_ha):
+    def deficit(val, opt):
+        d = max(0, opt - val)
+        return round(d, 1), round(d * area_ha, 1)
+
+    nd, nd_total = deficit(nv, optimal['N'])
+    pd_, pd_total = deficit(pv, optimal['P'])
+    kd, kd_total = deficit(kv, optimal['K'])
+
+    deficits = {
+        'N': {'deficit_kg_per_ha': nd, 'total': nd_total},
+        'P': {'deficit_kg_per_ha': pd_, 'total': pd_total},
+        'K': {'deficit_kg_per_ha': kd, 'total': kd_total},
+    }
+
+    suggestions = []
+    if nd > 0:
+        suggestions.append({
+            'nutrient': 'Nitrogen',
+            'suggest_apply_kg_per_ha': nd,
+            'suggest_apply_total_kg_for_area': nd_total,
+            'note': 'Apply Urea or DAP',
+        })
+    if pd_ > 0:
+        suggestions.append({
+            'nutrient': 'Phosphorus',
+            'suggest_apply_kg_per_ha': pd_,
+            'suggest_apply_total_kg_for_area': pd_total,
+            'note': 'Apply SSP or DAP',
+        })
+    if kd > 0:
+        suggestions.append({
+            'nutrient': 'Potassium',
+            'suggest_apply_kg_per_ha': kd,
+            'suggest_apply_total_kg_for_area': kd_total,
+            'note': 'Apply MOP',
+        })
+    if not suggestions:
+        suggestions.append({
+            'nutrient': 'All nutrients',
+            'suggest_apply_kg_per_ha': 0,
+            'suggest_apply_total_kg_for_area': 0,
+            'note': 'Soil is well balanced!',
+        })
+    return deficits, suggestions
+
+
+def _build_soil_health_and_ph(score, ph, crop_type, soil_type):
+    if score >= 3:
+        predicted_class = 'High Fertility'
+        probabilities = {'High Fertility': 0.75, 'Medium Fertility': 0.20, 'Low Fertility': 0.05}
+    elif score >= 2:
+        predicted_class = 'Medium Fertility'
+        probabilities = {'High Fertility': 0.20, 'Medium Fertility': 0.65, 'Low Fertility': 0.15}
+    else:
+        predicted_class = 'Low Fertility'
+        probabilities = {'High Fertility': 0.05, 'Medium Fertility': 0.25, 'Low Fertility': 0.70}
+
+    if ph < 6.0:
+        ph_advice = {
+            'status': f'Acidic (pH {ph})',
+            'advice': 'Apply agricultural lime @ 2-3 tonnes/ha to raise pH.',
+        }
+    elif ph > 7.5:
+        ph_advice = {
+            'status': f'Alkaline (pH {ph})',
+            'advice': 'Apply gypsum or sulfur to lower pH gradually.',
+        }
+    else:
+        ph_advice = {
+            'status': f'Optimal (pH {ph})',
+            'advice': 'pH is in the ideal range for most crops.',
+        }
+
+    health_score = int(score / 4 * 100)
+    if health_score >= 75:
+        health_label = 'Good'
+        health_summary = (
+            f'Soil health is good for {crop_type} on {soil_type} soil. '
+            'Maintain organic matter and follow split fertilizer doses.'
+        )
+    elif health_score >= 50:
+        health_label = 'Moderate'
+        health_summary = (
+            f'Soil needs improvement for {crop_type} on {soil_type} soil. '
+            'Apply recommended fertilizers and monitor pH monthly.'
+        )
+    else:
+        health_label = 'Poor'
+        health_summary = (
+            f'Soil is deficient for {crop_type} on {soil_type} soil. '
+            'Prioritize NPK correction and soil testing after one season.'
+        )
+
+    soil_health = {
+        'score': health_score,
+        'label': health_label,
+        'summary': health_summary,
+    }
+    return predicted_class, probabilities, ph_advice, soil_health
+
+
 @login_required(login_url='/login/')
 def soil_analysis(request):
     if request.method != 'POST':
         return JsonResponse({'error': 'POST request required'}, status=405)
 
     try:
-        data = json.loads(request.body)
-        N = float(data.get('N', 0))
-        P = float(data.get('P', 0))
-        K = float(data.get('K', 0))
-        ph = float(data.get('ph', 7))
-        area_ha = float(data.get('area_ha', 1))
-        units = data.get('units', 'ppm')
-        soil_type = (data.get('soil_type') or 'loamy').strip().lower()
-        crop_type = (data.get('crop_type') or 'wheat').strip().lower()
+        N, P, K, ph, area_ha, units, soil_type, crop_type = _parse_soil_inputs(request.body)
 
-        crop_optimal = {
-            'wheat': {'N': 50, 'P': 30, 'K': 80},
-            'rice': {'N': 60, 'P': 35, 'K': 70},
-            'cotton': {'N': 55, 'P': 25, 'K': 90},
-            'sugarcane': {'N': 75, 'P': 40, 'K': 100},
-            'maize': {'N': 55, 'P': 28, 'K': 75},
-            'soybean': {'N': 40, 'P': 45, 'K': 70},
-            'onion': {'N': 45, 'P': 35, 'K': 85},
-            'tomato': {'N': 50, 'P': 40, 'K': 90},
-        }
-        optimal = crop_optimal.get(crop_type, crop_optimal['wheat'])
-
-        soil_adjust = {
-            'clayey': {'N': 1.05, 'P': 0.95, 'K': 1.0},
-            'sandy': {'N': 0.9, 'P': 1.1, 'K': 1.05},
-            'black': {'N': 1.0, 'P': 1.0, 'K': 1.1},
-            'red': {'N': 1.0, 'P': 1.05, 'K': 0.95},
-            'loamy': {'N': 1.0, 'P': 1.0, 'K': 1.0},
-        }
-        adj = soil_adjust.get(soil_type, soil_adjust['loamy'])
+        base_optimal = _SOIL_CROP_OPTIMAL.get(crop_type, _SOIL_CROP_OPTIMAL['wheat'])
+        adj = _SOIL_TYPE_ADJUST.get(soil_type, _SOIL_TYPE_ADJUST['loamy'])
         optimal = {
-            'N': round(optimal['N'] * adj['N'], 1),
-            'P': round(optimal['P'] * adj['P'], 1),
-            'K': round(optimal['K'] * adj['K'], 1),
+            'N': round(base_optimal['N'] * adj['N'], 1),
+            'P': round(base_optimal['P'] * adj['P'], 1),
+            'K': round(base_optimal['K'] * adj['K'], 1),
         }
         factor = 2.0 if units == 'kg/ha' else 1.0
         nv, pv, kv = N / factor, P / factor, K / factor
@@ -771,95 +881,10 @@ def soil_analysis(request):
             6.0 <= ph <= 7.5,
         ])
 
-        if score >= 3:
-            predicted_class = 'High Fertility'
-            probabilities = {'High Fertility': 0.75, 'Medium Fertility': 0.20, 'Low Fertility': 0.05}
-        elif score >= 2:
-            predicted_class = 'Medium Fertility'
-            probabilities = {'High Fertility': 0.20, 'Medium Fertility': 0.65, 'Low Fertility': 0.15}
-        else:
-            predicted_class = 'Low Fertility'
-            probabilities = {'High Fertility': 0.05, 'Medium Fertility': 0.25, 'Low Fertility': 0.70}
-
-        def deficit(val, opt, area):
-            d = max(0, opt - val)
-            return round(d, 1), round(d * area, 1)
-
-        nd, nd_total = deficit(nv, optimal['N'], area_ha)
-        pd_, pd_total = deficit(pv, optimal['P'], area_ha)
-        kd, kd_total = deficit(kv, optimal['K'], area_ha)
-
-        deficits = {
-            'N': {'deficit_kg_per_ha': nd, 'total': nd_total},
-            'P': {'deficit_kg_per_ha': pd_, 'total': pd_total},
-            'K': {'deficit_kg_per_ha': kd, 'total': kd_total},
-        }
-
-        suggestions = []
-        if nd > 0:
-            suggestions.append({
-                'nutrient': 'Nitrogen',
-                'suggest_apply_kg_per_ha': nd,
-                'suggest_apply_total_kg_for_area': nd_total,
-                'note': 'Apply Urea or DAP',
-            })
-        if pd_ > 0:
-            suggestions.append({
-                'nutrient': 'Phosphorus',
-                'suggest_apply_kg_per_ha': pd_,
-                'suggest_apply_total_kg_for_area': pd_total,
-                'note': 'Apply SSP or DAP',
-            })
-        if kd > 0:
-            suggestions.append({
-                'nutrient': 'Potassium',
-                'suggest_apply_kg_per_ha': kd,
-                'suggest_apply_total_kg_for_area': kd_total,
-                'note': 'Apply MOP',
-            })
-        if not suggestions:
-            suggestions.append({
-                'nutrient': 'All nutrients',
-                'suggest_apply_kg_per_ha': 0,
-                'suggest_apply_total_kg_for_area': 0,
-                'note': 'Soil is well balanced!',
-            })
-
-        if ph < 6.0:
-            ph_advice = {
-                'status': f'Acidic (pH {ph})',
-                'advice': 'Apply agricultural lime @ 2-3 tonnes/ha to raise pH.',
-            }
-        elif ph > 7.5:
-            ph_advice = {
-                'status': f'Alkaline (pH {ph})',
-                'advice': 'Apply gypsum or sulfur to lower pH gradually.',
-            }
-        else:
-            ph_advice = {
-                'status': f'Optimal (pH {ph})',
-                'advice': 'pH is in the ideal range for most crops.',
-            }
-
-        health_score = int(score / 4 * 100)
-        if health_score >= 75:
-            health_label = 'Good'
-            health_summary = (
-                f'Soil health is good for {crop_type} on {soil_type} soil. '
-                'Maintain organic matter and follow split fertilizer doses.'
-            )
-        elif health_score >= 50:
-            health_label = 'Moderate'
-            health_summary = (
-                f'Soil needs improvement for {crop_type} on {soil_type} soil. '
-                'Apply recommended fertilizers and monitor pH monthly.'
-            )
-        else:
-            health_label = 'Poor'
-            health_summary = (
-                f'Soil is deficient for {crop_type} on {soil_type} soil. '
-                'Prioritize NPK correction and soil testing after one season.'
-            )
+        deficits, suggestions = _build_soil_deficits_and_suggestions(nv, pv, kv, optimal, area_ha)
+        predicted_class, probabilities, ph_advice, soil_health = _build_soil_health_and_ph(
+            score, ph, crop_type, soil_type
+        )
 
         return JsonResponse({
             'source': 'Rule-based Analysis',
@@ -871,11 +896,7 @@ def soil_analysis(request):
             'soil_type': soil_type,
             'crop_type': crop_type,
             'optimal_npk': optimal,
-            'soil_health': {
-                'score': health_score,
-                'label': health_label,
-                'summary': health_summary,
-            },
+            'soil_health': soil_health,
         })
     except Exception as e:
         return JsonResponse({'error': str(e)}, status=400)
@@ -2277,71 +2298,52 @@ def reject_booking(request, pk):
 # 4. LOAN & 5. INSURANCE CENTER VIEWS
 # ==========================================
 
-@login_required(login_url='/login/')
-def loan_center(request):
-    from .models import LoanPlan, LoanApplication, LoanDocument
-    
-    # 1. Seeding default loan plans if database is fresh
-    if LoanPlan.objects.filter(is_active=True).count() == 0:
-        LoanPlan.objects.create(
-            bank="State Bank of India",
-            category="Kisan Credit Card (KCC)",
-            interest_rate=7.00,
-            eligibility="Min Credit Score: 600, Land Size > 0.5 Acres, Crops: Rice, Wheat, Cotton, Tomato, Sugarcane",
-            documents_required="Aadhaar Card, PAN Card, Land Records, Income Certificate, Bank Passbook",
-            processing_time="5-7 Working Days",
-            max_amount=300000.00,
-            is_active=True
-        )
-        LoanPlan.objects.create(
-            bank="HDFC Bank",
-            category="Agri Gold Loan",
-            interest_rate=9.50,
-            eligibility="Min Credit Score: 650, Open to all farmers. Gold ornaments required as collateral",
-            documents_required="Aadhaar Card, Gold Valuation Report, Land cultivation proof",
-            processing_time="24 Hours",
-            max_amount=1000000.00,
-            is_active=True
-        )
-        LoanPlan.objects.create(
-            bank="NABARD Rural Development",
-            category="Farm Mechanisation Loan",
-            interest_rate=8.50,
-            eligibility="Min Credit Score: 680, Land Size > 2.0 Acres, Min Annual Income: ₹1,20,000",
-            documents_required="Aadhaar Card, PAN Card, Tractor/Equipment quotation, Income Certificate",
-            processing_time="10-14 Working Days",
-            max_amount=500000.00,
-            is_active=True
-        )
-        
-    # Get user profile details
-    try:
-        profile = request.user.farmer_profile
-        farm_size = float(profile.farm_size_acres) if profile.farm_size_acres else 0.0
-        primary_crop = (profile.primary_crop or '').strip().lower()
-    except Exception:
-        farm_size = 0.0
-        primary_crop = ''
-        
-    credit_score = int(request.GET.get('credit_score', 750))
-    annual_income = float(request.GET.get('income', 200000))
-    if 'farm_size' in request.GET:
-        try:
-            farm_size = float(request.GET.get('farm_size'))
-        except Exception:
-            pass
-    if 'crop' in request.GET:
-        primary_crop = request.GET.get('crop').strip().lower()
-        
-    plans = LoanPlan.objects.filter(is_active=True)
+def _seed_default_loan_plans(LoanPlan):
+    """Create starter loan plans when the database has no active plans."""
+    if LoanPlan.objects.filter(is_active=True).count() != 0:
+        return
+    LoanPlan.objects.create(
+        bank="State Bank of India",
+        category="Kisan Credit Card (KCC)",
+        interest_rate=7.00,
+        eligibility="Min Credit Score: 600, Land Size > 0.5 Acres, Crops: Rice, Wheat, Cotton, Tomato, Sugarcane",
+        documents_required="Aadhaar Card, PAN Card, Land Records, Income Certificate, Bank Passbook",
+        processing_time="5-7 Working Days",
+        max_amount=300000.00,
+        is_active=True
+    )
+    LoanPlan.objects.create(
+        bank="HDFC Bank",
+        category="Agri Gold Loan",
+        interest_rate=9.50,
+        eligibility="Min Credit Score: 650, Open to all farmers. Gold ornaments required as collateral",
+        documents_required="Aadhaar Card, Gold Valuation Report, Land cultivation proof",
+        processing_time="24 Hours",
+        max_amount=1000000.00,
+        is_active=True
+    )
+    LoanPlan.objects.create(
+        bank="NABARD Rural Development",
+        category="Farm Mechanisation Loan",
+        interest_rate=8.50,
+        eligibility="Min Credit Score: 680, Land Size > 2.0 Acres, Min Annual Income: ₹1,20,000",
+        documents_required="Aadhaar Card, PAN Card, Tractor/Equipment quotation, Income Certificate",
+        processing_time="10-14 Working Days",
+        max_amount=500000.00,
+        is_active=True
+    )
+
+
+def _build_loan_eligibility_list(plans, credit_score, farm_size, primary_crop, annual_income):
     plans_with_eligibility = []
-    
+    valid_kcc_crops = ['rice', 'wheat', 'cotton', 'tomato', 'sugarcane', 'maize', 'soybean']
+
     for plan in plans:
         is_eligible = True
         reasons = []
         is_recommended = False
         plan_name = plan.bank.lower() + " " + plan.category.lower()
-        
+
         if "kisan credit card" in plan_name or "kcc" in plan_name:
             if credit_score < 600:
                 is_eligible = False
@@ -2349,8 +2351,7 @@ def loan_center(request):
             if farm_size < 0.5:
                 is_eligible = False
                 reasons.append(f"Minimum land size required is 0.5 acres (Current: {farm_size} acres)")
-            valid_crops = ['rice', 'wheat', 'cotton', 'tomato', 'sugarcane', 'maize', 'soybean']
-            if primary_crop and primary_crop not in valid_crops:
+            if primary_crop and primary_crop not in valid_kcc_crops:
                 is_eligible = False
                 reasons.append(f"Crop '{primary_crop.capitalize()}' is not supported under KCC (Requires: Rice, Wheat, etc.)")
             if is_eligible:
@@ -2369,11 +2370,10 @@ def loan_center(request):
             if annual_income < 120000:
                 is_eligible = False
                 reasons.append(f"Minimum annual farm income required is ₹1,20,000 (Current: ₹{annual_income:,.2f})")
-        else:
-            if credit_score < 620:
-                is_eligible = False
-                reasons.append(f"Credit score must be at least 620 (Current: {credit_score})")
-                
+        elif credit_score < 620:
+            is_eligible = False
+            reasons.append(f"Credit score must be at least 620 (Current: {credit_score})")
+
         plans_with_eligibility.append({
             'id': plan.id,
             'bank': plan.bank,
@@ -2387,65 +2387,99 @@ def loan_center(request):
             'reasons': reasons,
             'is_recommended': is_recommended
         })
+    return plans_with_eligibility
+
+
+def _handle_loan_application_post(request, credit_score, LoanPlan, LoanApplication, LoanDocument):
+    plan_id = request.POST.get('plan_id')
+    plan = get_object_or_404(LoanPlan, id=plan_id)
+
+    aadhaar_no = request.POST.get('aadhaar_no', '').strip()
+    pan_no = request.POST.get('pan_no', '').strip()
+    app_income = request.POST.get('income', '').strip()
+    app_farm_size = request.POST.get('farm_size', '').strip()
+    app_crop = request.POST.get('crop_type', '').strip()
+
+    if not aadhaar_no or len(aadhaar_no) != 12 or not aadhaar_no.isdigit():
+        messages.error(request, "Invalid Aadhaar Number. It must be exactly 12 digits.")
+        return redirect('loan_center')
+    if not pan_no or len(pan_no) != 10:
+        messages.error(request, "Invalid PAN Number. It must be exactly 10 alphanumeric characters.")
+        return redirect('loan_center')
+
+    tracking_id = str(uuid.uuid4())[:8].upper()
+    app = LoanApplication.objects.create(
+        farmer=request.user,
+        plan=plan,
+        tracking_id=tracking_id,
+        status='Submitted',
+        income=float(app_income) if app_income else None,
+        credit_score=credit_score,
+        farm_size_acres=float(app_farm_size) if app_farm_size else None,
+        crop_type=app_crop,
+        aadhaar_no=aadhaar_no,
+        pan_no=pan_no
+    )
+
+    doc_files = {
+        'Aadhaar Card': request.FILES.get('aadhaar_file'),
+        'PAN Card': request.FILES.get('pan_file'),
+        'Land Records': request.FILES.get('land_records_file'),
+        'Income Certificate': request.FILES.get('income_cert_file'),
+        'Bank Passbook': request.FILES.get('bank_passbook_file'),
+    }
+    for doc_type, file in doc_files.items():
+        if file:
+            LoanDocument.objects.create(
+                application=app,
+                file=file,
+                document_type=doc_type
+            )
+
+    Notification.objects.create(
+        user=request.user,
+        title="Loan Application Submitted",
+        message=f"Applied for {plan.bank} {plan.category} loan. Tracking ID: {tracking_id}.",
+        category='scheme'
+    )
+    messages.success(request, f"Loan application submitted successfully! Tracking ID: {tracking_id}")
+    return redirect('unified_orders')
+
+
+@login_required(login_url='/login/')
+def loan_center(request):
+    from .models import LoanPlan, LoanApplication, LoanDocument
+
+    _seed_default_loan_plans(LoanPlan)
+
+    try:
+        profile = request.user.farmer_profile
+        farm_size = float(profile.farm_size_acres) if profile.farm_size_acres else 0.0
+        primary_crop = (profile.primary_crop or '').strip().lower()
+    except Exception:
+        farm_size = 0.0
+        primary_crop = ''
+
+    credit_score = int(request.GET.get('credit_score', 750))
+    annual_income = float(request.GET.get('income', 200000))
+    if 'farm_size' in request.GET:
+        try:
+            farm_size = float(request.GET.get('farm_size'))
+        except (TypeError, ValueError):
+            pass
+    if 'crop' in request.GET:
+        primary_crop = request.GET.get('crop').strip().lower()
+
+    plans = LoanPlan.objects.filter(is_active=True)
+    plans_with_eligibility = _build_loan_eligibility_list(
+        plans, credit_score, farm_size, primary_crop, annual_income
+    )
 
     if request.method == 'POST':
-        plan_id = request.POST.get('plan_id')
-        plan = get_object_or_404(LoanPlan, id=plan_id)
-        
-        aadhaar_no = request.POST.get('aadhaar_no', '').strip()
-        pan_no = request.POST.get('pan_no', '').strip()
-        app_income = request.POST.get('income', '').strip()
-        app_farm_size = request.POST.get('farm_size', '').strip()
-        app_crop = request.POST.get('crop_type', '').strip()
-        
-        # Validation
-        if not aadhaar_no or len(aadhaar_no) != 12 or not aadhaar_no.isdigit():
-            messages.error(request, "Invalid Aadhaar Number. It must be exactly 12 digits.")
-            return redirect('loan_center')
-        if not pan_no or len(pan_no) != 10:
-            messages.error(request, "Invalid PAN Number. It must be exactly 10 alphanumeric characters.")
-            return redirect('loan_center')
-            
-        tracking_id = str(uuid.uuid4())[:8].upper()
-        app = LoanApplication.objects.create(
-            farmer=request.user,
-            plan=plan,
-            tracking_id=tracking_id,
-            status='Submitted',
-            income=float(app_income) if app_income else None,
-            credit_score=credit_score,
-            farm_size_acres=float(app_farm_size) if app_farm_size else None,
-            crop_type=app_crop,
-            aadhaar_no=aadhaar_no,
-            pan_no=pan_no
+        return _handle_loan_application_post(
+            request, credit_score, LoanPlan, LoanApplication, LoanDocument
         )
-        
-        # Save uploaded documents by type
-        doc_files = {
-            'Aadhaar Card': request.FILES.get('aadhaar_file'),
-            'PAN Card': request.FILES.get('pan_file'),
-            'Land Records': request.FILES.get('land_records_file'),
-            'Income Certificate': request.FILES.get('income_cert_file'),
-            'Bank Passbook': request.FILES.get('bank_passbook_file'),
-        }
-        
-        for doc_type, file in doc_files.items():
-            if file:
-                LoanDocument.objects.create(
-                    application=app,
-                    file=file,
-                    document_type=doc_type
-                )
-                
-        Notification.objects.create(
-            user=request.user,
-            title="Loan Application Submitted",
-            message=f"Applied for {plan.bank} {plan.category} loan. Tracking ID: {tracking_id}.",
-            category='scheme'
-        )
-        messages.success(request, f"Loan application submitted successfully! Tracking ID: {tracking_id}")
-        return redirect('unified_orders')
-        
+
     return render(request, 'loan_center.html', {
         'plans': plans_with_eligibility,
         'credit_score': credit_score,
@@ -3723,178 +3757,184 @@ def cart_update(request, pk):
     return redirect('marketplace_cart')
 
 
+def _build_checkout_items(request, buy_now):
+    """Build checkout item summary from either a direct buy-now request or the user's cart."""
+    if buy_now:
+        listing_id = request.GET.get('listing_id') or request.POST.get('listing_id')
+        listing = get_object_or_404(MarketListing, pk=listing_id)
+        if listing.status != 'Available' or listing.stock <= 0:
+            messages.error(request, "This listing is no longer available.")
+            return None, None, None, None, redirect('marketplace_list')
+        if listing.seller == request.user:
+            messages.error(request, "You cannot buy your own listing.")
+            return None, None, None, None, redirect('marketplace_detail', pk=listing.pk)
+
+        qty = int(request.GET.get('quantity') or request.POST.get('quantity') or 1)
+        qty = max(1, min(qty, listing.stock))
+        subtotal = listing.price * qty
+        items_summary = [{
+            'listing': listing,
+            'quantity': qty,
+            'total_price': subtotal,
+        }]
+        return items_summary, subtotal, listing_id, qty, None
+
+    cart_items = CartItem.objects.filter(user=request.user).select_related('listing')
+    if not cart_items.exists():
+        messages.error(request, "Your cart is empty.")
+        return None, None, None, None, redirect('marketplace_cart')
+
+    items_summary = [{
+        'listing': item.listing,
+        'quantity': item.quantity,
+        'total_price': item.total_price,
+    } for item in cart_items]
+    subtotal = sum(item['total_price'] for item in items_summary)
+    return items_summary, subtotal, None, None, None
+
+
+def _process_checkout_order(request, wallet, items_summary, subtotal, buy_now, shipping_address, payment_method):
+    """Lock inventory rows, debit buyer wallet if needed, create order, and notify both parties."""
+    import uuid
+
+    with transaction.atomic():
+        reloaded_items = []
+        for item in items_summary:
+            reloaded_listing = MarketListing.objects.select_for_update().get(pk=item['listing'].pk)
+            if reloaded_listing.stock < item['quantity']:
+                messages.error(
+                    request,
+                    f"Only {reloaded_listing.stock} units of '{reloaded_listing.crop_name}' are available. Please adjust quantity.",
+                )
+                return None
+            reloaded_items.append({
+                'listing': reloaded_listing,
+                'quantity': item['quantity'],
+                'price': reloaded_listing.price,
+            })
+
+        if payment_method == 'Wallet' and wallet.virtual_balance < subtotal:
+            messages.error(
+                request,
+                f"Insufficient wallet balance. You need ₹{subtotal} but have ₹{wallet.virtual_balance}.",
+            )
+            return None
+
+        tracking_id = "ORD-" + str(uuid.uuid4())[:8].upper()
+        order = MarketOrder.objects.create(
+            buyer=request.user,
+            total_price=subtotal,
+            shipping_address=shipping_address,
+            payment_method=payment_method,
+            payment_status='Paid' if payment_method == 'Wallet' else 'Pending',
+            status='Confirmed',
+            tracking_id=tracking_id,
+        )
+
+        if payment_method == 'Wallet':
+            wallet.virtual_balance = Decimal(str(wallet.virtual_balance)) - Decimal(str(subtotal))
+            wallet.save()
+            WalletTransaction.objects.create(
+                wallet=wallet,
+                amount=-Decimal(str(subtotal)),
+                transaction_type='Debit',
+                description=f"Market Order #{order.pk} payment",
+            )
+
+        for item in reloaded_items:
+            listing = item['listing']
+            qty = item['quantity']
+            price = item['price']
+
+            MarketOrderItem.objects.create(
+                order=order,
+                listing=listing,
+                crop_name=listing.crop_name,
+                price=price,
+                quantity=qty,
+            )
+
+            listing.stock -= qty
+            if listing.stock <= 0:
+                listing.stock = 0
+                listing.status = 'Sold'
+            listing.save()
+
+            if payment_method == 'Wallet':
+                seller_wallet, _ = Wallet.objects.get_or_create(user=listing.seller)
+                seller_wallet.virtual_balance = Decimal(str(seller_wallet.virtual_balance)) + Decimal(str(price * qty))
+                seller_wallet.save()
+                WalletTransaction.objects.create(
+                    wallet=seller_wallet,
+                    amount=Decimal(str(price * qty)),
+                    transaction_type='Credit',
+                    description=f"Sale: {listing.crop_name} (Order #{order.pk})",
+                )
+
+            Notification.objects.create(
+                user=listing.seller,
+                title="Crop Sold!",
+                message=f"Your listing '{listing.crop_name}' was purchased (Order #{order.pk}).",
+                category='price',
+            )
+
+        if not buy_now:
+            CartItem.objects.filter(user=request.user).delete()
+
+        Notification.objects.create(
+            user=request.user,
+            title="Order Placed!",
+            message=f"Order #{order.pk} placed successfully for ₹{subtotal}.",
+            category='price',
+        )
+        messages.success(request, f"Order #{order.pk} placed successfully!")
+        return redirect('track_order', pk=order.pk)
+
+
+def _build_default_shipping_address(user):
+    try:
+        profile = user.farmer_profile
+        parts = [p for p in (profile.village, profile.district, profile.state) if p]
+        return ", ".join(parts)
+    except Exception:
+        return ""
+
+
 @login_required(login_url='/login/')
 def marketplace_checkout(request):
-     import uuid
-     buy_now = request.GET.get('buy_now') == '1' or request.POST.get('buy_now') == '1'
-     wallet, _ = Wallet.objects.get_or_create(user=request.user)
-     listing_id = None
-     qty = None
- 
-     # 1. Fetch items to purchase
-     if buy_now:
-         listing_id = request.GET.get('listing_id') or request.POST.get('listing_id')
-         listing = get_object_or_404(MarketListing, pk=listing_id)
-         if listing.status != 'Available' or listing.stock <= 0:
-             messages.error(request, "This listing is no longer available.")
-             return redirect('marketplace_list')
-         if listing.seller == request.user:
-             messages.error(request, "You cannot buy your own listing.")
-             return redirect('marketplace_detail', pk=listing.pk)
- 
-         qty = int(request.GET.get('quantity') or request.POST.get('quantity') or 1)
-         if qty < 1:
-             qty = 1
-         if qty > listing.stock:
-             qty = listing.stock
- 
-         items_summary = [{
-             'listing': listing,
-             'quantity': qty,
-             'total_price': listing.price * qty
-         }]
-         subtotal = listing.price * qty
-     else:
-         cart_items = CartItem.objects.filter(user=request.user).select_related('listing')
-         if not cart_items.exists():
-             messages.error(request, "Your cart is empty.")
-             return redirect('marketplace_cart')
- 
-         items_summary = [{
-             'listing': item.listing,
-             'quantity': item.quantity,
-             'total_price': item.total_price
-         } for item in cart_items]
-         subtotal = sum(item['total_price'] for item in items_summary)
- 
-     # 2. Handle POST checkout submission
-     if request.method == 'POST':
-         shipping_address = request.POST.get('shipping_address', '').strip()
-         payment_method = request.POST.get('payment_method', 'Wallet').strip()
- 
-         if not shipping_address:
-             messages.error(request, "Please provide a shipping address.")
-         elif payment_method not in ['Wallet', 'COD']:
-             messages.error(request, "Invalid payment method selected.")
-         else:
-             # Lock rows and verify stock level to avoid N+1 and race conditions
-             with transaction.atomic():
-                 stock_ok = True
-                 reloaded_items = []
-                 for item in items_summary:
-                     reloaded_listing = MarketListing.objects.select_for_update().get(pk=item['listing'].pk)
-                     if reloaded_listing.stock < item['quantity']:
-                         messages.error(request, f"Only {reloaded_listing.stock} units of '{reloaded_listing.crop_name}' are available. Please adjust quantity.")
-                         stock_ok = False
-                         break
-                     reloaded_items.append({
-                         'listing': reloaded_listing,
-                         'quantity': item['quantity'],
-                         'price': reloaded_listing.price
-                     })
- 
-                 if stock_ok:
-                     if payment_method == 'Wallet' and wallet.virtual_balance < subtotal:
-                         messages.error(request, f"Insufficient wallet balance. You need ₹{subtotal} but have ₹{wallet.virtual_balance}.")
-                     else:
-                         tracking_id = "ORD-" + str(uuid.uuid4())[:8].upper()
-                         order = MarketOrder.objects.create(
-                             buyer=request.user,
-                             total_price=subtotal,
-                             shipping_address=shipping_address,
-                             payment_method=payment_method,
-                             payment_status='Paid' if payment_method == 'Wallet' else 'Pending',
-                             status='Confirmed',
-                             tracking_id=tracking_id
-                         )
- 
-                         if payment_method == 'Wallet':
-                             wallet.virtual_balance = Decimal(str(wallet.virtual_balance)) - Decimal(str(subtotal))
-                             wallet.save()
- 
-                             WalletTransaction.objects.create(
-                                 wallet=wallet,
-                                 amount=-Decimal(str(subtotal)),
-                                 transaction_type='Debit',
-                                 description=f"Market Order #{order.pk} payment"
-                             )
- 
-                         for item in reloaded_items:
-                             listing = item['listing']
-                             qty = item['quantity']
-                             price = item['price']
- 
-                             MarketOrderItem.objects.create(
-                                 order=order,
-                                 listing=listing,
-                                 crop_name=listing.crop_name,
-                                 price=price,
-                                 quantity=qty
-                             )
- 
-                             listing.stock -= qty
-                             if listing.stock <= 0:
-                                 listing.stock = 0
-                                 listing.status = 'Sold'
-                             listing.save()
- 
-                             if payment_method == 'Wallet':
-                                 seller_wallet, _ = Wallet.objects.get_or_create(user=listing.seller)
-                                 seller_wallet.virtual_balance = Decimal(str(seller_wallet.virtual_balance)) + Decimal(str(price * qty))
-                                 seller_wallet.save()
- 
-                                 WalletTransaction.objects.create(
-                                     wallet=seller_wallet,
-                                     amount=Decimal(str(price * qty)),
-                                     transaction_type='Credit',
-                                     description=f"Sale: {listing.crop_name} (Order #{order.pk})"
-                                 )
- 
-                             # Order notification for seller
-                             Notification.objects.create(
-                                 user=listing.seller,
-                                 title="Crop Sold!",
-                                 message=f"Your listing '{listing.crop_name}' was purchased (Order #{order.pk}).",
-                                 category='price'
-                             )
- 
-                         if not buy_now:
-                             CartItem.objects.filter(user=request.user).delete()
- 
-                         # Order notification for buyer
-                         Notification.objects.create(
-                             user=request.user,
-                             title="Order Placed!",
-                             message=f"Order #{order.pk} placed successfully for ₹{subtotal}.",
-                             category='price'
-                         )
-                         messages.success(request, f"Order #{order.pk} placed successfully!")
-                         return redirect('track_order', pk=order.pk)
- 
-     # 3. GET / Fallback — render the checkout template
-     # Prefill address from FarmerProfile if exists
-     default_address = ""
-     try:
-         profile = request.user.farmer_profile
-         parts = []
-         if profile.village: parts.append(profile.village)
-         if profile.district: parts.append(profile.district)
-         if profile.state: parts.append(profile.state)
-         default_address = ", ".join(parts)
-     except Exception:
-         pass
- 
-     return render(request, 'marketplace_checkout.html', {
-         'items_summary': items_summary,
-         'subtotal': subtotal,
-         'total': subtotal,
-         'wallet': wallet,
-         'default_address': default_address,
-         'buy_now': buy_now,
-         'listing_id': listing_id if buy_now else None,
-         'quantity': qty if buy_now else None,
-         'NAV_ACTIVE': 'marketplace'
-     })
+    buy_now = request.GET.get('buy_now') == '1' or request.POST.get('buy_now') == '1'
+    wallet, _ = Wallet.objects.get_or_create(user=request.user)
+
+    items_summary, subtotal, listing_id, qty, error_redirect = _build_checkout_items(request, buy_now)
+    if error_redirect:
+        return error_redirect
+
+    if request.method == 'POST':
+        shipping_address = request.POST.get('shipping_address', '').strip()
+        payment_method = request.POST.get('payment_method', 'Wallet').strip()
+
+        if not shipping_address:
+            messages.error(request, "Please provide a shipping address.")
+        elif payment_method not in ['Wallet', 'COD']:
+            messages.error(request, "Invalid payment method selected.")
+        else:
+            order_redirect = _process_checkout_order(
+                request, wallet, items_summary, subtotal, buy_now, shipping_address, payment_method
+            )
+            if order_redirect:
+                return order_redirect
+
+    return render(request, 'marketplace_checkout.html', {
+        'items_summary': items_summary,
+        'subtotal': subtotal,
+        'total': subtotal,
+        'wallet': wallet,
+        'default_address': _build_default_shipping_address(request.user),
+        'buy_now': buy_now,
+        'listing_id': listing_id if buy_now else None,
+        'quantity': qty if buy_now else None,
+        'NAV_ACTIVE': 'marketplace',
+    })
 
 
 # ==========================================
