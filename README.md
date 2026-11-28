@@ -72,10 +72,21 @@ is down, or the response is an error, it moves to the next fallback automaticall
 Interactive HTML diagrams (built with Archify) are in
 [`docs/diagrams/`](docs/diagrams/):
 
-- **[Architecture](docs/diagrams/architecture.html)** — full component map
-- **[Chatbot sequence](docs/diagrams/sequence_chat.html)** — Gemini → OpenAI → keyword rules → gTTS
-- **[Mandi data flow](docs/diagrams/dataflow_mandi.html)** — Agmarknet → cache → sample → UI/CSV
-- **[Disease workflow](docs/diagrams/workflow_disease.html)** — upload → Gemini Vision → local model → heuristic
+### System Architecture
+![System Architecture](docs/diagrams/png/architecture.png)
+[Open interactive HTML diagram](docs/diagrams/architecture.html)
+
+### Chatbot Sequence
+![Chatbot Sequence](docs/diagrams/png/sequence_chat.png)
+[Open interactive HTML diagram](docs/diagrams/sequence_chat.html)
+
+### Mandi Data Flow
+![Mandi Data Flow](docs/diagrams/png/dataflow_mandi.png)
+[Open interactive HTML diagram](docs/diagrams/dataflow_mandi.html)
+
+### Disease Diagnosis Workflow
+![Disease Diagnosis Workflow](docs/diagrams/png/workflow_disease.png)
+[Open interactive HTML diagram](docs/diagrams/workflow_disease.html)
 
 ---
 
