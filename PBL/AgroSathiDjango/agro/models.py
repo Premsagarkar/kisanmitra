@@ -341,7 +341,7 @@ class Tutorial(models.Model):
 
     @thumbnail_url.setter
     def thumbnail_url(self, value):
-        """Setter to allow Django model loader and saves to work seamlessly."""
+        """Setter so Django model loader and saves can assign thumbnail_url."""
         self.__dict__['thumbnail_url'] = value
 
 
@@ -531,9 +531,7 @@ class ConsultationStatusLog(models.Model):
     def __str__(self):
         return f"Consultation #{self.consultation.id} status changed to {self.status} at {self.changed_at}"
 
-# ==========================================
 # 2. MARKETPLACE
-# ==========================================
 
 class MarketListing(models.Model):
     seller = models.ForeignKey(User, on_delete=models.CASCADE, related_name='market_listings')
@@ -566,9 +564,7 @@ class MarketImage(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
-# ==========================================
 # 3. FARM EQUIPMENT RENTAL
-# ==========================================
 
 class Equipment(models.Model):
     owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='equipments')
@@ -604,9 +600,7 @@ class RentalBooking(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
-# ==========================================
 # 4. LOAN CENTER
-# ==========================================
 
 class LoanPlan(models.Model):
     bank = models.CharField(max_length=200)
@@ -635,9 +629,7 @@ class LoanApplication(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
-# ==========================================
 # 5. CROP INSURANCE CENTER
-# ==========================================
 
 class InsurancePlan(models.Model):
     provider = models.CharField(max_length=200)
@@ -668,9 +660,7 @@ class InsuranceApplication(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
 
-# ==========================================
 # 6. DIGITAL WALLET
-# ==========================================
 
 class Wallet(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='wallet')
