@@ -21,12 +21,13 @@ class UserLanguageMiddleware:
         if cookie_lang and cookie_lang in valid:
             lang = cookie_lang
 
-        session_lang = request.session.get('django_language')
+        session_lang = request.session.get("django_language")
         if not lang and session_lang and session_lang in valid:
             lang = session_lang
 
-        if hasattr(request, 'user') and request.user.is_authenticated and not lang:
+        if hasattr(request, "user") and request.user.is_authenticated and not lang:
             from agro.models import FarmerProfile
+
             try:
                 profile = FarmerProfile.objects.get(user=request.user)
                 if profile.preferred_language in valid:
@@ -35,7 +36,7 @@ class UserLanguageMiddleware:
                 pass
 
         if lang:
-            request.session['django_language'] = lang
+            request.session["django_language"] = lang
             translation.activate(lang)
             request.LANGUAGE_CODE = lang
 
