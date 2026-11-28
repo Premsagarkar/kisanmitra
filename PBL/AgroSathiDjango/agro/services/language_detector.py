@@ -3,6 +3,11 @@ import os
 from typing import Dict, Optional
 from django.conf import settings
 
+GEMINI_DETECT_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent'
+OPENAI_CHAT_URL = 'https://api.openai.com/v1/chat/completions'
+OPENAI_DETECT_MODEL = 'gpt-4o-mini'
+DETECT_TIMEOUT_SECONDS = 5
+
 def detect_language(text: str, browser_lang: Optional[str] = None) -> Dict[str, str]:
     """
     Detects the language of the given text.
@@ -81,9 +86,9 @@ def detect_language(text: str, browser_lang: Optional[str] = None) -> Dict[str, 
         if gemini_key:
             try:
                 import requests
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={gemini_key}"
+                url = f"{GEMINI_DETECT_URL}?key={gemini_key}"
                 payload = {"contents": [{"parts": [{"text": prompt}]}]}
-                r = requests.post(url, json=payload, timeout=5)
+                r = requests.post(url, json=payload, timeout=DETECT_TIMEOUT_SECONDS)
                 if r.status_code == 200:
                     ans = r.json()['candidates'][0]['content']['parts'][0]['text'].strip()
                     mapping = {
@@ -106,11 +111,11 @@ def detect_language(text: str, browser_lang: Optional[str] = None) -> Dict[str, 
                 import requests
                 headers = {"Authorization": f"Bearer {openai_key}", "Content-Type": "application/json"}
                 payload = {
-                    "model": "gpt-4o-mini",
+                    "model": OPENAI_DETECT_MODEL,
                     "messages": [{"role": "user", "content": prompt}],
                     "max_tokens": 10
                 }
-                r = requests.post("https://api.openai.com/v1/chat/completions", headers=headers, json=payload, timeout=5)
+                r = requests.post(OPENAI_CHAT_URL, headers=headers, json=payload, timeout=DETECT_TIMEOUT_SECONDS)
                 if r.status_code == 200:
                     ans = r.json()['choices'][0]['message']['content'].strip()
                     mapping = {
