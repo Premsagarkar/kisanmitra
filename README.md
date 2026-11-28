@@ -9,6 +9,12 @@ Built as a college PBL project. Python 3.14 / Django 5.2.
 
 ---
 
+## 🚀 Live Demo
+
+**Website:** https://kisanmitra-4ag9.onrender.com
+
+---
+
 ## What it does
 
 | Feature | How it works | Fallback when offline |
@@ -48,22 +54,22 @@ Built as a college PBL project. Python 3.14 / Django 5.2.
 ## Architecture
 
 ```
-                        Farmer (browser)
-                              |
-                    Django (views + auth)
-                              |
-         +----------+---------+---------+---------+
-         |          |         |         |         |
-      Weather    Market    Disease    Chat     Schemes
-      service    service   service   service   service
-         |          |         |         |         |
-   OpenWeather  Agmarknet  Gemini   Gemini    DB query
-       ↓            ↓      Vision     ↓
-   Open-Meteo   (cached)    ↓      OpenAI
-       ↓            ↓     local      ↓
-   sample data  sample    model   keyword
-                data        ↓     rules
-                        heuristic
+                       Farmer (browser)
+                             |
+                   Django (views + auth)
+                             |
+        +----------+---------+---------+---------+
+        |          |         |         |         |
+     Weather    Market    Disease    Chat     Schemes
+     service    service   service   service   service
+        |          |         |         |         |
+  OpenWeather  Agmarknet  Gemini   Gemini    DB query
+      ↓            ↓      Vision     ↓
+  Open-Meteo   (cached)    ↓      OpenAI
+      ↓            ↓     local      ↓
+  sample data  sample    model   keyword
+               data        ↓     rules
+                       heuristic
 ```
 
 Each service tries its primary API first. If the API key is missing, the network
@@ -193,12 +199,14 @@ kisanmitra/
 - Git
 
 ### 1. Clone and enter the project
+
 ```bash
 git clone https://github.com/Premsagarkar/kisanmitra.git
 cd kisanmitra/PBL/AgroSathiDjango
 ```
 
 ### 2. Create a virtual environment
+
 ```bash
 python -m venv venv
 
@@ -209,17 +217,20 @@ source venv/bin/activate
 ```
 
 ### 3. Install dependencies
+
 ```bash
 pip install -r requirements.txt
 ```
 
 ### 4. Configure environment variables
+
 ```bash
 cp .env.example .env
 # Edit .env and add your API keys (all optional — the app works without them)
 ```
 
 ### 5. Run migrations and start the server
+
 ```bash
 python manage.py migrate
 python manage.py runserver 8000
@@ -228,6 +239,7 @@ python manage.py runserver 8000
 Open **http://127.0.0.1:8000/**
 
 ### Optional seed commands
+
 ```bash
 python manage.py seed_experts      # populate expert profiles
 python manage.py load_schemes      # load government schemes into DB
@@ -253,7 +265,7 @@ offline fallbacks.
 
 ## Running tests
 
-```bash
+```
 cd PBL/AgroSathiDjango
 python manage.py test
 ```
