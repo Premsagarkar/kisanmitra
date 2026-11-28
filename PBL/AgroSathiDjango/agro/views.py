@@ -44,9 +44,7 @@ from .services.schemes import ensure_schemes_in_db, get_schemes
 from .services.weather import WeatherServiceError, fetch_weather
 
 
-# ---------------------------------------------------------------------------
 # Public pages
-# ---------------------------------------------------------------------------
 
 def home(request):
     """Modern landing page — available to all users (logged-in farmers can still visit)."""
@@ -188,9 +186,7 @@ def set_language(request):
     return redirect(next_url)
 
 
-# ---------------------------------------------------------------------------
 # Protected feature pages (login required)
-# ---------------------------------------------------------------------------
 
 @login_required(login_url='/login/')
 def smart_advisory(request):
@@ -414,9 +410,7 @@ def dashboard(request):
     return render(request, 'dashboard.html', context)
 
 
-# ---------------------------------------------------------------------------
 # Authentication
-# ---------------------------------------------------------------------------
 
 @never_cache
 def register_view(request):
@@ -523,9 +517,7 @@ def profile_view(request):
     })
 
 
-# ---------------------------------------------------------------------------
 # API endpoints
-# ---------------------------------------------------------------------------
 
 @login_required(login_url='/login/')
 def schemes_page(request):
@@ -902,9 +894,7 @@ def soil_analysis(request):
         return JsonResponse({'error': str(e)}, status=400)
 
 
-# ---------------------------------------------------------------------------
 # Market / mandi prices
-# ---------------------------------------------------------------------------
 
 def _market_query_params(request) -> dict:
     """Parse search filters from GET or JSON POST body."""
@@ -1095,9 +1085,7 @@ def market_watchlist_api(request):
     return JsonResponse({'watchlist': items})
 
 
-# ---------------------------------------------------------------------------
 # Chatbot
-# ---------------------------------------------------------------------------
 
 def _farmer_context(user) -> dict:
     profile, _ = FarmerProfile.objects.get_or_create(user=user)
@@ -1270,9 +1258,7 @@ def chat_history_api(request):
     return JsonResponse({'history': data})
 
 
-# ---------------------------------------------------------------------------
 # Calendar
-# ---------------------------------------------------------------------------
 
 @login_required(login_url='/login/')
 def calendar_page(request):
@@ -1306,9 +1292,7 @@ def calendar_page(request):
     return render(request, 'crop_calendar.html', {'activities': activities})
 
 
-# ---------------------------------------------------------------------------
 # Tutorials
-# ---------------------------------------------------------------------------
 
 @login_required(login_url='/login/')
 def tutorials_page(request):
@@ -1328,9 +1312,7 @@ def tutorial_detail(request, pk):
     return render(request, 'tutorial_detail.html', {'tutorial': tutorial})
 
 
-# ---------------------------------------------------------------------------
 # Community
-# ---------------------------------------------------------------------------
 
 @login_required(login_url='/login/')
 def community_feed(request):
@@ -1370,9 +1352,7 @@ def post_detail(request, pk):
     return render(request, 'post_detail.html', {'post': post})
 
 
-# ---------------------------------------------------------------------------
 # Notifications
-# ---------------------------------------------------------------------------
 
 @login_required(login_url='/login/')
 def notifications_page(request):
@@ -1846,9 +1826,7 @@ def temp_run_migrations(request):
         return JsonResponse({"success": False, "error": str(e)})
 
 
-# ==========================================
 # 2. ENTERPRISE AND MARKETPLACE VIEWS
-# ==========================================
 import uuid
 from django.contrib.admin.views.decorators import staff_member_required
 from django.core.paginator import Paginator
@@ -2121,9 +2099,7 @@ def toggle_wishlist(request, pk):
         messages.success(request, "Added to wishlist.")
     return redirect('marketplace_detail', pk=pk)
 
-# ==========================================
 # 3. FARM EQUIPMENT RENTAL VIEWS
-# ==========================================
 
 @login_required(login_url='/login/')
 def equipment_list(request):
@@ -2294,9 +2270,7 @@ def reject_booking(request, pk):
         messages.success(request, "Booking rejected. Funds refunded to renter.")
     return redirect('unified_orders')
 
-# ==========================================
 # 4. LOAN & 5. INSURANCE CENTER VIEWS
-# ==========================================
 
 def _seed_default_loan_plans(LoanPlan):
     """Create starter loan plans when the database has no active plans."""
@@ -2858,9 +2832,7 @@ def download_policy_pdf(request, pk):
     doc.build(story)
     return response
 
-# ==========================================
 # 6. DIGITAL WALLET
-# ==========================================
 
 @login_required(login_url='/login/')
 def wallet_dashboard(request):
@@ -3229,9 +3201,7 @@ def download_wallet_statement(request, fmt):
         
     return HttpResponse("Invalid Format", status=400)
 
-# ==========================================
 # 7. UNIFIED ORDER HISTORY
-# ==========================================
 
 @login_required(login_url='/login/')
 def unified_orders(request):
@@ -3252,9 +3222,7 @@ def unified_orders(request):
         'NAV_ACTIVE': 'orders'
     })
 
-# ==========================================
 # 8. NOTIFICATIONS AJAX AND PAGE
-# ==========================================
 
 @login_required(login_url='/login/')
 def api_unread_notifications(request):
@@ -3285,9 +3253,7 @@ def delete_notification(request, pk):
     notif.delete()
     return JsonResponse({"success": True})
 
-# ==========================================
 # 9. ENTERPRISE ADMIN DASHBOARD
-# ==========================================
 
 @staff_member_required(login_url='/login/')
 def enterprise_admin_dashboard(request):
@@ -3683,9 +3649,7 @@ def contact_view(request):
     return render(request, 'contact.html')
 
 
-# ==========================================
 # MARKETPLACE CART & CHECKOUT VIEWS
-# ==========================================
 
 @login_required(login_url='/login/')
 def marketplace_cart(request):
@@ -3937,9 +3901,7 @@ def marketplace_checkout(request):
     })
 
 
-# ==========================================
 # MARKETPLACE MY LISTINGS & MY ORDERS
-# ==========================================
 
 @login_required(login_url='/login/')
 def marketplace_my_listings(request):
@@ -4002,9 +3964,7 @@ def track_order(request, pk):
     })
 
 
-# ==========================================
 # ENTERPRISE ADMIN DASHBOARD & INSURANCE PLAN MANAGEMENT
-# ==========================================
 
 from .forms import InsurancePlanForm
 
