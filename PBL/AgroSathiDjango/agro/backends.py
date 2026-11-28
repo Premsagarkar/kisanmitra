@@ -41,8 +41,7 @@ class PhoneEmailBackend(ModelBackend):
         # 2. Try email (case-insensitive)
         try:
             user = User.objects.get(
-                Q(username=credential) |
-                Q(email__iexact=credential)
+                Q(username=credential) | Q(email__iexact=credential)
             )
         except User.MultipleObjectsReturned:
             # Edge-case: two accounts share the same email — fall back to username only
@@ -54,7 +53,8 @@ class PhoneEmailBackend(ModelBackend):
             # 3. Try FarmerProfile.phone (stripped of whitespace)
             try:
                 from .models import FarmerProfile
-                profile = FarmerProfile.objects.select_related('user').get(
+
+                profile = FarmerProfile.objects.select_related("user").get(
                     phone=credential
                 )
                 user = profile.user
@@ -66,9 +66,9 @@ class PhoneEmailBackend(ModelBackend):
                 # Shouldn't happen (phones should be unique), take first active one
                 try:
                     from .models import FarmerProfile
+
                     profile = (
-                        FarmerProfile.objects
-                        .select_related('user')
+                        FarmerProfile.objects.select_related("user")
                         .filter(phone=credential, user__is_active=True)
                         .first()
                     )
