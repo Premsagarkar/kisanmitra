@@ -32,6 +32,10 @@ from .i18n_tips import ALERT_LABELS, WEATHER_TIP_KEYS
 logger = logging.getLogger(__name__)
 
 CACHE_TTL_SECONDS = 600  # 10 minutes
+DEFAULT_OPENWEATHER_TIMEOUT = 8
+REVERSE_GEOCODE_TIMEOUT = 5
+DEFAULT_RAIN_CHANCE = 20
+DEFAULT_UV_INDEX = 5.0
 
 ALERT_THRESHOLDS = {
     'HEAT_C': 38,
@@ -48,6 +52,8 @@ ICON_BASE = 'https://openweathermap.org/img/wn'
 # Free real weather (no API key) — used when OPENWEATHER_API_KEY is not set
 OPEN_METEO_FORECAST = 'https://api.open-meteo.com/v1/forecast'
 OPEN_METEO_GEO = 'https://geocoding-api.open-meteo.com/v1/search'
+OPEN_METEO_REVERSE_GEO = 'https://geocoding-api.open-meteo.com/v1/reverse'
+NOMINATIM_REVERSE_URL = 'https://nominatim.openstreetmap.org/reverse'
 
 # WMO weather code → (description, OpenWeather-style icon id for img URL)
 WMO_WEATHER = {
@@ -80,7 +86,7 @@ def _api_key() -> str | None:
 
 
 def _timeout() -> int:
-    return int(getattr(settings, 'OPENWEATHER_TIMEOUT', 8))
+    return int(getattr(settings, 'OPENWEATHER_TIMEOUT', DEFAULT_OPENWEATHER_TIMEOUT))
 
 
 def _request_get(url: str, params: dict) -> requests.Response:
@@ -120,10 +126,9 @@ def _parse_current(cur: dict) -> dict:
     icon = w0.get('icon', '01d')
     temp = main.get('temp')
 
-    # Get clouds proxy or rain probability
-    rain_chance = cur.get('clouds', {}).get('all', 20)
-    # Default moderate UV index fallback
-    uv_index = 5.0
+    # Use cloud cover % as a proxy when rain probability is not provided
+    rain_chance = cur.get('clouds', {}).get('all', DEFAULT_RAIN_CHANCE)
+    uv_index = DEFAULT_UV_INDEX
 
     return {
         'temp': round(temp, 1) if temp is not None else None,
@@ -387,7 +392,7 @@ def _reverse_geocode_open_meteo(lat: float, lon: float) -> str:
 
     try:
         resp = _request_get(
-            'https://geocoding-api.open-meteo.com/v1/reverse',
+            OPEN_METEO_REVERSE_GEO,
             {'latitude': lat, 'longitude': lon, 'language': 'en', 'format': 'json'},
         )
         if resp.status_code == 200:
@@ -406,8 +411,8 @@ def _reverse_geocode_open_meteo(lat: float, lon: float) -> str:
     # Fallback to Nominatim client in backend
     try:
         headers = {'User-Agent': 'KisanMitra/1.0 (agro-app)'}
-        url = f'https://nominatim.openstreetmap.org/reverse?format=json&lat={lat}&lon={lon}'
-        resp = requests.get(url, headers=headers, timeout=5)
+        url = f'{NOMINATIM_REVERSE_URL}?format=json&lat={lat}&lon={lon}'
+        resp = requests.get(url, headers=headers, timeout=REVERSE_GEOCODE_TIMEOUT)
         if resp.status_code == 200:
             data = resp.json()
             addr = data.get('address', {})
