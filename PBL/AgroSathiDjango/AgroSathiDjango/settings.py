@@ -3,6 +3,7 @@ Django settings for AgroSathiDjango — KisanMitra farmer platform.
 """
 
 import os
+import dj_database_url
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -14,12 +15,19 @@ load_dotenv(BASE_DIR / '.env')
 
 # Security
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY') or os.getenv('SECRET_KEY', 'django-insecure-dev-only-change-in-production')
-_debug = os.getenv('DJANGO_DEBUG') or os.getenv('DEBUG', 'True')
+_debug = os.getenv('DJANGO_DEBUG') or os.getenv(
+    'DEBUG',
+    'False' if os.getenv('RENDER_EXTERNAL_HOSTNAME') else 'True'
+)
 DEBUG = str(_debug).lower() in ('true', '1', 'yes')
 ALLOWED_HOSTS = [
     h.strip() for h in os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
     if h.strip()
 ]
+
+render_host = os.getenv('RENDER_EXTERNAL_HOSTNAME')
+if render_host and render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(render_host)
 if DEBUG and 'testserver' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append('testserver')
 
@@ -43,6 +51,7 @@ AUTHENTICATION_BACKENDS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.locale.LocaleMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -76,10 +85,10 @@ WSGI_APPLICATION = 'AgroSathiDjango.wsgi.application'
 
 # Database
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+    'default': dj_database_url.config(
+        default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
+        conn_max_age=600,
+    )
 }
 
 # Password validation
@@ -116,6 +125,15 @@ LOGOUT_REDIRECT_URL = 'login'
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'agro' / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
+}
 MEDIA_URL = '/uploads/'
 MEDIA_ROOT = BASE_DIR / 'agro' / 'uploads'
 
@@ -136,11 +154,21 @@ CACHES = {
 }
 
 # CSRF
+render_host = os.getenv('RENDER_EXTERNAL_HOSTNAME')
+
 CSRF_TRUSTED_ORIGINS = [
     o.strip()
-    for o in os.getenv('CSRF_TRUSTED_ORIGINS', 'http://localhost:8000,http://127.0.0.1:8000').split(',')
+    for o in os.getenv(
+        'CSRF_TRUSTED_ORIGINS',
+        'http://localhost:8000,http://127.0.0.1:8000'
+    ).split(',')
     if o.strip()
 ]
+
+if render_host:
+    CSRF_TRUSTED_ORIGINS.append(f'https://{render_host}')
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
