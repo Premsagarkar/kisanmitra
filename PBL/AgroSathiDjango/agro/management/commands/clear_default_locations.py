@@ -8,7 +8,9 @@ Usage:
     python manage.py clear_default_locations
     python manage.py clear_default_locations --dry-run
 """
+
 from django.core.management.base import BaseCommand
+
 from agro.models import FarmerProfile
 
 
@@ -17,17 +19,19 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
-            '--dry-run',
-            action='store_true',
-            help='Preview what would be changed without writing to the database.',
+            "--dry-run",
+            action="store_true",
+            help="Preview what would be changed without writing to the database.",
         )
 
     def handle(self, *args, **options):
-        dry_run = options['dry_run']
-        sentinel = 'Default'
+        dry_run = options["dry_run"]
+        sentinel = "Default"
 
         if dry_run:
-            self.stdout.write(self.style.WARNING('DRY RUN - no changes will be written.\n'))
+            self.stdout.write(
+                self.style.WARNING("DRY RUN - no changes will be written.\n")
+            )
 
         d_before = FarmerProfile.objects.filter(district=sentinel).count()
         s_before = FarmerProfile.objects.filter(state=sentinel).count()
@@ -38,23 +42,35 @@ class Command(BaseCommand):
         self.stdout.write(f'Found {s_before} profile(s) with state="Default"')
         self.stdout.write(f'Found {v_before} profile(s) with village="Default"')
         self.stdout.write(f'Found {c_before} profile(s) with primary_crop="Default"')
-        self.stdout.write('')
+        self.stdout.write("")
 
         if not dry_run:
-            d = FarmerProfile.objects.filter(district=sentinel).update(district='')
-            s = FarmerProfile.objects.filter(state=sentinel).update(state='')
-            v = FarmerProfile.objects.filter(village=sentinel).update(village='')
-            c = FarmerProfile.objects.filter(primary_crop=sentinel).update(primary_crop='')
+            d = FarmerProfile.objects.filter(district=sentinel).update(district="")
+            s = FarmerProfile.objects.filter(state=sentinel).update(state="")
+            v = FarmerProfile.objects.filter(village=sentinel).update(village="")
+            c = FarmerProfile.objects.filter(primary_crop=sentinel).update(
+                primary_crop=""
+            )
 
-            self.stdout.write(self.style.SUCCESS(f'Cleared district on {d} record(s)'))
-            self.stdout.write(self.style.SUCCESS(f'Cleared state    on {s} record(s)'))
-            self.stdout.write(self.style.SUCCESS(f'Cleared village  on {v} record(s)'))
-            self.stdout.write(self.style.SUCCESS(f'Cleared crop     on {c} record(s)'))
+            self.stdout.write(self.style.SUCCESS(f"Cleared district on {d} record(s)"))
+            self.stdout.write(self.style.SUCCESS(f"Cleared state    on {s} record(s)"))
+            self.stdout.write(self.style.SUCCESS(f"Cleared village  on {v} record(s)"))
+            self.stdout.write(self.style.SUCCESS(f"Cleared crop     on {c} record(s)"))
 
             remaining = FarmerProfile.objects.filter(district=sentinel).count()
             if remaining == 0:
-                self.stdout.write(self.style.SUCCESS('\nVerification PASSED - 0 records have district="Default"'))
+                self.stdout.write(
+                    self.style.SUCCESS(
+                        '\nVerification PASSED - 0 records have district="Default"'
+                    )
+                )
             else:
-                self.stdout.write(self.style.ERROR(f'\nVerification FAILED - {remaining} records still have district="Default"'))
+                self.stdout.write(
+                    self.style.ERROR(
+                        f'\nVerification FAILED - {remaining} records still have district="Default"'
+                    )
+                )
         else:
-            self.stdout.write(self.style.WARNING('Dry run done. Remove --dry-run to apply changes.'))
+            self.stdout.write(
+                self.style.WARNING("Dry run done. Remove --dry-run to apply changes.")
+            )
