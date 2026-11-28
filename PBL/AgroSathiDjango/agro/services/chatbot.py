@@ -17,45 +17,47 @@ from .market import MarketServiceError, fetch_market_prices
 from .weather import WeatherServiceError, fetch_weather
 
 __all__ = [
-    'ChatServiceError',
-    'build_system_prompt',
-    'check_rate_limit',
-    'get_ai_reply',
-    'get_chat_reply',
+    "ChatServiceError",
+    "build_system_prompt",
+    "check_rate_limit",
+    "get_ai_reply",
+    "get_chat_reply",
 ]
 
 
 def _safe_weather_snippet(*, city: str, district: str, state: str) -> str:
-    loc = district or state or city or 'Pune'
+    loc = district or state or city or "Pune"
     try:
-        data = fetch_weather(city=loc, language_code='en')
-        cur = data.get('current') or {}
+        data = fetch_weather(city=loc, language_code="en")
+        cur = data.get("current") or {}
         return (
             f"Weather ({data.get('city', loc)}): {cur.get('temp')}°C, "
             f"{cur.get('weather')}, humidity {cur.get('humidity')}%, "
             f"wind {cur.get('wind_speed')} m/s. Source: {data.get('source')}."
         )
     except (WeatherServiceError, Exception):
-        return ''
+        return ""
 
 
 def _safe_market_snippet(*, crop: str, state: str) -> str:
     if not crop:
-        crop = 'Wheat'
+        crop = "Wheat"
     if not state:
-        state = 'Maharashtra'
+        state = "Maharashtra"
     try:
-        data = fetch_market_prices(crop=crop, state=state, limit=3, page=1, language_code='en')
+        data = fetch_market_prices(
+            crop=crop, state=state, limit=3, page=1, language_code="en"
+        )
         lines = []
-        for r in data.get('records', [])[:3]:
+        for r in data.get("records", [])[:3]:
             lines.append(
                 f"{r.get('crop')} @ {r.get('market')}: ₹{r.get('modal_price')}/quintal"
             )
         if lines:
-            return 'Recent mandi: ' + '; '.join(lines) + f" ({data.get('source')})."
+            return "Recent mandi: " + "; ".join(lines) + f" ({data.get('source')})."
     except (MarketServiceError, Exception):
         pass
-    return ''
+    return ""
 
 
 def build_enriched_system_prompt(
@@ -63,11 +65,13 @@ def build_enriched_system_prompt(
     language_code: str,
     farmer_context: dict,
     include_live_data: bool = True,
-    detected_language_name: str = 'English',
+    detected_language_name: str = "English",
 ) -> str:
     """System prompt with optional live weather and mandi context."""
-    base = build_system_prompt(language_code=language_code, farmer_context=farmer_context)
-    
+    base = build_system_prompt(
+        language_code=language_code, farmer_context=farmer_context
+    )
+
     # Inject mandatory same-language system instruction at the very beginning
     same_lang_instruction = (
         "You are Kisan Mitra .\n\n"
@@ -90,46 +94,46 @@ def build_enriched_system_prompt(
     ctx = farmer_context or {}
     extras = []
     weather_line = _safe_weather_snippet(
-        city=ctx.get('district') or '',
-        district=ctx.get('district') or '',
-        state=ctx.get('state') or '',
+        city=ctx.get("district") or "",
+        district=ctx.get("district") or "",
+        state=ctx.get("state") or "",
     )
     if weather_line:
         extras.append(weather_line)
     market_line = _safe_market_snippet(
-        crop=ctx.get('primary_crop') or 'Wheat',
-        state=ctx.get('state') or 'Maharashtra',
+        crop=ctx.get("primary_crop") or "Wheat",
+        state=ctx.get("state") or "Maharashtra",
     )
     if market_line:
         extras.append(market_line)
 
     if extras:
-        base += '\n\nLive platform data for this farmer:\n' + '\n'.join(extras)
+        base += "\n\nLive platform data for this farmer:\n" + "\n".join(extras)
     return base
 
 
 def _image_b64(image_file, image_bytes) -> tuple[Optional[str], str]:
     import base64
 
-    mime = 'image/jpeg'
+    mime = "image/jpeg"
     if image_bytes:
-        return base64.b64encode(image_bytes).decode('ascii'), mime
+        return base64.b64encode(image_bytes).decode("ascii"), mime
     if image_file:
         raw = image_file.read()
-        mime = getattr(image_file, 'content_type', None) or mime
-        return base64.b64encode(raw).decode('ascii'), mime
+        mime = getattr(image_file, "content_type", None) or mime
+        return base64.b64encode(raw).decode("ascii"), mime
     return None, mime
 
 
 def get_chat_reply(
     *,
     message: str,
-    language_code: str = 'en',
+    language_code: str = "en",
     farmer_context: Optional[dict] = None,
     history: Optional[list[dict]] = None,
     image_file=None,
     image_bytes: Optional[bytes] = None,
-    image_mime: str = 'image/jpeg',
+    image_mime: str = "image/jpeg",
     use_live_context: bool = True,
 ) -> tuple[str, str]:
     """
@@ -139,14 +143,14 @@ def get_chat_reply(
     from . import chat as chat_mod
     from .language_detector import detect_language
 
-    message = (message or '').strip()
+    message = (message or "").strip()
     if not message and not image_file and not image_bytes:
-        raise ChatServiceError('Please enter a message or upload an image.', status=400)
+        raise ChatServiceError("Please enter a message or upload an image.", status=400)
 
     # Detect language of the input message
     detected = detect_language(message, browser_lang=language_code)
-    detected_lang_name = detected['language']
-    detected_lang_code = detected['code']
+    detected_lang_name = detected["language"]
+    detected_lang_code = detected["code"]
 
     system_prompt = build_enriched_system_prompt(
         language_code=detected_lang_code,
@@ -169,7 +173,7 @@ def get_chat_reply(
                 image_b64=image_b64,
                 image_mime=image_mime,
             )
-            return reply, 'gemini'
+            return reply, "gemini"
         except ChatServiceError:
             if not chat_mod._openai_key():
                 raise
@@ -177,7 +181,7 @@ def get_chat_reply(
     if chat_mod._openai_key():
         if image_b64:
             raise ChatServiceError(
-                'Image analysis requires GEMINI_API_KEY in .env.',
+                "Image analysis requires GEMINI_API_KEY in .env.",
                 status=400,
             )
         reply = chat_mod._call_openai(
@@ -185,7 +189,6 @@ def get_chat_reply(
             system_prompt=system_prompt,
             history=history,
         )
-        return reply, 'openai'
+        return reply, "openai"
 
-    return chat_mod._rule_based_reply(message, detected_lang_code), 'fallback'
-
+    return chat_mod._rule_based_reply(message, detected_lang_code), "fallback"
