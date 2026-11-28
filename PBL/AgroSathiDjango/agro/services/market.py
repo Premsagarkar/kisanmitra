@@ -33,6 +33,7 @@ from .i18n_tips import MARKET_LABELS
 logger = logging.getLogger(__name__)
 
 CACHE_TTL_SECONDS = 900  # 15 minutes
+DEFAULT_AGMARKNET_TIMEOUT = 12
 MANDI_CACHE_FILE = Path(__file__).resolve().parent.parent / 'data' / 'mandi_live_cache.json'
 MANDI_CACHE_MAX_AGE_HOURS = 24
 
@@ -67,7 +68,7 @@ def _api_key() -> str | None:
 
 
 def _timeout() -> int:
-    return int(getattr(settings, 'AGMARKNET_TIMEOUT', 12))
+    return int(getattr(settings, 'AGMARKNET_TIMEOUT', DEFAULT_AGMARKNET_TIMEOUT))
 
 
 def _load_sample_data() -> list[dict]:
