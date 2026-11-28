@@ -1,6 +1,9 @@
 from datetime import timedelta
+
 from django.utils import timezone
+
 from agro.models import VoiceCache
+
 
 def get_cached_voice(text: str, language: str) -> bytes:
     """
@@ -15,6 +18,7 @@ def get_cached_voice(text: str, language: str) -> bytes:
         return record.generated_audio
     return None
 
+
 def set_cached_voice(text: str, language: str, audio_bytes: bytes):
     """
     Saves a generated voice clip to the cache.
@@ -25,7 +29,5 @@ def set_cached_voice(text: str, language: str, audio_bytes: bytes):
 
     if audio_bytes:
         VoiceCache.objects.create(
-            response_text=text,
-            language=language,
-            generated_audio=audio_bytes
+            response_text=text, language=language, generated_audio=audio_bytes
         )
