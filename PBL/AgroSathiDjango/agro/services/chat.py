@@ -29,6 +29,19 @@ from django.core.cache import cache
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_CHAT_TIMEOUT = 45
+DEFAULT_RATE_LIMIT_PER_HOUR = 30
+RATE_LIMIT_WINDOW_SECONDS = 3600
+DEFAULT_GEMINI_MODEL = 'gemini-1.5-flash'
+DEFAULT_OPENAI_MODEL = 'gpt-4o-mini'
+GEMINI_API_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models'
+OPENAI_CHAT_URL = 'https://api.openai.com/v1/chat/completions'
+GEMINI_FALLBACK_MODELS = [
+    'gemini-1.5-flash-latest',
+    'gemini-1.5-flash',
+    'gemini-2.0-flash',
+]
+
 LANGUAGE_NAMES = {
     'en': 'English',
     'hi': 'Hindi (Devanagari script)',
@@ -75,18 +88,18 @@ def _openai_key() -> Optional[str]:
 
 
 def _timeout() -> int:
-    return int(getattr(settings, 'CHAT_API_TIMEOUT', 45))
+    return int(getattr(settings, 'CHAT_API_TIMEOUT', DEFAULT_CHAT_TIMEOUT))
 
 
 def _rate_limit_per_hour() -> int:
-    return int(getattr(settings, 'CHAT_RATE_LIMIT_PER_HOUR', 30))
+    return int(getattr(settings, 'CHAT_RATE_LIMIT_PER_HOUR', DEFAULT_RATE_LIMIT_PER_HOUR))
 
 
 def check_rate_limit(user_id: int) -> None:
     """Per-user hourly rate limit via Django cache."""
     key = f'chat_rate:{user_id}'
     now = time.time()
-    window = 3600
+    window = RATE_LIMIT_WINDOW_SECONDS
     bucket = cache.get(key) or []
     bucket = [t for t in bucket if now - t < window]
     if len(bucket) >= _rate_limit_per_hour():
@@ -194,7 +207,7 @@ def _call_gemini_sdk(
         raise ChatServiceError('google-generativeai package not installed', status=503)
 
     genai.configure(api_key=api_key)
-    model_name = getattr(settings, 'GEMINI_MODEL', 'gemini-1.5-flash')
+    model_name = getattr(settings, 'GEMINI_MODEL', DEFAULT_GEMINI_MODEL)
     model = genai.GenerativeModel(model_name, system_instruction=system_prompt)
 
     chat_history = []
@@ -235,10 +248,8 @@ def _call_gemini_rest(
         raise ChatServiceError('Gemini API key not configured', status=503)
 
     models = [
-        getattr(settings, 'GEMINI_MODEL', 'gemini-1.5-flash'),
-        'gemini-1.5-flash-latest',
-        'gemini-1.5-flash',
-        'gemini-2.0-flash',
+        getattr(settings, 'GEMINI_MODEL', DEFAULT_GEMINI_MODEL),
+        *GEMINI_FALLBACK_MODELS,
     ]
 
     contents = []
@@ -273,10 +284,7 @@ def _call_gemini_rest(
     last_status = 502
     last_detail = ''
     for model in models:
-        url = (
-            f'https://generativelanguage.googleapis.com/v1beta/models/'
-            f'{model}:generateContent'
-        )
+        url = f'{GEMINI_API_BASE_URL}/{model}:generateContent'
         try:
             resp = requests.post(url, headers=headers, json=payload, timeout=_timeout())
         except requests.Timeout:
@@ -342,7 +350,7 @@ def _call_openai(
     if not api_key:
         raise ChatServiceError('OpenAI API key not configured', status=503)
 
-    model = getattr(settings, 'OPENAI_CHAT_MODEL', 'gpt-4o-mini')
+    model = getattr(settings, 'OPENAI_CHAT_MODEL', DEFAULT_OPENAI_MODEL)
     messages = [{'role': 'system', 'content': system_prompt}]
     for turn in history[-8:]:
         role = 'user' if turn.get('role') == 'user' else 'assistant'
@@ -351,7 +359,7 @@ def _call_openai(
 
     try:
         resp = requests.post(
-            'https://api.openai.com/v1/chat/completions',
+            OPENAI_CHAT_URL,
             headers={
                 'Authorization': f'Bearer {api_key}',
                 'Content-Type': 'application/json',
