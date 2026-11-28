@@ -22,6 +22,40 @@ class FarmerRegistrationForm(UserCreationForm):
         model = User
         fields = ("username", "first_name", "email", "password1", "password2")
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Allow non-JS clients to omit hidden username; clean_username derives it
+        self.fields["username"].required = False
+
+    def clean_username(self):
+        username = (self.cleaned_data.get("username") or "").strip()
+        if not username:
+            email = (self.data.get("email") or "").strip()
+            phone = (self.data.get("phone") or "").strip()
+            username = email or phone
+        if not username:
+            raise forms.ValidationError("Please provide a mobile number or email.")
+        if User.objects.filter(username=username).exists():
+            raise forms.ValidationError("An account with this username already exists.")
+        return username
+
+    def clean_phone(self):
+        phone = (self.cleaned_data.get("phone") or "").strip()
+        # Reject duplicate mobile numbers so PhoneEmailBackend maps 1:1 to a user
+        if phone and FarmerProfile.objects.filter(phone=phone).exists():
+            raise forms.ValidationError(
+                "An account with this mobile number already exists."
+            )
+        return phone
+
+    def clean_email(self):
+        email = (self.cleaned_data.get("email") or "").strip()
+        if email and User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(
+                "An account with this email already exists."
+            )
+        return email
+
     def save(self, commit=True):
         user = super().save(commit=False)
         user.email = self.cleaned_data["email"]

@@ -457,7 +457,10 @@ def register_view(request):
         form = FarmerRegistrationForm(request.POST)
         if form.is_valid():
             user = form.save()
+            # Explicit backend required because multiple backends are configured;
+            # persist session cookie for 30 days across browser restarts.
             login(request, user, backend="agro.backends.PhoneEmailBackend")
+            request.session.set_expiry(60 * 60 * 24 * 30)
             try:
                 _sync_user_language(request, user.farmer_profile.preferred_language)
             except FarmerProfile.DoesNotExist:
@@ -485,7 +488,13 @@ def login_view(request):
         password = request.POST.get("password", "")
         user = authenticate(request, username=username, password=password)
         if user:
-            login(request, user)
+            # Keep user logged in for 30 days across browser and server restarts
+            login(
+                request,
+                user,
+                backend=getattr(user, "backend", "agro.backends.PhoneEmailBackend"),
+            )
+            request.session.set_expiry(60 * 60 * 24 * 30)
             try:
                 _sync_user_language(request, user.farmer_profile.preferred_language)
             except FarmerProfile.DoesNotExist:
