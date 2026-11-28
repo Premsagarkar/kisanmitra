@@ -4,6 +4,12 @@ import requests
 from typing import Optional
 from django.conf import settings
 
+GEMINI_TTS_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent'
+OPENAI_TTS_URL = 'https://api.openai.com/v1/audio/speech'
+OPENAI_TTS_MODEL = 'tts-1'
+OPENAI_TTS_VOICE = 'alloy'
+TTS_TIMEOUT_SECONDS = 10
+
 def _gemini_key() -> Optional[str]:
     k = os.getenv('GEMINI_API_KEY') or getattr(settings, 'GEMINI_API_KEY', None)
     if not k or k.strip() == '' or k.startswith('YOUR_'):
@@ -55,7 +61,7 @@ def generate_tts(text: str, language_code: str) -> Optional[bytes]:
                 'x-goog-api-key': g_key,
                 'Content-Type': 'application/json'
             }
-            url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
+            url = GEMINI_TTS_URL
             payload = {
                 "contents": [{
                     "parts": [{
@@ -66,8 +72,8 @@ def generate_tts(text: str, language_code: str) -> Optional[bytes]:
                     "responseModalities": ["AUDIO"]
                 }
             }
-            # Use request timeout to fail fast
-            r = requests.post(url, headers=headers, json=payload, timeout=10)
+            # Fail fast so the browser can fall back to SpeechSynthesis
+            r = requests.post(url, headers=headers, json=payload, timeout=TTS_TIMEOUT_SECONDS)
             if r.status_code == 200:
                 data = r.json()
                 candidates = data.get('candidates', [])
@@ -84,18 +90,18 @@ def generate_tts(text: str, language_code: str) -> Optional[bytes]:
     o_key = _openai_key()
     if o_key:
         try:
-            url = "https://api.openai.com/v1/audio/speech"
+            url = OPENAI_TTS_URL
             headers = {
                 "Authorization": f"Bearer {o_key}",
                 "Content-Type": "application/json"
             }
             payload = {
-                "model": "tts-1",
+                "model": OPENAI_TTS_MODEL,
                 "input": cleaned_text,
-                "voice": "alloy",
+                "voice": OPENAI_TTS_VOICE,
                 "response_format": "mp3"
             }
-            r = requests.post(url, headers=headers, json=payload, timeout=10)
+            r = requests.post(url, headers=headers, json=payload, timeout=TTS_TIMEOUT_SECONDS)
             if r.status_code == 200:
                 return r.content
         except Exception:
