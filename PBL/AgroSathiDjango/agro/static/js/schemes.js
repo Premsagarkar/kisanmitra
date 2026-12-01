@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const filterQ = document.getElementById('filterQ');
 
   const getCsrfToken = () => {
-    return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+    return (document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '');
   };
 
   // Helper to fetch and display schemes

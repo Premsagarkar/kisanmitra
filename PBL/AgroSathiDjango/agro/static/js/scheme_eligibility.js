@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const placeholder = document.getElementById('eligibilityPlaceholder');
 
   const getCsrfToken = () => {
-    return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+    return (document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '');
   };
 
   if (checkForm) {

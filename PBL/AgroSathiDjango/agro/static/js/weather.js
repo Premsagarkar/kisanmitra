@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (weatherLoading) weatherLoading.classList.remove('d-none');
     if (weatherError) weatherError.classList.add('d-none');
     
-    const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+    const csrf = (document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '');
 
     fetch('/api/weather/', {
       method: 'POST',
@@ -52,12 +52,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (cityNameEl) cityNameEl.textContent = `${data.city || params.city}, ${data.country || ''}`;
         
         const curr = data.current || {};
-        if (tempEl) tempEl.textContent = `${curr.temp ?? '--'}°C`;
+        if (tempEl) tempEl.textContent = `${(curr.temp !== null && curr.temp !== undefined ? curr.temp : '--')}°C`;
         if (descEl) descEl.textContent = curr.weather || 'Unknown';
-        if (humidityEl) humidityEl.textContent = `${curr.humidity ?? '--'}%`;
+        if (humidityEl) humidityEl.textContent = `${(curr.humidity !== null && curr.humidity !== undefined ? curr.humidity : '--')}%`;
         const windVal = curr.wind_speed !== undefined && curr.wind_speed !== null ? curr.wind_speed : null;
         if (windEl) windEl.textContent = windVal !== null ? `${windVal} km/h` : '—';
-        if (rainEl) rainEl.textContent = `${curr.rain_chance ?? '--'}%`;
+        if (rainEl) rainEl.textContent = `${(curr.rain_chance !== null && curr.rain_chance !== undefined ? curr.rain_chance : '--')}%`;
         if (uvEl) uvEl.textContent = curr.uv_index ? `${curr.uv_index} ${getUVLabel(curr.uv_index)}` : '--';
         
         if (iconEl && curr.icon_url) {

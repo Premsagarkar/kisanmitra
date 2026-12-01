@@ -242,6 +242,9 @@
             <form action="{% url 'wallet_withdraw' %}" method="post">
                 {% csrf_token %}
                 <div class="modal-body text-start">
+                    <div class="alert alert-info py-2 px-3 small mb-3">
+                        <i class="fas fa-info-circle me-1"></i><strong>Demo Notice:</strong> Simulated wallet for demonstration only — do not enter real bank account numbers or banking PINs.
+                    </div>
                     <div class="mb-3">
                         <label class="form-label small fw-bold">Beneficiary Bank Account Number</label>
                         <input type="text" name="bank_account" class="form-control" placeholder="123456789012" required style="border-radius: var(--radius-md); height: 42px;">

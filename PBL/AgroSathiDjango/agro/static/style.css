@@ -1129,3 +1129,97 @@ body[data-theme="dark"] .dash-promo-card {
     margin-bottom: 0;
   }
 }
+
+/* ==========================================
+   7. SMALL PHONES & GALAXY J2 COMPATIBILITY (320px - 575px)
+   ========================================== */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+img, svg, canvas, video {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 575.98px) {
+  /* Disable heavy GPU blur on older/low-RAM Android devices (e.g. Galaxy J2) */
+  .glass-card,
+  .hero-glass-card,
+  .navbar-glass,
+  .mobile-bottom-nav {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-color: rgba(255, 255, 255, 0.96);
+  }
+  .hero-glass-card {
+    background-color: rgba(20, 83, 45, 0.88);
+  }
+  [data-theme="dark"] .glass-card,
+  [data-theme="dark"] .navbar-glass,
+  [data-theme="dark"] .mobile-bottom-nav {
+    background-color: rgba(17, 24, 39, 0.96);
+  }
+
+  /* Prevent iOS Safari zoom on input focus & ensure 44px tap targets */
+  input, select, textarea,
+  .form-control, .form-select {
+    font-size: 16px !important;
+  }
+  .btn,
+  .nav-link,
+  .sidebar-item-link,
+  .mobile-bottom-nav a {
+    min-height: 44px;
+  }
+
+  .container, .container-xl {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .dashboard-content-pane {
+    padding: 0.75rem;
+  }
+  .hero-section {
+    padding: 2rem 0;
+  }
+  .hero-title {
+    font-size: 2rem;
+    line-height: 1.2;
+  }
+  .display-4 {
+    font-size: 2rem;
+  }
+  .card-body, .glass-card {
+    padding: 1rem;
+  }
+  .table-responsive {
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 380px) {
+  .hero-title {
+    font-size: 1.75rem;
+  }
+  .hero-btn-primary,
+  .hero-btn-secondary {
+    width: 100%;
+    justify-content: center;
+  }
+  .dashboard-topbar {
+    padding: 0 0.65rem;
+  }
+  .agro-brand-name {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

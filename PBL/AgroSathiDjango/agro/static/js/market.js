@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let currentDistrict = '';
 
   const getCsrfToken = () => {
-    return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+    return (document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '');
   };
 
   // Helper to fetch and display Mandi records

@@ -134,7 +134,7 @@
       const lon = parseFloat(lonInput.value);
       const address = addressInput.value.trim();
       
-      const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+      const csrf = (document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '');
       
       saveBtn.disabled = true;
       saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Saving...';

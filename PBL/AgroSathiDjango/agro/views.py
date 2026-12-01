@@ -170,11 +170,25 @@ def _sync_user_language(request, lang_code: str):
             profile.save(update_fields=["preferred_language"])
 
 
+def _safe_redirect_url(request, candidate, fallback):
+    """Allow only same-host redirects to prevent open-redirect phishing."""
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    if candidate and url_has_allowed_host_and_scheme(
+        candidate,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return candidate
+    return fallback
+
+
 @require_POST
 def set_language(request):
     """Switch UI language (navbar dropdown)."""
     lang = (request.POST.get("language") or "").strip()
-    next_url = request.POST.get("next") or request.META.get("HTTP_REFERER") or "/"
+    raw_next = request.POST.get("next") or request.META.get("HTTP_REFERER") or "/"
+    next_url = _safe_redirect_url(request, raw_next, "/")
 
     if lang in SUPPORTED_LANGUAGE_CODES:
         _sync_user_language(request, lang)
@@ -499,7 +513,9 @@ def login_view(request):
                 _sync_user_language(request, user.farmer_profile.preferred_language)
             except FarmerProfile.DoesNotExist:
                 pass
-            next_url = request.GET.get("next", "/dashboard/")
+            next_url = _safe_redirect_url(
+                request, request.GET.get("next", ""), "/dashboard/"
+            )
             return redirect(next_url)
 
         # Distinguish "account not found" from "wrong password" for clearer UX.

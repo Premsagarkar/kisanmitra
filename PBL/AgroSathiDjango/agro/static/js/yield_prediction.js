@@ -27,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const resRecommendations = document.getElementById('resRecommendations');
 
   const getCsrfToken = () => {
-    return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+    return (document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '');
   };
 
   // Fetch current weather to set temp/rainfall values dynamically

@@ -99,3 +99,24 @@ class AuthSessionPersistenceTests(TestCase):
         client2.cookies["sessionid"] = session_id
         dash_resp = client2.get(reverse("dashboard"))
         self.assertEqual(dash_resp.status_code, 200)
+
+    def test_login_blocks_external_open_redirect(self):
+        client = Client()
+        client.post(reverse("register"), self._register_payload())
+        client.get(reverse("logout"))
+
+        resp = client.post(
+            reverse("login") + "?next=https://evil.example.com/phish",
+            {"username": "9876543210", "password": "KisanTest#2026"},
+        )
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp.url, reverse("dashboard"))
+
+    def test_homepage_contains_google_site_verification(self):
+        client = Client()
+        resp = client.get(reverse("home"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(
+            resp,
+            '<meta name="google-site-verification" content="ZOKJlemTrUYSRhXntwCPR9YBGhtHDa8UR4hiKoY6DNs" />',
+        )

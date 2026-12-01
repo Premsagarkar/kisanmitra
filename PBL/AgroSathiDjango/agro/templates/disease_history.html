@@ -153,7 +153,7 @@
 {% block extra_js %}
 <script>
   function updateRecoveryStatus(caseId, status) {
-    const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+    const csrf = (document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '');
     const badge = document.getElementById(`badge-${caseId}`);
     
     fetch(`/api/disease-history/${caseId}/status/`, {

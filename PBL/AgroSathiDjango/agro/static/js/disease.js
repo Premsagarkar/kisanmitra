@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
     fd.append('image', selectedFile);
     
     // Get csrf token
-    const csrf = document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+    const csrf = (document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '');
     
     fetch('/api/detect-disease/', {
       method: 'POST',

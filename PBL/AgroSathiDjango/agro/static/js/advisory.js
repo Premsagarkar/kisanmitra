@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const statusSpan = document.getElementById('status');
 
   const getCsrfToken = () => {
-    return document.querySelector('[name=csrfmiddlewaretoken]')?.value || '';
+    return (document.querySelector('[name=csrfmiddlewaretoken]') ? document.querySelector('[name=csrfmiddlewaretoken]').value : '');
   };
 
   if (cropForm) {
