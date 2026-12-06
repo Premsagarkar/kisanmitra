@@ -9,10 +9,15 @@ Built as a college PBL project. Python 3.14 / Django 5.2.
 
 ---
 
-## 🚀 Live Demo
+🌐 Live Demo
 
-**Website:** https://kisanmitra-4ag9.onrender.com
+🚀 Live Website: KisanMitra – Visit Website
 
+Experience KisanMitra live and explore its features.
+
+Deployment: Render
+Backend: Django
+Hosting: Free Tier
 ---
 
 ## What it does
